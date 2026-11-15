@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage'
 import ReviewPage from './pages/ReviewPage'
 import CardsPage from './pages/CardsPage'
 import AnalyzePage from './pages/AnalyzePage'
+import TadokuPage from './pages/TadokuPage'
+import TadokuArticlePage from './pages/TadokuArticlePage'
 import ArticlesPage from './pages/ArticlesPage'
 import ArticlePage from './pages/ArticlePage'
 import ArticleEditPage from './pages/ArticleEditPage'
@@ -83,7 +85,7 @@ function Kotoba() {
   }, [theme])
 
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
-  const wide = /^\/(?:reading|exam)\/[^/]+$/.test(location.pathname)
+  const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$/.test(location.pathname)
   // 登录页只有一块内容，没有导航在右边配重，靠左排会明显偏心 —— 单独收窄居中
   // 找回密码、邮件链接落地页同理；但已登录的人点开邮件链接时照常显示导航
   const centered = !user && SIGNED_OUT_PAGES.includes(location.pathname)
@@ -91,7 +93,7 @@ function Kotoba() {
   const landing = ready && !user && location.pathname === '/'
 
   // 资料页的卡片两列排，和展示页一样宽一些
-  const library = /^\/library(?:\/[^/]+)?$/.test(location.pathname)
+  const library = /^\/(?:library(?:\/[^/]+)?|tadoku)$/.test(location.pathname)
 
   const width = centered ? 'max-w-sm' : wide ? 'max-w-6xl' : landing || library ? 'max-w-5xl' : 'max-w-3xl'
 
@@ -121,7 +123,7 @@ function Kotoba() {
                 </NavItem>
                 <NavItem to="/reading">阅读</NavItem>
                 <NavItem to="/exam">应试</NavItem>
-                <NavItem to="/analyze">拆解</NavItem>
+                <NavItem to="/tadoku">多読</NavItem>
                 <NavItem to="/cards">卡片</NavItem>
                 <NavItem to="/higan">彼岸</NavItem>
                 <NavItem to="/library">资料</NavItem>
@@ -216,6 +218,23 @@ function Kotoba() {
                   </RequireAuth>
                 }
               />
+              <Route
+                path="/tadoku"
+                element={
+                  <RequireAuth>
+                    <TadokuPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/tadoku/:id"
+                element={
+                  <RequireAuth>
+                    <TadokuArticlePage />
+                  </RequireAuth>
+                }
+              />
+              {/* 拆解页不在导航里了（读的时候选中就能拆），旧链接还打得开 */}
               <Route
                 path="/analyze"
                 element={

@@ -1,4 +1,4 @@
-"""把资料（资料包、随笔）传到网站上。没有后台页面，内容写在文件里，用这个脚本传。
+"""把资料（资料包、随笔、多読文章）传到网站上。没有后台页面，内容写在文件里，用这个脚本传。
 
     python3 library/upload.py library/content                      # 传到本地后端
     python3 library/upload.py library/content https://kotoba.work  # 传到线上
@@ -7,6 +7,8 @@
 目录里：
     packs/*.json   一个文件一个包，slug 和接口要的字段都在里面（见 library/example/packs）
     essays/*.md    一个文件一篇随笔，开头一段 --- 包起来的头信息（见 library/example/essays）
+    tadoku/*.md    一个文件一篇多読文章，头信息同上（见 library/example/tadoku）；
+                   青空文庫的作品用 library/aozora.py 生成
 
 先传包、再传随笔（随笔可能挂在包上）。按 slug 整份覆盖：改了文件再传一次就是更新。
 要用 SELF_OWNER 配的那个账号登录（默认 keshi），密码运行时输入，不落盘。
@@ -67,7 +69,7 @@ def sign_in(client):
         fail(f"登录不了（{status}）：{(body or {}).get('message')}")
 
 
-def read_essay(path):
+def read_front_matter(path):
     """--- 包起来的头信息（key: value 一行一个），下面是正文。"""
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
@@ -78,6 +80,11 @@ def read_essay(path):
         if ":" in line:
             key, _, value = line.partition(":")
             meta[key.strip()] = value.strip()
+    return meta, body
+
+
+def read_essay(path):
+    meta, body = read_front_matter(path)
     if "slug" not in meta or "title" not in meta:
         fail(f"{path.name} 的头信息里要有 slug 和 title")
     return meta["slug"], {
@@ -89,11 +96,37 @@ def read_essay(path):
     }
 
 
+LEVELS = {"N1": 1, "N2": 2, "N3": 3, "N4": 4, "N5": 5}
+
+
+def read_tadoku(path):
+    """头信息：slug、title、kind、level（N1–N5）、source 必填；author、source_url、style、tint、glyph 可选。"""
+    meta, body = read_front_matter(path)
+    for key in ("slug", "title", "kind", "level", "source"):
+        if not meta.get(key):
+            fail(f"{path.name} 的头信息里要有 {key}")
+    if meta["level"].upper() not in LEVELS:
+        fail(f"{path.name} 的 level 要写 N1–N5")
+    return meta["slug"], {
+        "title": meta["title"],
+        "kind": meta["kind"],
+        "level": LEVELS[meta["level"].upper()],
+        "body": body.strip(),
+        "author": meta.get("author") or None,
+        "source": meta["source"],
+        "sourceUrl": meta.get("source_url") or None,
+        "style": meta.get("style") or "plain",
+        "tint": meta.get("tint") or None,
+        "glyph": meta.get("glyph") or None,
+    }
+
+
 def upload(client, folder):
     packs = sorted((folder / "packs").glob("*.json"))
     essays = sorted((folder / "essays").glob("*.md"))
-    if not packs and not essays:
-        fail(f"{folder} 下面没有 packs/*.json，也没有 essays/*.md")
+    tadoku = sorted((folder / "tadoku").glob("*.md"))
+    if not packs and not essays and not tadoku:
+        fail(f"{folder} 下面没有 packs/*.json、essays/*.md，也没有 tadoku/*.md")
 
     for path in packs:
         pack = json.loads(path.read_text(encoding="utf-8"))
@@ -113,6 +146,13 @@ def upload(client, folder):
         where = f"挂在 {essay['pack']}" if essay["pack"] else "谁都能读"
         when = essay["published"] or "草稿"
         print(f"  随笔 {slug:<20} {where}，{when}")
+
+    for path in tadoku:
+        slug, article = read_tadoku(path)
+        status, body = client.request("PUT", f"/api/tadoku/admin/{slug}", article)
+        if status != 200:
+            fail(f"多読 {slug}（{path.name}）传不上去（{status}）：{(body or {}).get('message')}")
+        print(f"  多読 {slug:<20} {article['kind']} N{article['level']}，{body['length']} 字")
 
 
 def codes(client, slug, count):

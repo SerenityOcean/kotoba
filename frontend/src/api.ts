@@ -578,6 +578,99 @@ export async function askAboutSelection(
   throw new Error(answer === '' ? '没问上，再试一次' : '回答断在半路了，再问一次')
 }
 
+// ---- 多読 ----------------------------------------------------------------
+
+/** 卡片长什么样：带色块封面、纯文字、只有一段引文 */
+export type TadokuStyle = 'cover' | 'plain' | 'quote'
+
+/** 封面的底色，和资料包同一套（index.css 的 .tint-*） */
+export type Tint = 'sakura' | 'take' | 'ai' | 'kin'
+
+export interface TadokuCard {
+  id: number
+  title: string
+  /** 题材：文学、随笔、ニュース…… */
+  kind: string
+  /** JLPT 级别：5 = N5 … 1 = N1 */
+  level: number
+  /** 正文开头的一截，带注音 */
+  excerpt: string
+  /** 字数（不算注音） */
+  length: number
+  author: string | null
+  /** 出处，比如 青空文庫 */
+  source: string
+  style: TadokuStyle
+  tint: Tint | null
+  /** 压在封面角上的那个字 */
+  glyph: string | null
+  read: boolean
+  saved: boolean
+  publishedAt: string
+}
+
+export interface TadokuPage {
+  items: TadokuCard[]
+  hasMore: boolean
+  /** 全部文章里有的题材，多的在前 */
+  kinds: string[]
+  /** 存着稍后读的篇数 */
+  savedCount: number
+}
+
+export interface TadokuArticle {
+  id: number
+  title: string
+  kind: string
+  level: number
+  body: string
+  length: number
+  author: string | null
+  source: string
+  sourceUrl: string | null
+  read: boolean
+  saved: boolean
+  publishedAt: string
+}
+
+export async function fetchTadoku(filter: {
+  level: number | null
+  kind: string | null
+  saved: boolean
+  page: number
+}): Promise<TadokuPage> {
+  const query = new URLSearchParams({ page: String(filter.page) })
+  if (filter.level !== null) query.set('level', String(filter.level))
+  if (filter.kind !== null) query.set('kind', filter.kind)
+  if (filter.saved) query.set('saved', 'true')
+  return handle<TadokuPage>(await apiFetch(`/api/tadoku?${query}`))
+}
+
+export async function fetchTadokuArticle(id: number): Promise<TadokuArticle> {
+  return handle<TadokuArticle>(await apiFetch(`/api/tadoku/${id}`))
+}
+
+/** 读到了最后。体验账号写不进去（只读），失败了也不碍事 */
+export async function markTadokuRead(id: number): Promise<void> {
+  const res = await apiFetch(`/api/tadoku/${id}/read`, { method: 'POST' })
+  if (!res.ok) throw await toError(res, `记不上已读：${res.status}`)
+}
+
+export async function setTadokuSaved(id: number, saved: boolean): Promise<void> {
+  const res = await apiFetch(`/api/tadoku/${id}/saved`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ saved }),
+  })
+  if (!res.ok) throw await toError(res, `存不上：${res.status}`)
+}
+
+/** 复制一份到自己的「阅读」里，回来的是那边的文章 id */
+export async function copyTadoku(id: number): Promise<number> {
+  const res = await apiFetch(`/api/tadoku/${id}/copy`, { method: 'POST' })
+  return (await handle<{ articleId: number }>(res)).articleId
+}
+
 // ---- 阅读 ----------------------------------------------------------------
 
 export interface ArticleSummary {

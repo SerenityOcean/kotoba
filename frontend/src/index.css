@@ -275,6 +275,34 @@ ruby > rt {
 :root[data-theme="dark"] .tint-ai { --tint: #1a1f29; --ink: #a0b8dc; --edge: #2a3446; }
 :root[data-theme="dark"] .tint-kin { --tint: #25211a; --ink: #d9bf7c; --edge: #3a3324; }
 
+/* 多読的瀑布：和 self 一样，行切成 4px，每格占几行由 self/masonry.ts 按实际高度算。
+   格子只能用 margin-bottom 留白 —— margin-top 不在量的高度里 */
+.tadoku-masonry {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-auto-rows: 4px;
+  column-gap: 20px;
+}
+.tadoku-masonry > * {
+  align-self: start;
+  margin: 0 0 20px;
+}
+.tadoku-card {
+  transition:
+    translate 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s,
+    border-color 0.3s,
+    opacity 0.3s;
+}
+.tadoku-card:hover {
+  translate: 0 -3px;
+  border-color: color-mix(in srgb, var(--color-hai) 45%, var(--color-usu));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 14px 30px -16px rgb(0 0 0 / 0.28);
+}
+.tadoku-card:hover .pack-glyph {
+  transform: translateY(-6px) rotate(-3deg);
+}
+
 /* 资料页：卡片、随笔一张张浮上来 */
 .animate-rise {
   animation: landing-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
