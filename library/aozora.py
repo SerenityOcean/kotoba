@@ -32,6 +32,12 @@ WORKS = [
     ("https://www.aozora.gr.jp/cards/000035/card1567.html", "hashire-merosu", "文学", "N1", "plain", None, None),
 ]
 
+# 标题的读音。青空文庫的标题不带ルビ，上传时由词典补，人名、专名常猜错（杜子春 → もりこはる），
+# 这里写上的照这个注
+TITLE_READINGS = {
+    "toshishun": "杜子春[とししゅん]",
+}
+
 OUT = Path(__file__).parent / "content" / "tadoku"
 
 KANJI = r"[一-鿿々〆ヶ〇]"
@@ -99,7 +105,7 @@ def main():
         except Exception as e:  # 一篇失败不耽误别的
             print(f"  ✗ {slug}：{e}")
             continue
-        head = [f"slug: {slug}", f"title: {title}", f"kind: {kind}", f"level: {level}",
+        head = [f"slug: {slug}", f"title: {TITLE_READINGS.get(slug, title)}", f"kind: {kind}", f"level: {level}",
                 f"author: {author}", "source: 青空文庫", f"source_url: {url}", f"style: {style}"]
         if tint:
             head += [f"tint: {tint}", f"glyph: {glyph}"]
