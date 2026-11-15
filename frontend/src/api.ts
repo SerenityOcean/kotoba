@@ -523,19 +523,59 @@ export async function translateSelection(text: string, context: string): Promise
   return (await handle<{ translation: string }>(res)).translation
 }
 
-/** 就着选中的一段提问。history 是这一段之前的问答，旧的在前 */
+/**
+ * 就着选中的一段提问。history 是这一段之前的问答，旧的在前。
+ *
+ * 回答是一条流（text/event-stream）：模型写一截这边收一截，每收到一截就把到目前为止的
+ * 全文交给 onText，不用干等整段写完。额度用完、没配 key 是在开始之前拒掉的，照常是个错误响应；
+ * 写到一半出的错走流里的 error 事件。
+ */
 export async function askAboutSelection(
   text: string,
   question: string,
   context: string,
   history: Exchange[],
+  onText: (soFar: string) => void,
 ): Promise<string> {
-  const res = await apiFetch('/api/analyze/ask', {
+  const res = await apiFetch('/api/analyze/ask/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, question, context: context || null, history }),
   })
-  return (await handle<{ answer: string }>(res)).answer
+  if (!res.ok || !res.body) {
+    throw await toError(res, `没问上：${res.status}`)
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let event = ''
+  let answer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let newline: number
+    while ((newline = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newline).replace(/\r$/, '')
+      buffer = buffer.slice(newline + 1)
+      if (line.startsWith('event:')) {
+        event = line.slice(6).trim()
+      } else if (line.startsWith('data:')) {
+        const data = JSON.parse(line.slice(5)) as string
+        if (event === 'delta') {
+          answer += data
+          onText(answer)
+        } else if (event === 'error') {
+          throw new Error(data)
+        } else if (event === 'done') {
+          return answer.trim()
+        }
+      }
+    }
+  }
+  // 没等到 done 流就断了（网络、代理超时）
+  throw new Error(answer === '' ? '没问上，再试一次' : '回答断在半路了，再问一次')
 }
 
 // ---- 阅读 ----------------------------------------------------------------

@@ -8,15 +8,17 @@ import { askAboutSelection } from './api'
  * 入口只有一个：选区下面弹出的浮条（components/SentenceBar）。拆解的结果和问答在
  * 侧栏里（components/AnalysisPanel），译文就在浮条上。阅读页、应试页、资料里的随笔共用。
  *
- * 哪些地方选了才算数，由页面在容器上标 data-quotable；想给模型多带点前后文的
- * （应试的一篇本文连同它的几道题），在外层标 data-context。
+ * 哪些地方选了才算数，由页面在容器上标 data-quotable；带给模型的前后文怎么取见 contextOf。
  */
 
 /** 振假名、选项编号、注释记号这些不算正文 */
 const SKIPPED = 'rt, rp, [data-skip]'
 
-/** 带给模型的前后文最多这么长；原文更长就取选区前后的一截 */
-const CONTEXT_MAX = 1200
+/** 带给模型的前后文最多这么长（后端收到 6000）；原文更长就取选区前后的一截 */
+const CONTEXT_MAX = 5000
+
+/** 其中一道题（题干、选项、解析）最多占这么多，剩下的留给本文 */
+const QUESTION_MAX = 2000
 
 /** 提问时摆在输入框下面的几个现成问题，点一下就问 */
 export const SUGGESTIONS = ['这里是什么用法？', '逐词讲一下', '换个简单的说法'] as const
@@ -47,10 +49,14 @@ export interface Bar {
   above: boolean
 }
 
-/** 一问一答。answer 和 error 都是 null 就是还在等 */
+/**
+ * 一问一答。回答是边写边到的：answer 是 null 是还没开始，done 之前是写到一半；
+ * error 是没问上，或者写到一半断了（那时 answer 里留着已经到的半截）。
+ */
 export interface Turn {
   question: string
   answer: string | null
+  done: boolean
   error: string | null
 }
 
@@ -77,25 +83,56 @@ function plain(fragment: DocumentFragment | Element): string {
   return fragment.textContent ?? ''
 }
 
-function contextOf(element: Element, text: string): string {
-  const block =
-    element.closest('[data-context]') ??
-    element.closest('[data-hl], p, li, blockquote, [data-quotable]')
-  if (!block) return ''
+/** 一块 DOM 给模型看的文字：一段一行，去掉读音；题号、选项编号（data-context-show）留着 */
+function textOf(block: Element): string {
   const clone = block.cloneNode(true) as Element
+  clone.querySelectorAll('rt, rp, [data-skip]:not([data-context-show])').forEach((n) => n.remove())
   // 一段一行：不然几个选项、几段话连成一串，模型分不清哪句到哪儿
   clone.querySelectorAll('p, li, label, div, section, h1, h2, h3, br').forEach((n) => n.after('\n'))
-  const whole = plain(clone)
-    .replace(/[ \t　]*\n\s*/g, '\n')
-    .trim()
-  if (whole === '' || whole === text) return ''
-  if (whole.length <= CONTEXT_MAX) return whole
+  // 编号和它后面的字隔开：「2 本の中身に…」
+  clone.querySelectorAll('[data-context-show]').forEach((n) => n.after(' '))
+  return (clone.textContent ?? '').replace(/[ \t\u3000]*\n\s*/g, '\n').trim()
+}
+
+/** whole 太长时取 text 前后的一截，最多 max 个字；text 不在里面就取开头 */
+function around(whole: string, text: string, max: number): string {
+  if (whole.length <= max) return whole
   const at = whole.indexOf(text.split('\n')[0].slice(0, 24))
   const start = Math.max(
     0,
-    Math.min(at - Math.max(0, CONTEXT_MAX - text.length) / 2, whole.length - CONTEXT_MAX),
+    Math.min(Math.floor(at - Math.max(0, max - text.length) / 2), whole.length - max),
   )
-  return whole.slice(start, start + CONTEXT_MAX)
+  return whole.slice(start, start + max)
+}
+
+/**
+ * 选中那段的前后文。
+ *
+ * 应试的卷面是分开标的：一篇（data-context）里，本文标了 data-context-keep，每道题标了
+ * data-context-near。选在哪道题里（题干、选项、解析），带的就是「本文 + 这道题」——
+ * 同一篇的别的题不带。光按字数取选区前后的一截不行：解析在题的最后面，离本文隔着好几道题，
+ * 一截下来本文没了，问「依据是哪一句」模型手里根本没有本文。
+ */
+function contextOf(element: Element, text: string): string {
+  const scope = element.closest('[data-context]')
+  const passage = scope
+    ? [...scope.querySelectorAll('[data-context-keep]')].map(textOf).filter(Boolean).join('\n')
+    : ''
+  const near = element.closest('[data-context-near]')
+  if (passage !== '' || near) {
+    const question = near ? textOf(near).slice(0, QUESTION_MAX) : ''
+    const parts: string[] = []
+    if (passage !== '' && passage !== text) {
+      parts.push(`【本文】\n${around(passage, text, CONTEXT_MAX - question.length)}`)
+    }
+    if (question !== '' && question !== text) parts.push(`【这道题】\n${question}`)
+    return parts.join('\n\n')
+  }
+
+  const block = scope ?? element.closest('[data-hl], p, li, blockquote, [data-quotable]')
+  if (!block) return ''
+  const whole = textOf(block)
+  return whole === '' || whole === text ? '' : around(whole, text, CONTEXT_MAX)
 }
 
 /** 眼下选中的一段；没选、选在不算数的地方（按钮、侧栏）是 null */
@@ -262,14 +299,14 @@ export function useSelectionAnalysis() {
       }
       const before = same ? session.thread : []
       const history = before.flatMap((turn) =>
-        turn.answer === null ? [] : [{ question: turn.question, answer: turn.answer }],
+        turn.done && turn.answer !== null ? [{ question: turn.question, answer: turn.answer }] : [],
       )
       const index = before.length
       setSession({
         quote,
         tab: 'ask',
         parsed: same && session.parsed,
-        thread: [...before, { question, answer: null, error: null }],
+        thread: [...before, { question, answer: null, done: false, error: null }],
       })
 
       const asked = epoch.current
@@ -283,8 +320,10 @@ export function useSelectionAnalysis() {
             },
         )
       }
-      askAboutSelection(quote.text, question, quote.context, history.slice(-HISTORY_MAX))
-        .then((answer) => settle({ answer }))
+      askAboutSelection(quote.text, question, quote.context, history.slice(-HISTORY_MAX), (soFar) =>
+        settle({ answer: soFar }),
+      )
+        .then((answer) => settle({ answer, done: true }))
         .catch((e) => settle({ error: e instanceof Error ? e.message : '没问上，再试一次' }))
     },
     [session, reset],

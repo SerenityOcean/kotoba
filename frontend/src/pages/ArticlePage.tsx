@@ -7,6 +7,7 @@ import AnalysisPanel from '../components/AnalysisPanel'
 import SentenceBar from '../components/SentenceBar'
 import { useSelectionAnalysis } from '../selection'
 import { readingListPath } from '../reading'
+import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
 
 /**
  * 读文章。选中看不懂的一段，选区下面弹出浮条：就地拆解、翻译、提问；
@@ -21,6 +22,7 @@ export default function ArticlePage() {
   const [neighbors, setNeighbors] = useState<ArticleNeighbors | null>(null)
   const selection = useSelectionAnalysis()
   const { showPanel, close } = selection
+  const [furigana, cycleFurigana] = useFuriganaMode('kotoba:reading-furigana', 'all')
 
   useEffect(() => {
     if (!id) return
@@ -68,7 +70,7 @@ export default function ArticlePage() {
 
         {notice && <p className="mt-3 text-sm text-shu">{notice}</p>}
 
-        <article className="mt-5">
+        <article className={`mt-5 ${FURIGANA_CLASS[furigana]}`}>
           <h1 lang="ja" data-quotable className="font-mincho text-3xl leading-[1.9] sm:text-4xl">
             <Furigana text={article.title} />
           </h1>
@@ -91,6 +93,10 @@ export default function ArticlePage() {
             <Link to={`/reading/${article.id}/edit`} className="transition hover:text-ai">
               编辑
             </Link>
+            {' · '}
+            <button onClick={cycleFurigana} title="点一下换一档" className="transition hover:text-ai">
+              振り仮名：{FURIGANA_LABEL[furigana]}
+            </button>
           </p>
 
           {/* 行高给振假名留空隙，否则假名会贴到上一行；正文限宽保证一行的字数不至于读着累 */}

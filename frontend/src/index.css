@@ -176,6 +176,41 @@ ruby > rt {
   line-height: 2.1;
 }
 
+/*
+ * 振り仮名的三档（furigana.ts）：.furigana-off 全藏，.furigana-hard 只藏初级汉字上的。
+ * 藏用 display: none，不占地方。藏着的读音，指针停在那个词上（触屏点一下）就浮出来：
+ * 浮出来的不参与排版（绝对定位在字的正上方），不然一行字被撑开、换行跟着变，字会在指针底下跳。
+ */
+.furigana-off rt,
+.furigana-hard ruby[data-easy] > rt {
+  display: none;
+}
+.furigana-off ruby,
+.furigana-hard ruby[data-easy] {
+  position: relative;
+}
+.furigana-off ruby:hover > rt,
+.furigana-hard ruby[data-easy]:hover > rt {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0.35em;
+  white-space: nowrap;
+  color: var(--color-ai);
+  pointer-events: none;
+}
+/* 不跟着藏的地方（解析里的例句：那是给人学的，读音一直在） */
+.furigana-keep ruby {
+  position: static !important;
+}
+.furigana-keep ruby > rt {
+  display: ruby-text !important;
+  position: static !important;
+  translate: none !important;
+  color: inherit !important;
+}
+
 /* 白板换句时的浮入：轻一点，别抢正文的注意力 */
 @keyframes quote-in {
   from {

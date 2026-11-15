@@ -17,7 +17,7 @@ public record AskRequest(
         String question,
 
         /** 选中那段的前后文，没有就不传 */
-        @Size(max = 2000, message = "上下文太长了")
+        @Size(max = 6000, message = "上下文太长了")
         String context,
 
         /** 就着同一段已经问过的，旧的在前。接着问时带上，模型才知道「再举个例子」指什么 */

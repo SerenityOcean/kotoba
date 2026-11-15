@@ -10,7 +10,7 @@ public record TranslateRequest(
         String text,
 
         /** 选中那段的前后文，没有就不传。只选了半句时，译文靠它才不走样 */
-        @Size(max = 2000, message = "上下文太长了")
+        @Size(max = 6000, message = "上下文太长了")
         String context
 ) {
 }

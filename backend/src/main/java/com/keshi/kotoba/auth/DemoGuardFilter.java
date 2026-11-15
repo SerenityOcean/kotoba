@@ -30,7 +30,8 @@ class DemoGuardFilter extends OncePerRequestFilter {
     static final String MESSAGE = "这是大家共用的体验账号，只能看不能改。注册一个，就能存自己的卡片和文章。";
 
     private static final Set<String> ALLOWED_WRITES = Set.of(
-            "/api/analyze", "/api/analyze/translate", "/api/analyze/ask", "/api/furigana");
+            "/api/analyze", "/api/analyze/translate", "/api/analyze/ask", "/api/analyze/ask/stream",
+            "/api/furigana");
     private static final Set<String> BLOCKED_READS = Set.of("/api/account/sessions", "/api/account/github/link");
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 

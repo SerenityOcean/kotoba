@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { isEasy } from '../furigana'
 import { RUBY } from '../reading'
 
 /**
@@ -24,7 +25,8 @@ export default function Furigana({ text }: { text: string }) {
       parts.push(text.slice(cursor, start))
     }
     parts.push(
-      <ruby key={start}>
+      // data-easy：底字都是初级汉字。「只注难字」那一档靠它把读音藏起来（见 furigana.ts）
+      <ruby key={start} data-easy={isEasy(base) ? '' : undefined}>
         {base}
         <rt>{reading}</rt>
       </ruby>,

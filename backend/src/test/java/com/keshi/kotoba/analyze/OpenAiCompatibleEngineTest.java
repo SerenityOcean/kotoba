@@ -160,4 +160,17 @@ class OpenAiCompatibleEngineTest {
         OpenAiCompatibleEngine.ThinkingSwitch.QWEN.apply(qwen, false);
         assertEquals(java.util.Map.of("enable_thinking", false), qwen);
     }
+
+    @Test
+    @DisplayName("流里的一行：只取回答的那截，思考过程、空行、结束标记都不算")
+    void readsContentDeltaFromStreamLine() {
+        assertEquals("可能形",
+                ENGINE.deltaOf("data: {\"choices\":[{\"delta\":{\"content\":\"可能形\"}}]}"));
+        assertNull(ENGINE.deltaOf("data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"想一想\",\"content\":null}}]}"));
+        assertNull(ENGINE.deltaOf("data: {\"choices\":[{\"delta\":{\"content\":\"\"}}]}"));
+        assertNull(ENGINE.deltaOf("data: {\"choices\":[]}"));
+        assertNull(ENGINE.deltaOf("data: [DONE]"));
+        assertNull(ENGINE.deltaOf(""));
+        assertNull(ENGINE.deltaOf(": keep-alive"));
+    }
 }

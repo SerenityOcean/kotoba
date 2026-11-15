@@ -90,6 +90,30 @@ class ReadingAssistServiceTest {
     }
 
     @Test
+    @DisplayName("流式提问用的是同一份提示词和题面，回答一截一截交出去")
+    void streamingUsesSamePromptAndPassesPieces() {
+        StubEngine engine = new StubEngine(new Answer("是可能形。"));
+        ReadingAssistService service = new ReadingAssistService(StubEngine.provide(engine));
+        List<String> pieces = new java.util.ArrayList<>();
+
+        service.askStreaming("変えられる", "什么意思？", null, null, pieces::add);
+
+        assertEquals(List.of("是可能形。"), pieces);
+        assertEquals("【选中的日语】\n変えられる\n\n【现在的问题】\n什么意思？", engine.lastText);
+        assertEquals(ReadingAssistService.ASK_PROMPT, engine.lastPrompt);
+    }
+
+    @Test
+    @DisplayName("流式提问一个字都没回算失败")
+    void streamingWithoutAnyTextFails() {
+        ReadingAssistService service =
+                new ReadingAssistService(StubEngine.provide(new StubEngine(new Answer(" "))));
+
+        assertThrows(AnalysisFailedException.class,
+                () -> service.askStreaming("勉強する", "什么意思？", null, null, piece -> { }));
+    }
+
+    @Test
     @DisplayName("模型没回答算失败")
     void nullAnswerFails() {
         ReadingAssistService service =

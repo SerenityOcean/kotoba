@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import AnalysisResults, { SaveBar } from './AnalysisResults'
 import { Chip, SendButton } from './SentenceBar'
+import { importCards } from '../api'
 import { SUGGESTIONS } from '../selection'
-import type { SelectionAnalysis, Tab } from '../selection'
+import type { SelectionAnalysis, Tab, Turn } from '../selection'
 
 const TABS: readonly (readonly [Tab, string])[] = [
   ['parse', '拆解'],
@@ -80,13 +81,13 @@ function Thread({ selection }: { selection: SelectionAnalysis }) {
   const end = useRef<HTMLFormElement>(null)
 
   const thread = session?.thread ?? []
-  const waiting = thread.some((turn) => turn.answer === null && turn.error === null)
-  const settled = thread.filter((turn) => turn.answer !== null || turn.error !== null).length
+  const waiting = thread.some((turn) => !turn.done && turn.error === null)
+  const written = thread.reduce((sum, turn) => sum + (turn.answer?.length ?? 0), 0)
 
-  // 新问了一句、回答到了：滚到最下面，输入框别被顶出去
+  // 新问了一句、回答又写了一截：跟到最下面，输入框别被顶出去
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
-  }, [thread.length, settled])
+  }, [thread.length, written])
 
   if (!session) return null
 
@@ -116,13 +117,20 @@ function Thread({ selection }: { selection: SelectionAnalysis }) {
               <span className="font-mincho text-xs leading-[2.1] text-shu">問</span>
               <p>{turn.question}</p>
               <span className="font-mincho text-xs leading-[2.1] text-ai">答</span>
-              {turn.answer !== null ? (
-                <p className="animate-rise-sm whitespace-pre-line">{turn.answer}</p>
-              ) : turn.error !== null ? (
-                <p className="text-shu">{turn.error}</p>
-              ) : (
-                <p className="animate-pulse text-hai">想一想…</p>
-              )}
+              <div className="min-w-0">
+                {turn.answer !== null ? (
+                  <p className="whitespace-pre-line">
+                    {turn.answer}
+                    {!turn.done && turn.error === null && (
+                      <span className="ml-0.5 inline-block h-[1em] w-px animate-pulse bg-ai align-[-0.15em]" />
+                    )}
+                  </p>
+                ) : (
+                  turn.error === null && <p className="animate-pulse text-hai">想一想…</p>
+                )}
+                {turn.error !== null && <p className="text-shu">{turn.error}</p>}
+                {turn.done && <KeepAnswer quote={session.quote.text} turn={turn} />}
+              </div>
             </div>
           ))}
         </div>
@@ -155,6 +163,35 @@ function Thread({ selection }: { selection: SelectionAnalysis }) {
         <SendButton disabled={waiting || question.trim() === ''} />
       </form>
     </>
+  )
+}
+
+/**
+ * 回答下面的「存成卡片」：正面是那段原文加问题，背面是回答 —— 复习时先自己想，再翻过来看。
+ * 进默认包。同一段问同一句已经存过的，后端按正面去重，不会存两张。
+ */
+function KeepAnswer({ quote, turn }: { quote: string; turn: Turn }) {
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | string>('idle')
+
+  function keep() {
+    setState('saving')
+    importCards([{ front: `${quote}\n— ${turn.question}`, back: turn.answer ?? '' }])
+      .then((result) =>
+        setState(result.imported > 0 ? `已存到「${result.deckName}」` : '卡片里已经有这一张了'),
+      )
+      .catch((e) => setState(e instanceof Error ? e.message : '没存上'))
+  }
+
+  return state === 'idle' || state === 'saving' ? (
+    <button
+      onClick={keep}
+      disabled={state === 'saving'}
+      className="mt-1.5 text-xs text-hai transition hover:text-ai disabled:opacity-50"
+    >
+      {state === 'saving' ? '存卡片中…' : '存成卡片'}
+    </button>
+  ) : (
+    <p className="mt-1.5 text-xs text-hai">{state}</p>
   )
 }
 

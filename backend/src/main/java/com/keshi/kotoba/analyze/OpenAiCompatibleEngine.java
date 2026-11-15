@@ -13,6 +13,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -20,6 +23,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 走 OpenAI 兼容的 /chat/completions —— 百炼（通义）、DeepSeek、智谱都是这一套，
@@ -135,6 +139,64 @@ class OpenAiCompatibleEngine implements AnalysisEngine {
             }
             log.warn("{} 的结果读不出来，再要一次：{}", model, e.getMessage());
             return parse(extractArguments(post(body)), type);
+        }
+    }
+
+    /**
+     * 纯文本的回答不用函数调用，直接开 stream：服务端一小截一小截地推
+     * {@code data: {"choices":[{"delta":{"content":"…"}}]}}，最后一行 {@code data: [DONE]}。
+     * 思考模式开着时前面还会推一串 reasoning_content，不是回答，跳过。
+     */
+    @Override
+    public void stream(String systemPrompt, String text, Consumer<String> onText) {
+        Map<String, Object> body = baseBody();
+        body.put("stream", true);
+        body.put("messages", List.of(
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", text)));
+        try {
+            http.post()
+                    .uri("/chat/completions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .exchange((request, response) -> {
+                        if (response.getStatusCode().isError()) {
+                            String error = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+                            throw new AnalysisFailedException(
+                                    "模型服务报错：" + UpstreamErrors.readable(error), null);
+                        }
+                        try (BufferedReader lines = new BufferedReader(
+                                new InputStreamReader(response.getBody(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = lines.readLine()) != null) {
+                                if (line.startsWith("data:") && line.substring(5).strip().equals("[DONE]")) {
+                                    break;
+                                }
+                                String piece = deltaOf(line);
+                                if (piece != null) {
+                                    onText.accept(piece);
+                                }
+                            }
+                        }
+                        return null;
+                    });
+        } catch (ResourceAccessException e) {
+            throw new AnalysisFailedException(
+                    "连不上模型服务：" + e.getMostSpecificCause() + "（base-url 和网络都查一下）", e);
+        }
+    }
+
+    /** 流里的一行带着的那截回答；空行、注释、思考过程、读不懂的行都是 null */
+    String deltaOf(String line) {
+        if (!line.startsWith("data:")) {
+            return null;
+        }
+        try {
+            JsonNode content = json.readTree(line.substring(5).strip())
+                    .path("choices").path(0).path("delta").path("content");
+            return content.isString() && !content.stringValue().isEmpty() ? content.stringValue() : null;
+        } catch (JacksonException e) {
+            return null;
         }
     }
 

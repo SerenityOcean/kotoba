@@ -24,7 +24,8 @@ import AnalysisPanel from '../components/AnalysisPanel'
 import SentenceBar from '../components/SentenceBar'
 import StudyBadge from '../components/StudyBadge'
 import { useSelectionAnalysis } from '../selection'
-import { useHighlights } from '../highlight'
+import { canHighlight, useHighlights } from '../highlight'
+import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
 import { examQuestions, formatClock } from '../exam'
 import {
   fromProgress,
@@ -37,7 +38,7 @@ import {
 import type { Draft } from '../exam-draft'
 import type { ExamBlock, ExamPassage, ExamQuestion } from '../exam'
 
-/** 振り仮名开着还是关着。默认关 —— 考场上没有注音 */
+/** 振り仮名显示到哪一档记在这儿。默认隐藏 —— 考场上没有注音 */
 const FURIGANA_KEY = 'kotoba:exam-furigana'
 
 /** 三档难度。颜色只用在选中的那一档和底部题号的小点上 */
@@ -51,14 +52,6 @@ const LEVELS: { level: MarkLevel; label: string; on: string; dot: string }[] = [
   },
   { level: 3, label: '难', on: 'border-shu bg-shu text-washi', dot: 'bg-shu' },
 ]
-
-function readFurigana(): boolean {
-  try {
-    return localStorage.getItem(FURIGANA_KEY) === 'on'
-  } catch {
-    return false
-  }
-}
 
 /** 这题判得怎么样。没答案的题不判，没做的题还没有结果 */
 type Verdict = 'right' | 'wrong' | 'ungraded' | 'open'
@@ -121,7 +114,7 @@ function ExamPaper({ examId }: { examId: number }) {
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
   const [explaining, setExplaining] = useState<ReadonlySet<number>>(new Set())
   const [explainErrors, setExplainErrors] = useState<Record<number, string>>({})
-  const [furigana, setFurigana] = useState(readFurigana)
+  const [furigana, cycleFurigana] = useFuriganaMode(FURIGANA_KEY, 'off')
   const selection = useSelectionAnalysis()
   const { showPanel } = selection
   // 涂重点：⇧⌘S 进出学习模式，模式里选中一段，浮条上多出几支笔。平时界面上没有入口，
@@ -379,16 +372,6 @@ function ExamPaper({ examId }: { examId: number }) {
     window.scrollTo(0, 0)
   }
 
-  function toggleFurigana() {
-    const next = !furigana
-    setFurigana(next)
-    try {
-      localStorage.setItem(FURIGANA_KEY, next ? 'on' : 'off')
-    } catch {
-      // 存不了就只管这一次
-    }
-  }
-
   const last = exam.attempts[0] ?? null
 
   return (
@@ -420,14 +403,25 @@ function ExamPaper({ examId }: { examId: number }) {
               做完过 {exam.attempts.length} 遍，上次 {last.correct}/{last.graded}
             </span>
           )}
-          <button onClick={toggleFurigana} className="transition hover:text-ai">
-            {furigana ? '隐藏振り仮名' : '显示振り仮名'}
+          <button onClick={cycleFurigana} title="点一下换一档" className="transition hover:text-ai">
+            振り仮名：{FURIGANA_LABEL[furigana]}
           </button>
+          {canHighlight && (
+            <button
+              onClick={highlighter.toggle}
+              aria-pressed={highlighter.studying}
+              title="选中文字涂重点；涂过的只在学习模式里显示"
+              className={`transition hover:text-ai ${highlighter.studying ? 'text-ai' : ''}`}
+            >
+              {highlighter.studying ? '退出学习模式' : '学习模式'}
+            </button>
+          )}
         </p>
 
-        {/* 关掉振り仮名要用 display: none —— 只是藏起来的话，读音比汉字长的词
-            （学習者 がくしゅうしゃ）汉字之间还会被撑开。行高是固定的，切换时不会上下跳 */}
-        <div ref={paper} data-quotable className={furigana ? '' : '[&_rt]:hidden'}>
+        {/* 藏振り仮名用的是 display: none（index.css 的 .furigana-off / .furigana-hard）——
+            只是藏起来的话，读音比汉字长的词（学習者 がくしゅうしゃ）汉字之间还会被撑开。
+            行高是固定的，切换时不会上下跳 */}
+        <div ref={paper} data-quotable className={FURIGANA_CLASS[furigana]}>
           {exam.content.sections.map((section, s) => {
             const passages = section.passages.filter((p) => p.questions.some(matches))
             if (passages.length === 0) return null
@@ -609,12 +603,13 @@ function PassageView({
   }
 
   return (
-    // 提问、翻译时带给模型的前后文取这一篇：本文连同它的几道题
+    // 提问、翻译时带给模型的前后文从这一篇里取：本文（data-context-keep）加上选区所在的
+    // 那道题（data-context-near），见 selection.ts 的 contextOf
     <article data-context className="mt-12">
       {passage.label && <p className="mb-4 text-xs tracking-widest text-hai">{passage.label}</p>}
 
       {/* 行高给振假名留空隙；正文限宽，一行的字数不至于读着累 */}
-      <div lang="ja" className="max-w-[40rem] font-mincho text-lg leading-[2.3]">
+      <div lang="ja" data-context-keep className="max-w-[40rem] font-mincho text-lg leading-[2.3]">
         {groups.map((group, i) =>
           Array.isArray(group) ? (
             <div
@@ -731,9 +726,13 @@ function QuestionView({
   const revealed = result !== 'open'
 
   return (
-    <section id={`q-${question.number}`} className="scroll-mt-8">
+    <section id={`q-${question.number}`} data-context-near className="scroll-mt-8">
       <p className="flex gap-3 font-mincho text-lg leading-[2.1]">
-        <span data-skip className="shrink-0 font-ui text-sm leading-[2.6] tabular-nums text-hai">
+        <span
+          data-skip
+          data-context-show
+          className="shrink-0 font-ui text-sm leading-[2.6] tabular-nums text-hai"
+        >
           {result === 'right' ? (
             <span className="mr-1 text-ai">○</span>
           ) : result === 'wrong' ? (
@@ -904,7 +903,7 @@ function Example({
   if (!choice.example) return null
   return (
     <span
-      className={`mt-1.5 block rounded px-2.5 py-1.5 [&_rt]:[display:ruby-text]! ${
+      className={`furigana-keep mt-1.5 block rounded px-2.5 py-1.5 ${
         right ? 'bg-ai/5' : 'bg-usu/40'
       }`}
     >
@@ -987,6 +986,7 @@ function Choice({
       />
       <span
         data-skip
+        data-context-show
         className={`relative top-[-0.1em] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-ui text-xs tabular-nums transition ${badge}`}
       >
         {number}

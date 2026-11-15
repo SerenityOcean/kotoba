@@ -1,5 +1,7 @@
 package com.keshi.kotoba.analyze;
 
+import java.util.function.Consumer;
+
 /**
  * 把提示词和原文交给某个模型服务，拿回结构化的结果。
  *
@@ -16,6 +18,17 @@ public interface AnalysisEngine {
 
     default Analysis analyze(String systemPrompt, String text) {
         return generate(systemPrompt, text, Analysis.class);
+    }
+
+    /**
+     * 要一段纯文本的回答，边生成边交给 onText（就着选中的一段提问用）。
+     * 没接流式的引擎走这个默认实现：等整段写完，一次给出去。
+     */
+    default void stream(String systemPrompt, String text, Consumer<String> onText) {
+        Answer answer = generate(systemPrompt, text, Answer.class);
+        if (answer != null && answer.answer() != null) {
+            onText.accept(answer.answer());
+        }
     }
 
     /** 出错文案里用得上，让用户知道是哪家在报错。 */

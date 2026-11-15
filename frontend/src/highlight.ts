@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 import type { HighlightColor, HighlightRange } from './api'
 
 /**
- * 卷面上涂重点。按 ⇧⌘S（Windows 是 Ctrl+Shift+S）进学习模式，再按一下退出；
+ * 卷面上涂重点。按 ⇧⌘S（Windows 是 Ctrl+Shift+S）或者点卷面顶上的「学习模式」进去，再来一下退出；
  * 模式里用鼠标选中一段，选区下面那条浮条（components/SentenceBar）上多出几支颜色的笔，
  * 点一支就涂上，点橡皮擦掉。退出以后界面和原来一样，涂过的颜色也收起来 ——
  * 做题时卷面是干净的，再进学习模式又都在。
@@ -310,6 +310,8 @@ export function useHighlights(
     paint: apply as (color: HighlightColor) => void,
     erase: useCallback(() => apply(null), [apply]),
     leave: useCallback(() => setStudying(false), []),
+    /** 进出学习模式，和 ⇧⌘S 是一回事。给页面上那个看得见的入口用 —— 手机、平板上没有键盘 */
+    toggle: useCallback(() => setStudying((on) => !on), []),
   }
 }
 
