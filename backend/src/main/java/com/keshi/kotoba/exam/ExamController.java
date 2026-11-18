@@ -105,7 +105,13 @@ public class ExamController {
                                          @PathVariable Long id,
                                          @Valid @RequestBody ProgressRequest request) {
         return examService.saveProgress(user.id(), id, request.answers(), request.elapsedSeconds(),
-                request.recordedAttemptId());
+                request.recordedAttemptId(), request.base());
+    }
+
+    /** 别的设备先存过：409，回后端眼下那份进度（后端没有是空体），前端合并了再存。 */
+    @ExceptionHandler(ProgressConflictException.class)
+    ResponseEntity<ProgressResponse> onProgressConflict(ProgressConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getCurrent());
     }
 
     @PutMapping("/{id}/marks/{number}")

@@ -1007,23 +1007,29 @@ export async function fetchExamProgress(id: number): Promise<ExamProgress | null
 }
 
 /**
- * 存进度，存过的就改掉。keepalive 是页面要关了还得发出去的那一下
- * （keepalive 的请求体有 64KB 上限，一份卷子的答案远到不了）。
+ * 存进度，存过的就改掉。base 是这份在后端哪一版上接着做的（那一版的 updatedAt，后端还没有是 null）。
+ * 后端那份已经被别的设备改过就不收（409），回 conflict 和后端眼下那份（没有是 null），合并了再存。
+ * keepalive 是页面要关了还得发出去的那一下（keepalive 的请求体有 64KB 上限，一份卷子的答案远到不了）。
  */
 export async function saveExamProgress(
   id: number,
   answers: Record<number, number>,
   elapsedSeconds: number,
   recordedAttemptId: number | null,
+  base: string | null,
   keepalive = false,
-): Promise<ExamProgress> {
+): Promise<{ conflict: false; progress: ExamProgress } | { conflict: true; progress: ExamProgress | null }> {
   const res = await apiFetch(`/api/exams/${id}/progress`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers, elapsedSeconds, recordedAttemptId }),
+    body: JSON.stringify({ answers, elapsedSeconds, recordedAttemptId, base }),
     keepalive,
   })
-  return handle<ExamProgress>(res)
+  if (res.status === 409) {
+    const body = await res.text()
+    return { conflict: true, progress: body ? (JSON.parse(body) as ExamProgress) : null }
+  }
+  return { conflict: false, progress: await handle<ExamProgress>(res) }
 }
 
 /** 存涂的重点：只送改了的那几段文字，各自现在涂着哪几截；空的是这段不涂了。 */

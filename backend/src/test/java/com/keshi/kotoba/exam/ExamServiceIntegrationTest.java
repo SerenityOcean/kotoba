@@ -144,7 +144,7 @@ class ExamServiceIntegrationTest {
         examService.highlight(userId, id, Map.of("q.55.s", List.of(), "q.56.s", List.of()));
         assertEquals(Map.of("b.0.0.0", wider), examService.find(userId, id).highlights());
 
-        examService.saveProgress(userId, id, Map.of(), 0, null);
+        examService.saveProgress(userId, id, Map.of(), 0, null, null);
         assertEquals(Map.of("b.0.0.0", wider), examService.find(userId, id).highlights(), "重做一遍还在");
 
         long other = createUser();
@@ -287,13 +287,13 @@ class ExamServiceIntegrationTest {
         assertEquals(0, examService.list(userId).getFirst().answeredCount());
 
         // 卷子里没有的題号、超出范围的选项不收
-        ProgressResponse first = examService.saveProgress(userId, id, Map.of(55, 3, 99, 1, 56, 7), 90, null);
+        ProgressResponse first = examService.saveProgress(userId, id, Map.of(55, 3, 99, 1, 56, 7), 90, null, null);
         assertEquals(Map.of(55, 3), first.answers());
         assertEquals(first, examService.find(userId, id).progress());
 
         AttemptResponse attempt = examService.submit(userId, id, Map.of(55, 3, 56, 4, 57, 1), 300);
         ProgressResponse done = examService.saveProgress(userId, id, Map.of(55, 3, 56, 4, 57, 1), 300,
-                attempt.id());
+                attempt.id(), first.updatedAt());
         assertEquals(attempt.id(), done.recordedAttemptId());
         assertTrue(!done.updatedAt().isBefore(first.updatedAt()));
         ExamSummary summary = examService.list(userId).getFirst();
@@ -301,7 +301,7 @@ class ExamServiceIntegrationTest {
         assertEquals(done.updatedAt(), summary.progressUpdatedAt());
 
         // 重做：存一份空的，行还在
-        ProgressResponse reset = examService.saveProgress(userId, id, Map.of(), 0, null);
+        ProgressResponse reset = examService.saveProgress(userId, id, Map.of(), 0, null, done.updatedAt());
         assertEquals(Map.of(), reset.answers());
         assertEquals(1, jdbc.queryForObject(
                 "SELECT count(*) FROM exam_progress WHERE exam_id = ?", Integer.class, id));
@@ -309,11 +309,44 @@ class ExamServiceIntegrationTest {
         // 别的卷子的成绩记不进来
         long otherExam = examService.create(userId, "另一份", content()).id();
         AttemptResponse elsewhere = examService.submit(userId, otherExam, Map.of(55, 3), 10);
-        assertNull(examService.saveProgress(userId, id, Map.of(55, 3), 10, elsewhere.id()).recordedAttemptId());
+        assertNull(examService.saveProgress(userId, id, Map.of(55, 3), 10, elsewhere.id(), reset.updatedAt())
+                .recordedAttemptId());
 
         long other = createUser();
         assertThrows(ExamNotFoundException.class,
-                () -> examService.saveProgress(other, id, Map.of(55, 1), 0, null));
+                () -> examService.saveProgress(other, id, Map.of(55, 1), 0, null, null));
+    }
+
+    @Test
+    @DisplayName("两台设备：在旧的那版上存不进去，带回后端眼下那份；拿它的版本再存就行")
+    void rejectsProgressBuiltOnAnOldVersion() {
+        long id = examService.create(userId, "卷子", content()).id();
+        ProgressResponse start = examService.saveProgress(userId, id, Map.of(55, 3), 60, null, null);
+
+        // 手机接着做了一题，存上了
+        ProgressResponse phone = examService.saveProgress(userId, id, Map.of(55, 3, 56, 4), 120, null,
+                start.updatedAt());
+
+        // 电脑页面一直开着，手里还是 start 那版：存不进去，拿到的是手机那份
+        ProgressConflictException stale = assertThrows(ProgressConflictException.class,
+                () -> examService.saveProgress(userId, id, Map.of(55, 3), 900, null, start.updatedAt()));
+        assertEquals(phone, stale.getCurrent());
+        assertEquals(phone, examService.find(userId, id).progress(), "后端那份没被盖掉");
+
+        // 不带版本（老页面）也不行：后端已经有了
+        assertThrows(ProgressConflictException.class,
+                () -> examService.saveProgress(userId, id, Map.of(55, 3), 900, null, null));
+
+        // 合并完拿手机那版的时间再存，过得去
+        ProgressResponse merged = examService.saveProgress(userId, id, Map.of(55, 3, 56, 4, 57, 1), 960, null,
+                phone.updatedAt());
+        assertEquals(Map.of(55, 3, 56, 4, 57, 1), merged.answers());
+
+        // 后端还没有的时候带了版本：对不上，回空
+        long fresh = examService.create(userId, "新卷子", content()).id();
+        ProgressConflictException none = assertThrows(ProgressConflictException.class,
+                () -> examService.saveProgress(userId, fresh, Map.of(55, 3), 10, null, phone.updatedAt()));
+        assertNull(none.getCurrent());
     }
 
     @Test

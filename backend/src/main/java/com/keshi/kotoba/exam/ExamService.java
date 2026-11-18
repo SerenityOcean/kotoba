@@ -8,10 +8,12 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -210,25 +212,34 @@ public class ExamService {
     /**
      * 存做到一半的进度，存过的就改成新的。卷子里没有的题号、超出范围的选项不收；
      * 记下的成绩不是这份卷子的就当没有。重做是存一份空的，不删：留着时间好比新旧。
+     *
+     * base 是前端在哪一版上接着做的（那一版的 updatedAt，后端还没有是 null）。和后端眼下这份
+     * 对不上 —— 别的设备在这之后存过 —— 就不存，抛 {@link ProgressConflictException} 带回眼下这份。
+     * 不这样的话，一台设备开着页面放在那儿，计时一走就拿它手里的旧答案把另一台刚做的盖掉。
+     * 这一行锁住再比再改，两台同时存也只有一台过得去。
      */
     @Transactional
     public ProgressResponse saveProgress(Long userId, Long examId, Map<Integer, Integer> answers,
-                                         int elapsedSeconds, Long recordedAttemptId) {
+                                         int elapsedSeconds, Long recordedAttemptId, Instant base) {
         Exam exam = load(userId, examId);
+        ExamProgress existing = progressRepository.findForUpdate(examId).orElse(null);
+        Instant current = existing == null ? null : existing.getUpdatedAt();
+        if (!Objects.equals(current, base)) {
+            throw new ProgressConflictException(existing == null ? null : progressResponse(existing));
+        }
         String kept = json.writeValueAsString(grade(content(exam), answers).answers());
         Long recorded = recordedAttemptId == null ? null : attemptRepository.findById(recordedAttemptId)
                 .filter(a -> a.getExamId().equals(examId) && a.getOwnerId().equals(userId))
                 .map(ExamAttempt::getId)
                 .orElse(null);
-        Instant now = Instant.now();
-        ExamProgress progress = progressRepository.findById(examId)
-                .map(saved -> {
-                    saved.update(kept, elapsedSeconds, recorded, now);
-                    return saved;
-                })
-                .orElseGet(() -> progressRepository.save(
-                        new ExamProgress(examId, kept, elapsedSeconds, recorded, now)));
-        return progressResponse(progress);
+        // 库里只到微秒：截到微秒，回给前端的这一版和下次从库里读出来的才对得上
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        if (existing == null) {
+            existing = progressRepository.save(new ExamProgress(examId, kept, elapsedSeconds, recorded, now));
+        } else {
+            existing.update(kept, elapsedSeconds, recorded, now);
+        }
+        return progressResponse(existing);
     }
 
     /**

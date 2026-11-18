@@ -30,12 +30,13 @@ import { examQuestions, formatClock } from '../exam'
 import {
   fromProgress,
   draftKey as keyFor,
-  localIsNewer,
+  merge,
   readDraft,
+  reconcile,
   sameDraft,
   writeDraft,
 } from '../exam-draft'
-import type { Draft } from '../exam-draft'
+import type { Draft, Saved, Stored } from '../exam-draft'
 import type { ExamBlock, ExamPassage, ExamQuestion } from '../exam'
 
 /** 振り仮名显示到哪一档记在这儿。默认隐藏 —— 考场上没有注音 */
@@ -67,11 +68,6 @@ function verdict(question: ExamQuestion, answers: Record<number, number>): Verdi
 const SAVE_DELAY = 800
 const SAVE_EVERY = 30_000
 
-/** server 那份给 localIsNewer 比的样子 */
-function stamp(draft: Draft | null) {
-  return draft && { answered: Object.keys(draft.answers).length, updatedAt: draft.updatedAt }
-}
-
 /** 只看哪些题：错题，或者标了某一档难度的 */
 type Filter = 'wrong' | MarkLevel | null
 
@@ -101,8 +97,9 @@ function ExamPaper({ examId }: { examId: number }) {
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [elapsed, setElapsed] = useState(0)
   const [recorded, setRecorded] = useState<number | null>(null)
-  // 后端手里的那份进度（最后一次存上或取到的），没有是 null；眼下这一遍和它一样就不用再存
-  const saved = useRef<Draft | null>(null)
+  // 后端手里的那份进度（最后一次存上或取到的），没有是 null。眼下这一遍是在它上面接着做的：
+  // 存的时候带上它的版本，眼下这一遍和它一样就不用再存
+  const saved = useRef<Saved | null>(null)
   // 眼下这一遍，给定时器、切走页面时那一下用
   const current = useRef<Draft | null>(null)
   const saving = useRef(false)
@@ -126,12 +123,11 @@ function ExamPaper({ examId }: { examId: number }) {
   )
   const highlighter = useHighlights(paper, exam?.highlights, saveHighlights, setError)
 
-  // 卷子连同后端的进度一起换上。本机草稿更新就用本机的（随后会存上去），不然用后端的
+  // 卷子连同后端的进度一起换上，和本机那份（没给就读本机存的）合成眼下这一遍
   const load = useCallback(
-    (exam: Exam) => {
+    (exam: Exam, local: Stored | null = readDraft(draftKey)) => {
       const remote = exam.progress ? fromProgress(exam.progress) : null
-      const local = readDraft(draftKey)
-      const draft = local && localIsNewer(local, stamp(remote)) ? local : remote
+      const draft = reconcile(local, remote)
       saved.current = remote
       setExam(exam)
       setMarks(exam.marks)
@@ -141,6 +137,29 @@ function ExamPaper({ examId }: { examId: number }) {
       setRecorded(draft?.recorded ?? null)
     },
     [draftKey],
+  )
+
+  // 后端那份被别的设备改过了（存的时候被拒、或者切回来时看到的）：
+  // 按题合进眼下这一遍，随后在新的那版上再存。那边记了成绩的话，成绩在卷子里，整份重取
+  const adopt = useCallback(
+    async (remote: Saved | null) => {
+      const local = current.current
+      const base = saved.current
+      if ((remote?.version ?? null) === (base?.version ?? null)) return
+      if (remote?.recorded != null) {
+        const exam = await fetchExam(examId)
+        if (exam.progress?.updatedAt === remote.version) {
+          load(exam, local && { draft: local, base })
+          return
+        }
+      }
+      saved.current = remote
+      const next = local ? merge(base, local, remote) : remote
+      setAnswers(next?.answers ?? {})
+      setElapsed(next?.elapsed ?? 0)
+      setRecorded(next?.recorded ?? null)
+    },
+    [examId, load],
   )
 
   useEffect(() => {
@@ -162,46 +181,45 @@ function ExamPaper({ examId }: { examId: number }) {
     return () => clearInterval(timer)
   }, [practising])
 
-  // 一题没做就不记用时：只是点开看一眼，下次进来计时从零开始。
-  // 和后端那份一样就沿用它的时间，有变化才算是这台设备上刚改的
+  // 一题没做就不记用时：只是点开看一眼，下次进来计时从零开始
   useEffect(() => {
     if (!exam) return
     const empty = Object.keys(answers).length === 0
-    const next: Draft = empty
-      ? { answers: {}, elapsed: 0, recorded: null, updatedAt: 0 }
-      : { answers, elapsed, recorded, updatedAt: 0 }
-    const same = [saved.current, current.current].find((d) => sameDraft(next, d))
-    next.updatedAt = same?.updatedAt ?? Date.now()
+    const next: Draft = empty ? { answers: {}, elapsed: 0, recorded: null } : { answers, elapsed, recorded }
     current.current = next
     // 后端也没有的空卷不留草稿
-    writeDraft(draftKey, empty && saved.current === null ? null : next)
+    writeDraft(draftKey, empty && saved.current === null ? null : { draft: next, base: saved.current })
   }, [exam, draftKey, answers, elapsed, recorded])
 
-  // 存到后端。和后端那份一样就不发；正在存就等这次回来再存一遍最新的。
+  // 存到后端，带上眼下这一遍是在哪一版上接着做的。和后端那份一样就不发；正在存就等这次回来再存一遍最新的。
+  // 后端说别的设备在这之后存过，就合进来，在新的那版上再存。
   // keepalive 是切走、关页面时那一下，不排队，直接发
   const save = useCallback(
     async (keepalive = false) => {
       const draft = current.current
-      if (draft === null || sameDraft(draft, saved.current)) return
-      if (saved.current === null && Object.keys(draft.answers).length === 0) return
+      const base = saved.current
+      if (draft === null || sameDraft(draft, base)) return
+      if (base === null && Object.keys(draft.answers).length === 0) return
       if (saving.current && !keepalive) {
         saveAgain.current = true
         return
       }
       if (!keepalive) saving.current = true
       try {
-        const progress = await saveExamProgress(
+        const result = await saveExamProgress(
           examId,
           draft.answers,
           draft.elapsed,
           draft.recorded,
+          base?.version ?? null,
           keepalive,
         )
-        // 记成发出去的这份、后端的时间：下次打开不会当成本机更新又存一遍
-        saved.current = { ...draft, updatedAt: Date.parse(progress.updatedAt) }
-        if (current.current === draft) {
-          current.current = saved.current
-          writeDraft(draftKey, saved.current)
+        if (result.conflict) {
+          await adopt(result.progress && fromProgress(result.progress))
+        } else if (saved.current === base) {
+          // 记成后端的这一版：之后在它上面接着存
+          saved.current = fromProgress(result.progress)
+          if (current.current) writeDraft(draftKey, { draft: current.current, base: saved.current })
         }
       } catch {
         // 存不上（断网之类）就等下一次，本机草稿还在
@@ -215,10 +233,10 @@ function ExamPaper({ examId }: { examId: number }) {
         }
       }
     },
-    [examId, draftKey],
+    [examId, draftKey, adopt],
   )
 
-  // 选了、撤回、记下成绩、重做：停手一下就存
+  // 选了、撤回、记下成绩、重做、合进了别的设备做的：停手一下就存
   useEffect(() => {
     if (!exam) return
     const timer = setTimeout(() => void save(), SAVE_DELAY)
@@ -226,7 +244,7 @@ function ExamPaper({ examId }: { examId: number }) {
   }, [exam, answers, recorded, save])
 
   // 一直在做的话用时隔一阵跟一次；切走、关页面、离开这页时把最新的发出去。
-  // 切回来时看一眼后端：别的设备在这之后接着做过，就换成那边的
+  // 切回来时看一眼后端：别的设备在这之后接着做过，就合进来
   useEffect(() => {
     if (!loaded) return
     const timer = setInterval(() => void save(), SAVE_EVERY)
@@ -238,13 +256,9 @@ function ExamPaper({ examId }: { examId: number }) {
       }
       try {
         const progress = await fetchExamProgress(examId)
-        if (!progress) return
-        const remote = fromProgress(progress)
-        if (saved.current && remote.updatedAt <= saved.current.updatedAt) return
-        if (current.current && localIsNewer(current.current, stamp(remote))) return
-        load(await fetchExam(examId))
+        if (progress) await adopt(fromProgress(progress))
       } catch {
-        // 看不了就先接着用这台的
+        // 看不了就先接着用这台的，存的时候后端会说
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -255,7 +269,7 @@ function ExamPaper({ examId }: { examId: number }) {
       window.removeEventListener('pagehide', flush)
       flush()
     }
-  }, [loaded, examId, save, load])
+  }, [loaded, examId, save, adopt])
 
   const questions = useMemo(() => (exam ? examQuestions(exam.content) : []), [exam])
 
