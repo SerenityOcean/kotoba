@@ -882,6 +882,18 @@ export interface ExamSummary {
   /** 这一遍做到了几题（哪台设备做的都算），进度什么时候存的；没存过是 0 / null */
   answeredCount: number
   progressUpdatedAt: string | null
+  /** 盖「复习过」戳的时间，没盖是 null */
+  reviewedAt: string | null
+}
+
+/** 盖上（true）或撤掉（false）「复习过」戳。盖上回后端记下的时间，撤掉回 null */
+export async function setExamReviewed(id: number, reviewed: boolean): Promise<string | null> {
+  const res = await apiFetch(`/api/exams/${id}/reviewed`, { method: reviewed ? 'PUT' : 'DELETE' })
+  if (!reviewed) {
+    if (!res.ok) throw await toError(res, `保存失败：${res.status}`)
+    return null
+  }
+  return (await handle<{ reviewedAt: string }>(res)).reviewedAt
 }
 
 /** 做到一半的进度，存在后端，换台设备接着做。updatedAt 是后端的时间 */

@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -126,6 +127,21 @@ public class ExamController {
     public void unmark(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable Long id,
                        @PathVariable int number) {
         examService.unmark(user.id(), id, number);
+    }
+
+    /** 盖「复习过」戳，回盖章时间。 */
+    @PutMapping("/{id}/reviewed")
+    public Reviewed review(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable Long id) {
+        return new Reviewed(examService.review(user.id(), id));
+    }
+
+    public record Reviewed(Instant reviewedAt) {
+    }
+
+    @DeleteMapping("/{id}/reviewed")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unreview(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable Long id) {
+        examService.unreview(user.id(), id);
     }
 
     /** 涂重点：只送改了的那几段文字，各自现在涂着哪几截。 */

@@ -105,7 +105,7 @@ public class ExamService {
                             mine.isEmpty() ? null : attemptResponse(mine.getFirst()),
                             marks.getOrDefault(exam.id(), Map.of()),
                             saved == null ? 0 : json.readValue(saved.getAnswers(), ANSWERS).size(),
-                            saved == null ? null : saved.getUpdatedAt());
+                            saved == null ? null : saved.getUpdatedAt(), exam.reviewedAt());
                 })
                 .toList();
     }
@@ -291,6 +291,20 @@ public class ExamService {
     public void unmark(Long userId, Long examId, int number) {
         load(userId, examId);
         markRepository.deleteByExamIdAndQuestionNumber(examId, number);
+    }
+
+    /** 盖「复习过」戳，盖过的就换成现在。返回盖章时间（截到微秒，和库里存下的一样）。 */
+    @Transactional
+    public Instant review(Long userId, Long examId) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        load(userId, examId).review(now);
+        return now;
+    }
+
+    /** 撤掉「复习过」戳。本来就没盖也不报错。 */
+    @Transactional
+    public void unreview(Long userId, Long examId) {
+        load(userId, examId).review(null);
     }
 
     /** 这个人的一份卷子的卷面；不是他的就当没有。 */

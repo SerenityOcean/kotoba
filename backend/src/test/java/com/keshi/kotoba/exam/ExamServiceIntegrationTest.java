@@ -127,6 +127,24 @@ class ExamServiceIntegrationTest {
     }
 
     @Test
+    @DisplayName("复习过的戳：盖了列表上带时间，撤掉是 null，撤两次不报错；别人盖不了")
+    void stampsReviewed() {
+        long id = examService.create(userId, "卷子", content()).id();
+        assertNull(examService.list(userId).getFirst().reviewedAt());
+
+        Instant at = examService.review(userId, id);
+        assertEquals(at, examService.list(userId).getFirst().reviewedAt());
+
+        examService.unreview(userId, id);
+        examService.unreview(userId, id);
+        assertNull(examService.list(userId).getFirst().reviewedAt());
+
+        long other = createUser();
+        assertThrows(ExamNotFoundException.class, () -> examService.review(other, id));
+        assertThrows(ExamNotFoundException.class, () -> examService.unreview(other, id));
+    }
+
+    @Test
     @DisplayName("涂的重点按段存：提到的段换成新的，空的删掉，没提到的不动；重做、别人都碰不到")
     void savesHighlightsPerAnchor() {
         long id = examService.create(userId, "卷子", content()).id();

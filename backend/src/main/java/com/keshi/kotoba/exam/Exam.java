@@ -44,6 +44,9 @@ public class Exam {
     /** 所在的集，空就是未归档。 */
     private Long folderId;
 
+    /** 盖「复习过」戳的时间，没盖是空。 */
+    private Instant reviewedAt;
+
     protected Exam() {
     }
 
@@ -60,6 +63,11 @@ public class Exam {
 
     public void moveTo(Long folderId) {
         this.folderId = folderId;
+    }
+
+    /** 盖戳；at 为空是撤掉。 */
+    public void review(Instant at) {
+        this.reviewedAt = at;
     }
 
     public Long getId() {
@@ -92,5 +100,9 @@ public class Exam {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getReviewedAt() {
+        return reviewedAt;
     }
 }
