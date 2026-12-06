@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.net.URI;
 import java.util.HexFormat;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -115,6 +116,21 @@ class DemoAccountIntegrationTest {
         Browser browser = demo();
         browser.send(get("/api/account/sessions")).andExpect(status().isForbidden());
         browser.send(get("/api/account/github/link")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("路径里的字母写成 %xx 也绕不过去：拦的时候和 MVC 用同一套办法认路径")
+    void blocksPercentEncodedPaths() throws Exception {
+        Browser browser = demo();
+        // %73 是 s、%6B 是 k：MVC 解码后就是那两个被拦的接口
+        browser.send(get(URI.create("/api/account/session%73"))).andExpect(status().isForbidden());
+        browser.send(get(URI.create("/api/account/github/lin%6B"))).andExpect(status().isForbidden());
+        browser.send(post(URI.create("/api/deck%73")).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))
+                .andExpect(status().isForbidden());
+        // 放过的那几个照样放过，编码了也认得出来
+        browser.send(post(URI.create("/api/furigan%61")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"日本語\"}"))
+                .andExpect(status().isOk());
     }
 
     @Test

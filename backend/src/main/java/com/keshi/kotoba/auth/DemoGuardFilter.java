@@ -8,10 +8,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Set;
 
 /**
@@ -23,6 +27,11 @@ import java.util.Set;
  * 另外拦两个 GET：「登录设备」会列出其他访客的 IP 和浏览器；「绑定 GitHub」会把访客
  * 自己的 GitHub 挂到共用号上，之后谁用那个 GitHub 登录都进的是体验号。
  *
+ * 路径要和 Spring MVC 用同一套办法认（{@link PathPatternRequestMatcher}：先按段解码再比）。
+ * 以前比的是原样的 getRequestURI()，/api/account/session%73 在这里和 /api/account/sessions
+ * 是两个字符串，到了 MVC 却是同一个接口 —— 体验号这样一绕，就能看到所有访客的 IP。
+ * 放过的写请求名单反过来也一样：认不出来的一律当写请求拦下，宁可错拦。
+ *
  * 不做成 @Component：那样 Spring Boot 会把它再注册成一个普通 servlet filter，
  * 跑在 Spring Security 前面，那时还不知道是谁。只在 {@link SecurityConfig} 里挂进安全链。
  */
@@ -30,10 +39,12 @@ class DemoGuardFilter extends OncePerRequestFilter {
 
     static final String MESSAGE = "这是大家共用的体验账号，只能看不能改。注册一个，就能存自己的卡片和文章。";
 
-    private static final Set<String> ALLOWED_WRITES = Set.of(
+    private static final RequestMatcher ALLOWED_WRITES = anyOf(
+            "/api/auth/**",
             "/api/analyze", "/api/analyze/translate", "/api/analyze/ask", "/api/analyze/ask/stream",
             "/api/furigana", "/api/track");
-    private static final Set<String> BLOCKED_READS = Set.of("/api/account/sessions", "/api/account/github/link");
+    private static final RequestMatcher BLOCKED_READS = anyOf(
+            "/api/account/sessions", "/api/account/github/link");
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     private final DemoAccount demo;
@@ -45,7 +56,7 @@ class DemoGuardFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (isDemo() && !allowed(request.getMethod(), request.getRequestURI().substring(request.getContextPath().length()))) {
+        if (isDemo() && !allowed(request)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -63,10 +74,16 @@ class DemoGuardFilter extends OncePerRequestFilter {
                 && demo.is(principal.username());
     }
 
-    static boolean allowed(String method, String path) {
-        if (READ_METHODS.contains(method)) {
-            return !BLOCKED_READS.contains(path);
+    static boolean allowed(HttpServletRequest request) {
+        if (READ_METHODS.contains(request.getMethod())) {
+            return !BLOCKED_READS.matches(request);
         }
-        return path.startsWith("/api/auth/") || ALLOWED_WRITES.contains(path);
+        return ALLOWED_WRITES.matches(request);
+    }
+
+    private static RequestMatcher anyOf(String... patterns) {
+        return new OrRequestMatcher(Arrays.stream(patterns)
+                .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.pathPattern(pattern))
+                .toList());
     }
 }
