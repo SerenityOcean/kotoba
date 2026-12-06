@@ -31,6 +31,51 @@
   color-scheme: dark;
 }
 
+/*
+ * 读书的纸（paper.ts）：读文章、读多読时整页换成那张纸的颜色，花纹由 PaperLayer 画。
+ * 写在夜间那组后面：选了纸就以纸为准，不管昼夜（雪夜本身就是夜里的纸）。
+ */
+:root[data-paper="sakura"] {
+  --color-washi: #e5eddc;
+  --color-kami: #eef3e8;
+  --color-sumi: #2d2e29;
+  --color-hai: #5f6a5a;
+  --color-usu: #cfdac6;
+  --color-ai: #26456e;
+  --color-shu: #b4472e;
+  color-scheme: light;
+}
+:root[data-paper="seigaiha"] {
+  --color-washi: #e8eef2;
+  --color-kami: #f1f5f8;
+  --color-sumi: #24303c;
+  --color-hai: #556372;
+  --color-usu: #cfdae2;
+  --color-ai: #26456e;
+  --color-shu: #b4472e;
+  color-scheme: light;
+}
+:root[data-paper="momiji"] {
+  --color-washi: #f5eee2;
+  --color-kami: #faf5ec;
+  --color-sumi: #2f2a25;
+  --color-hai: #6f655a;
+  --color-usu: #e3d8c6;
+  --color-ai: #26456e;
+  --color-shu: #b4472e;
+  color-scheme: light;
+}
+:root[data-paper="yukiyo"] {
+  --color-washi: #1c2433;
+  --color-kami: #232d40;
+  --color-sumi: #e8e3d8;
+  --color-hai: #a7afbd;
+  --color-usu: #2f3a4f;
+  --color-ai: #8eaad4;
+  --color-shu: #e07a5f;
+  color-scheme: dark;
+}
+
 /* 应试卷面上涂的重点（highlight.ts 用 CSS Custom Highlight API 画的），四支荧光笔：黄、绿、粉、蓝。
    颜色写了两遍：--mark-N 给选色的圆点用，::highlight 里直接写值 —— 有的浏览器在 ::highlight
    里取不到自定义属性。改颜色两处一起改 */

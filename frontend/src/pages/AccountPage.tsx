@@ -18,6 +18,8 @@ import type { Account, AuthFeatures, LoginSession } from '../api'
 import { useAuth } from '../auth-context'
 import { Field, PasswordInput, SubmitButton, TextInput } from '../components/AuthFields'
 import Loading from '../components/Loading'
+import { PaperSwatch } from '../components/PaperLayer'
+import { PAPERS, usePaper } from '../paper'
 
 /** 绑定 GitHub 是整页跳走再跳回来的，结果放在 ?github= 上带回来。 */
 const GITHUB_RESULT: Record<string, { text: string; ok: boolean }> = {
@@ -70,6 +72,8 @@ export default function AccountPage() {
       {(features.github || account.githubLogin) && (
         <GithubSection account={account} result={githubResult} onChanged={load} />
       )}
+
+      <PaperSection />
 
       <SessionsSection />
 
@@ -416,6 +420,67 @@ function formatTime(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+// ---- 读书的纸 ---------------------------------------------------------------
+
+/**
+ * 读文章、读多読时铺在字下面的那张纸。选一张，或者交给四季：春桜、夏青海波、秋紅葉、冬雪夜。
+ * 只记在这台设备上。
+ */
+function PaperSection() {
+  const { paper, chosen, seasonal, choose, setSeasonal } = usePaper()
+  const current = PAPERS.find((p) => p.id === paper)
+
+  return (
+    <Section
+      title="读书的纸"
+      status={seasonal ? `随四季换，现在是「${current?.name}」` : `读文章时铺「${current?.name}」`}
+    >
+      {/* 左右各让出一点：选中那张的描边伸出去 4px，不留空就被横向滚动裁掉 */}
+      <div role="radiogroup" aria-label="读书的纸" className="-mx-1.5 mt-4 flex gap-4 overflow-x-auto px-1.5 pt-1.5 pb-2">
+        {PAPERS.map((p) => {
+          const on = !seasonal && chosen === p.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={`${p.name}（${p.season}）`}
+              onClick={() => choose(p.id)}
+              className="shrink-0 text-left"
+            >
+              <span
+                className={`block rounded-xl transition ${
+                  on ? 'ring-2 ring-ai ring-offset-2 ring-offset-washi' : 'opacity-90 hover:opacity-100'
+                }`}
+              >
+                <PaperSwatch paper={p.id} />
+              </span>
+              <span lang="ja" className="mt-2 block font-mincho text-sm text-sumi">
+                {p.name}
+              </span>
+              <span className="block text-xs text-hai">{p.season}</span>
+            </button>
+          )
+        })}
+      </div>
+      <label className="mt-4 flex cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span className="block text-sm text-sumi">随四季换纸</span>
+          <span className="block text-xs text-hai">春桜 · 夏青海波 · 秋紅葉 · 冬雪夜</span>
+        </span>
+        <input
+          type="checkbox"
+          aria-label="随四季换纸"
+          checked={seasonal}
+          onChange={(e) => setSeasonal(e.target.checked)}
+          className="h-5 w-5 accent-[var(--color-ai)]"
+        />
+      </label>
+    </Section>
+  )
 }
 
 // ---- 我的数据 ---------------------------------------------------------------

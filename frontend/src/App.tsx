@@ -15,10 +15,12 @@ import LandingPage from './pages/LandingPage'
 import ErrorBoundary from './components/ErrorBoundary'
 import Loading from './components/Loading'
 import NetworkStatus from './components/NetworkStatus'
+import PaperLayer from './components/PaperLayer'
 import { useAuth } from './auth-context'
 import { useGoal } from './goal-context'
 import { countdown } from './goal-time'
 import { lazyPage } from './lazy-page'
+import { usePaper } from './paper'
 import { KOTOBA_THEME_KEY, syncThemeColor, useThemeState } from './theme'
 import type { Theme } from './theme'
 import { sectionTitle, useSectionTitle } from './title'
@@ -178,6 +180,20 @@ function Kotoba() {
 
   useSectionTitle(sectionTitle(location.pathname, location.search, !!user), location.pathname)
 
+  // 读书的纸只铺在读文章、读多読的页面上：整页换成那张纸的颜色，花纹垫在字下面
+  const reading = !!user && /^\/(?:reading|tadoku)\/\d+$/.test(location.pathname)
+  const { paper } = usePaper()
+  const papered = reading && paper !== 'washi'
+  // layout effect：在浏览器画第一帧之前就换好纸，不会先闪一下默认的和紙
+  useLayoutEffect(() => {
+    if (!papered) return
+    const root = document.documentElement
+    root.dataset.paper = paper
+    return () => {
+      delete root.dataset.paper
+    }
+  }, [papered, paper])
+
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
   const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$/.test(location.pathname)
   // 登录页只有一块内容，没有导航在右边配重，靠左排会明显偏心 —— 单独收窄居中
@@ -199,13 +215,15 @@ function Kotoba() {
 
   return (
     <div className="min-h-screen bg-washi font-ui text-sumi">
+      {papered && <PaperLayer paper={paper} />}
       <a
         href="#main"
         className="sr-only rounded-sm bg-sumi px-3 py-2 text-sm text-washi focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         跳到正文
       </a>
-      <div className={`mx-auto px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'} ${width}`}>
+      {/* 铺了纸才垫高一层，压住花纹；平时不建层叠上下文，免得弹层被底部导航盖住 */}
+      <div className={`${papered ? 'relative z-[1] ' : ''}mx-auto px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'} ${width}`}>
         <header
           className={`mb-9 flex flex-wrap items-end gap-x-8 gap-y-5 sm:mb-16 ${
             centered ? 'justify-center text-center' : 'justify-between'
