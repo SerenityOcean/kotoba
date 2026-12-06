@@ -13,6 +13,7 @@ import { splitTitle } from '../library/essay-title'
 import { POSITION_KEY } from '../library/reading-position'
 import { useSelectionAnalysis } from '../selection'
 import { KOTOBA_THEME_KEY, useThemeState } from '../theme'
+import Loading from '../components/Loading'
 
 /**
  * 读资料里的随笔。和 /self 一样不要 Kotoba 的页头：只留一条细顶栏，往下读时收起来、往回翻时出来，
@@ -46,7 +47,7 @@ export default function EssayPage() {
   if (error || !essay) {
     return (
       <ReaderShell back={back} title="" storageKey={null}>
-        {error ? <Locked message={error} signedIn={!!user} /> : <p className="text-sm text-hai">加载中…</p>}
+        {error ? <Locked message={error} signedIn={!!user} /> : <Loading />}
       </ReaderShell>
     )
   }
@@ -118,7 +119,7 @@ export function PackTrialPage() {
   if (error || !trial) {
     return (
       <ReaderShell back={back} title="" storageKey={null}>
-        {error ? <p className="text-sm text-shu">{error}</p> : <p className="text-sm text-hai">加载中…</p>}
+        {error ? <p className="text-sm text-shu">{error}</p> : <Loading />}
       </ReaderShell>
     )
   }

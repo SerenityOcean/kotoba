@@ -6,8 +6,10 @@ import Furigana from '../components/Furigana'
 import AnalysisPanel from '../components/AnalysisPanel'
 import SentenceBar from '../components/SentenceBar'
 import { useSelectionAnalysis } from '../selection'
-import { readingListPath } from '../reading'
+import { readingListPath, stripFurigana } from '../reading'
 import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
+import Loading from '../components/Loading'
+import { useDocumentTitle } from '../title'
 
 /**
  * 读文章。选中看不懂的一段，选区下面弹出浮条：就地拆解、翻译、提问；
@@ -23,6 +25,7 @@ export default function ArticlePage() {
   const selection = useSelectionAnalysis()
   const { showPanel, close } = selection
   const [furigana, cycleFurigana] = useFuriganaMode('kotoba:reading-furigana', 'all')
+  useDocumentTitle(article ? stripFurigana(article.title) : null)
 
   useEffect(() => {
     if (!id) return
@@ -50,7 +53,7 @@ export default function ArticlePage() {
   }, [id])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
-  if (!article) return <p className="text-sm text-hai">加载中…</p>
+  if (!article) return <Loading />
 
   // 列表是保存时间倒序，所以「上一篇」是列表里更靠上、也就是更新的那篇
   const previous = neighbors?.previous ?? null

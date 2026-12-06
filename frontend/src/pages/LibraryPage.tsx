@@ -5,6 +5,7 @@ import type { LibraryEssayCard, PackCard, PackTint, Shelf } from '../api'
 import { useTilt } from '../library/tilt'
 import { splitTitle } from '../library/essay-title'
 import { readingPosition } from '../library/reading-position'
+import Loading from '../components/Loading'
 
 /**
  * 资料页：上面是送给所有读者的随笔，下面是一个个资料包。两排是同一种卡片，一行三个，
@@ -21,7 +22,7 @@ export default function LibraryPage() {
   }, [])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
-  if (!shelf) return <p className="text-sm text-hai">加载中…</p>
+  if (!shelf) return <Loading />
 
   return (
     <div>

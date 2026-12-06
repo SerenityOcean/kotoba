@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { fetchDecks, fetchStats, saveDailyNewLimit } from '../api'
 import type { Deck, Stats } from '../api'
 import { QUOTES } from '../quotes'
+import Loading from '../components/Loading'
 
 export default function HomePage() {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -24,7 +25,7 @@ export default function HomePage() {
   }, [])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
-  if (!stats) return <p className="text-sm text-hai">加载中…</p>
+  if (!stats) return <Loading />
 
   return (
     <div>

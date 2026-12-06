@@ -8,6 +8,9 @@ import SentenceBar from '../components/SentenceBar'
 import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
 import { useSelectionAnalysis } from '../selection'
 import { levelName, minutes, patchShelf } from '../tadoku/shelf'
+import Loading from '../components/Loading'
+import { useDocumentTitle } from '../title'
+import { stripFurigana } from '../reading'
 
 /**
  * 读多読里的一篇。和读自己存的文章一样：选中一段弹出浮条，拆解、翻译、提问、朗读；
@@ -17,6 +20,7 @@ import { levelName, minutes, patchShelf } from '../tadoku/shelf'
 export default function TadokuArticlePage() {
   const { id } = useParams()
   const [article, setArticle] = useState<TadokuArticle | null>(null)
+  useDocumentTitle(article ? stripFurigana(article.title) : null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | 'copying' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -54,7 +58,7 @@ export default function TadokuArticlePage() {
   }, [unread, article])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
-  if (!article) return <p className="text-sm text-hai">加载中…</p>
+  if (!article) return <Loading />
 
   function toggleSaved() {
     if (!article) return

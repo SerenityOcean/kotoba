@@ -16,6 +16,7 @@ import Furigana from '../components/Furigana'
 import DeckBar from '../components/DeckBar'
 import Pagination from '../components/Pagination'
 import { stripFurigana } from '../reading'
+import Loading from '../components/Loading'
 
 /**
  * 一页多少张。卡片一行很矮，给多一点，一屏翻得快。
@@ -394,7 +395,7 @@ export default function CardsPage() {
       )}
 
       {loading ? (
-        <p className="mt-6 text-sm text-hai">加载中…</p>
+        <Loading className="mt-6" />
       ) : cards.length === 0 ? (
         <p className="py-16 text-center text-sm text-hai">
           {selectedDeck

@@ -56,3 +56,17 @@ export function useThemeState(key: string) {
 
   return { theme, toggle }
 }
+
+/** 纸色：和 index.css 里两套 --color-washi 一样 */
+const PAPER: Record<Theme, string> = { light: '#fbfaf8', dark: '#161614' }
+
+/**
+ * 手机浏览器顶栏、加到主屏幕后状态栏的颜色（index.html 里那两个 theme-color）。
+ * 它们只看系统的深浅色；手动切过昼夜的，两个都改成当前这一边。传 null 还原成各自的系统色。
+ */
+export function syncThemeColor(theme: Theme | null) {
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const own: Theme = meta.media.includes('dark') ? 'dark' : 'light'
+    meta.content = PAPER[theme ?? own]
+  })
+}

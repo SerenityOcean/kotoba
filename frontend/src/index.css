@@ -184,6 +184,54 @@
   }
 }
 
+/*
+ * 键盘操作时的焦点：统一一圈藍，鼠标点的时候不出现（:focus-visible）。
+ * 用 :where() 把优先级压到零 —— 组件自己写了焦点样式的（输入框的下划线变藍）照旧用自己的。
+ */
+:where(a, button, summary, select, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-ai);
+  outline-offset: 3px;
+}
+
+/* 等数据时的那一行（components/Loading）：晚 0.3 秒才浮出来，快的时候不闪；三个点轮流亮 */
+@keyframes loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.loading-delayed {
+  animation: loading-in 0.4s ease-out 0.3s both;
+}
+@keyframes loading-dot {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+.loading-dots > span {
+  animation: loading-dot 1.2s ease-in-out infinite;
+}
+.loading-dots > span:nth-child(2) { animation-delay: 0.15s; }
+.loading-dots > span:nth-child(3) { animation-delay: 0.3s; }
+
+/*
+ * 手机上钉在底下的导航（App.tsx 的 TabBar）：半透明的纸，底下的字隐约透上来；
+ * 有「小黑条」的手机留出那一截（加到主屏幕、全屏打开时才有值）。
+ */
+.tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+  background-color: color-mix(in srgb, var(--color-washi) 86%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-delayed,
+  .loading-dots > span {
+    animation: none;
+  }
+  .loading-dots > span {
+    opacity: 0.6;
+  }
+}
+
 /* 滚过头（回弹）时露出来的是 body，和页面同色 */
 body {
   background-color: var(--color-washi);

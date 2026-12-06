@@ -9,6 +9,7 @@ import MoveBar from '../components/MoveBar'
 import ReviewedStamp from '../components/ReviewedStamp'
 import { Chip } from '../components/chips'
 import { answeredLocally, draftKey, readDraft } from '../exam-draft'
+import Loading from '../components/Loading'
 
 /** 「2015年7月」排在「2015年12月」前面：数字按大小比，不按字符 */
 const byTitle = new Intl.Collator('zh-CN', { numeric: true })
@@ -287,7 +288,7 @@ export default function ExamsPage() {
       )}
 
       {!exams ? (
-        !error && <p className="text-sm text-hai">加载中…</p>
+        !error && <Loading />
       ) : exams.length === 0 ? (
         <p className="py-10 text-center text-sm leading-relaxed text-hai">
           还没有卷子。把读解、言語知識真题的 .docx

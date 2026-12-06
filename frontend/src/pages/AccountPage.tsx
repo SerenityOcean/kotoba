@@ -17,6 +17,7 @@ import {
 import type { Account, AuthFeatures, LoginSession } from '../api'
 import { useAuth } from '../auth-context'
 import { Field, PasswordInput, SubmitButton, TextInput } from '../components/AuthFields'
+import Loading from '../components/Loading'
 
 /** 绑定 GitHub 是整页跳走再跳回来的，结果放在 ?github= 上带回来。 */
 const GITHUB_RESULT: Record<string, { text: string; ok: boolean }> = {
@@ -48,7 +49,7 @@ export default function AccountPage() {
   }, [])
 
   if (!account) {
-    return <p className="text-sm text-hai">{error ?? '加载中…'}</p>
+    return error ? <p className="text-sm text-shu">{error}</p> : <Loading />
   }
 
   const githubResult = GITHUB_RESULT[params.get('github') ?? '']

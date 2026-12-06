@@ -20,6 +20,7 @@ import { Chip } from '../components/chips'
 import MoveBar from '../components/MoveBar'
 import Pagination from '../components/Pagination'
 import { rememberListSearch, stripFurigana } from '../reading'
+import Loading from '../components/Loading'
 
 const PAGE_SIZE = 20
 
@@ -338,7 +339,7 @@ export default function ArticlesPage() {
       )}
 
       {!list ? (
-        <p className="text-sm text-hai">加载中…</p>
+        <Loading />
       ) : stats?.count === 0 ? (
         <p className="py-10 text-center text-sm text-hai">
           {scope === null ? '还没有文章。把你最近读的那篇存进来。' : '这个集里还没有文章。'}

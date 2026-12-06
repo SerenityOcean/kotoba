@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { fetchSiteStats } from '../api'
 import type { SiteStats } from '../api'
+import Loading from '../components/Loading'
 
 const RANGES = [7, 30, 90] as const
 
@@ -37,7 +38,7 @@ export default function StatsPage({ notFound }: { notFound: ReactNode }) {
     }
   }, [days])
 
-  if (!loaded) return <p className="text-sm text-hai">加载中…</p>
+  if (!loaded) return <Loading />
   if ('error' in loaded) return <p className="text-sm text-shu">{loaded.error}</p>
   if (!loaded.stats) return notFound
 

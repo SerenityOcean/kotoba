@@ -38,6 +38,8 @@ import {
 } from '../exam-draft'
 import type { Draft, Saved, Stored } from '../exam-draft'
 import type { ExamBlock, ExamPassage, ExamQuestion } from '../exam'
+import Loading from '../components/Loading'
+import { useDocumentTitle } from '../title'
 
 /** 振り仮名显示到哪一档记在这儿。默认隐藏 —— 考场上没有注音 */
 const FURIGANA_KEY = 'kotoba:exam-furigana'
@@ -92,6 +94,7 @@ function ExamPaper({ examId }: { examId: number }) {
   const { user } = useAuth()
   const draftKey = keyFor(user?.id, examId)
   const [exam, setExam] = useState<Exam | null>(null)
+  useDocumentTitle(exam?.title)
   const [error, setError] = useState<string | null>(null)
   // 答案、用时、记下的成绩：卷子到了以后，从后端的进度和本机草稿里挑新的那份填进来
   const [answers, setAnswers] = useState<Record<number, number>>({})
@@ -274,7 +277,7 @@ function ExamPaper({ examId }: { examId: number }) {
   const questions = useMemo(() => (exam ? examQuestions(exam.content) : []), [exam])
 
   if (error && !exam) return <p className="text-sm text-shu">{error}</p>
-  if (!exam) return <p className="text-sm text-hai">加载中…</p>
+  if (!exam) return <Loading />
 
   const answeredCount = questions.filter((q) => answers[q.number] !== undefined).length
   const finished = answeredCount === questions.length

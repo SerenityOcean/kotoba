@@ -5,7 +5,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- 加到主屏幕之后像个 App：自己的图标、名字，打开时没有浏览器的地址栏 -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="apple-mobile-web-app-title" content="言葉" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 手机浏览器顶栏的颜色跟着纸色走。手动切过昼夜的，src/theme.ts 的 syncThemeColor 会改成当前那一边 -->
+    <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)" />
     <title>Kotoba</title>
     <meta
       name="description"

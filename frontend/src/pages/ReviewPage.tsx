@@ -11,6 +11,7 @@ import type { SoundPreset } from '../sound'
 import { playAudio, preloadAudio, resetAudio } from '../card-audio'
 import SoundPicker from '../components/SoundPicker'
 import SpeakButton from '../components/SpeakButton'
+import Loading from '../components/Loading'
 
 type Mode = 'type' | 'flip'
 
@@ -266,7 +267,7 @@ export default function ReviewPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [current, phase, handleRate])
 
-  if (loading) return <p className="text-sm text-hai">加载中…</p>
+  if (loading) return <Loading />
   if (error) return <p className="text-sm text-shu">{error}</p>
 
   // 进度按卡片张数算：答错插回来再考的那几次不算进总数。

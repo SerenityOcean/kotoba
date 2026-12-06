@@ -4,6 +4,8 @@ import { deleteArticle, fetchArticle, updateArticle } from '../api'
 import type { Article } from '../api'
 import ArticleForm from '../components/ArticleForm'
 import { readingListPath, stripFurigana } from '../reading'
+import Loading from '../components/Loading'
+import { useDocumentTitle } from '../title'
 
 /**
  * 改一篇文章。编辑框里是剥掉注音的纯文本 —— 方括号满屏没法改；
@@ -15,6 +17,7 @@ export default function ArticleEditPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [article, setArticle] = useState<Article | null>(null)
+  useDocumentTitle(article ? `编辑「${stripFurigana(article.title)}」` : null)
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -42,7 +45,7 @@ export default function ArticleEditPage() {
     return error ? (
       <p className="text-sm text-shu">{error}</p>
     ) : (
-      <p className="text-sm text-hai">加载中…</p>
+      <Loading />
     )
   }
 

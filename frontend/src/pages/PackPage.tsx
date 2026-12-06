@@ -5,6 +5,8 @@ import { checkoutPack, fetchOrder, fetchPack, formatPrice, importPack, redeemCod
 import type { Checkout, PackDetail, PackImport } from '../api'
 import Furigana from '../components/Furigana'
 import { CODE_SHOP_LINKS } from '../library/buy-links'
+import Loading from '../components/Loading'
+import { useDocumentTitle } from '../title'
 
 /**
  * 一个资料包：封面、里面有什么（卡片能翻、第一篇文章能试读、随笔看得到题目），和解锁。
@@ -16,6 +18,7 @@ export default function PackPage() {
   const { slug = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const [pack, setPack] = useState<PackDetail | null>(null)
+  useDocumentTitle(pack?.card.title)
   const [error, setError] = useState<string | null>(null)
   const [sheet, setSheet] = useState<SheetStart | null>(null)
 
@@ -40,7 +43,7 @@ export default function PackPage() {
   }, [returnedOrder, setSearchParams])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
-  if (!pack) return <p className="text-sm text-hai">加载中…</p>
+  if (!pack) return <Loading />
   // 只有一篇随笔的包没有可导入的东西，直接去读那篇（书架上也是直接链过去的，这里接住直接输网址的）
   if (pack.card.entry) return <Navigate to={`/essay/${pack.card.entry}`} replace />
 
