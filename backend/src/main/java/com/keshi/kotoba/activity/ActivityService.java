@@ -84,7 +84,7 @@ public class ActivityService {
      * 只认 Asia/Shanghai 这样的地区名。「+08:00」「GMT+8」Java 也认，
      * 但 Postgres 的 AT TIME ZONE 按 POSIX 规矩把符号反过来读，分组会错开 16 小时。
      */
-    static ZoneId parseZone(String timeZone) {
+    public static ZoneId parseZone(String timeZone) {
         if (timeZone == null || !ZoneId.getAvailableZoneIds().contains(timeZone)) {
             throw new IllegalArgumentException("不认识的时区：" + timeZone);
         }

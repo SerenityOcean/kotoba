@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { analyzeText, fetchDecks, importCards, splitSentences } from './api'
 import type { AnalyzedSentence, Deck, ImportResult } from './api'
+import { track } from './track'
 
 /** 一次最多切这么多句，免得一口气打出去几十个请求。 */
 export const MAX_SENTENCES = 20
@@ -124,6 +125,8 @@ export function useAnalysis() {
       setSlots((prev) => prev.map((s, i) => (i === index ? slot : s)))
     }
 
+    // 一段话按句拆成好几个请求，统计里算一次
+    track('analyze')
     // 定量的并发池：跑完一个接下一个，不用等整批
     let next = 0
     await Promise.all(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAnalysis } from './analysis'
 import { askAboutSelection } from './api'
+import { track } from './track'
 
 /**
  * 读的时候选中一段日语，就地拆解、翻译、提问。
@@ -320,6 +321,7 @@ export function useSelectionAnalysis() {
             },
         )
       }
+      track('ask')
       askAboutSelection(quote.text, question, quote.context, history.slice(-HISTORY_MAX), (soFar) =>
         settle({ answer: soFar }),
       )

@@ -57,6 +57,8 @@ public class SecurityConfig {
                         // 资料里谁都能读的随笔没登录也能看；挂在包上的由 LibraryService 再认是否解锁
                         .requestMatchers(HttpMethod.GET, "/api/library/essays/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/pay/alipay/notify").permitAll()
+                        // 访问统计：没登录的访客也要数。存什么由 SiteStatsService 把关
+                        .requestMatchers(HttpMethod.POST, "/api/track").permitAll()
                         .requestMatchers(GithubOAuthConfig.AUTHORIZATION_BASE_URI + "/**",
                                 GithubOAuthConfig.CALLBACK_BASE_URI + "/**").permitAll()
                         .requestMatchers("/api/**").authenticated()

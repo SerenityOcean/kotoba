@@ -279,6 +279,31 @@ export async function fetchStats(): Promise<Stats> {
   return handle<Stats>(res)
 }
 
+/** 访问统计的汇总，只有主人拿得到（别人是 403）。字段的意思见后端的 SiteStats */
+export interface SiteStats {
+  days: { date: string; visitors: number; pageviews: number; signups: number }[]
+  visitors: number
+  pageviews: number
+  mobile: number
+  /** 登录着用的人数，体验账号不算 */
+  members: number
+  signups: number
+  /** 展示页 → 体验账号 → 注册，各走到了几个人 */
+  funnel: { landing: number; demo: number; signup: number }
+  pages: { path: string; views: number; visitors: number }[]
+  referrers: { host: string; visitors: number }[]
+  actions: { name: string; count: number; visitors: number }[]
+}
+
+/** 不是主人返回 null */
+export async function fetchSiteStats(days: number): Promise<SiteStats | null> {
+  const res = await apiFetch(`/api/site-stats?${new URLSearchParams({ days: String(days), tz: browserZone() })}`)
+  if (res.status === 403) {
+    return null
+  }
+  return handle<SiteStats>(res)
+}
+
 /** 一批请求体最多这么大：nginx 只收 1 MB 以内的，留一半余量。 */
 const IMPORT_BATCH_BYTES = 512 * 1024
 /** 一批最多这么多张，后端上限 5000。 */

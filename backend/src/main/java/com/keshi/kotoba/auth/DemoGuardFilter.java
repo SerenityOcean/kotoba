@@ -19,6 +19,7 @@ import java.util.Set;
  *
  * 放过的写请求只有不动数据的：/api/auth/**（登录、注册、登出，本来就不看你是谁），
  * 以及拆解（连同选中一段的翻译、提问）和注音（只算不存；拆解另有体验号自己的每日额度，见 AnalyzeQuota）。
+ * 访问统计（/api/track）也放过：记的是访客做了什么，不动这个号的任何东西。
  * 另外拦两个 GET：「登录设备」会列出其他访客的 IP 和浏览器；「绑定 GitHub」会把访客
  * 自己的 GitHub 挂到共用号上，之后谁用那个 GitHub 登录都进的是体验号。
  *
@@ -31,7 +32,7 @@ class DemoGuardFilter extends OncePerRequestFilter {
 
     private static final Set<String> ALLOWED_WRITES = Set.of(
             "/api/analyze", "/api/analyze/translate", "/api/analyze/ask", "/api/analyze/ask/stream",
-            "/api/furigana");
+            "/api/furigana", "/api/track");
     private static final Set<String> BLOCKED_READS = Set.of("/api/account/sessions", "/api/account/github/link");
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 

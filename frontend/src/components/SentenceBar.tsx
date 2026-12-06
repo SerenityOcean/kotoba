@@ -7,6 +7,7 @@ import { COLORS } from '../highlight'
 import type { ExamHighlighter } from '../highlight'
 import { pin, SUGGESTIONS } from '../selection'
 import type { Bar, SelectionAnalysis } from '../selection'
+import { track } from '../track'
 import { canSpeak, speak, speaking, stopSpeaking, subscribeSpeech } from '../speech'
 
 type Mode = 'menu' | 'ask' | 'translate'
@@ -164,6 +165,7 @@ export default function SentenceBar({
       return
     }
     setTranslation({ status: 'loading' })
+    track('translate')
     translateSelection(quote.text, quote.context)
       .then((text) => {
         translated.current.set(key, text)

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import ReviewPage from './pages/ReviewPage'
@@ -19,6 +19,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage'
 import AccountPage from './pages/AccountPage'
 import LandingPage from './pages/LandingPage'
 import LibraryPage from './pages/LibraryPage'
+import StatsPage from './pages/StatsPage'
 import PackPage from './pages/PackPage'
 import EssayPage, { PackTrialPage } from './pages/EssayPage'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -27,6 +28,7 @@ import { useGoal } from './goal-context'
 import { countdown } from './goal-time'
 import { KOTOBA_THEME_KEY, useThemeState } from './theme'
 import type { Theme } from './theme'
+import { track } from './track'
 
 /** 没登录时用的那几页：只有一块表单，收窄居中。 */
 const SIGNED_OUT_PAGES = ['/login', '/forgot-password', '/reset-password', '/verify-email']
@@ -35,6 +37,7 @@ const SIGNED_OUT_PAGES = ['/login', '/forgot-password', '/reset-password', '/ver
 const SelfApp = lazy(() => import('./self/SelfApp'))
 
 export default function App() {
+  usePageviews()
   return (
     <Routes>
       {/* self 不要 Kotoba 的页头和导航，也不用等登录态 —— 谁都能看 */}
@@ -61,6 +64,25 @@ export default function App() {
       <Route path="*" element={<Kotoba />} />
     </Routes>
   )
+}
+
+/**
+ * 每到一个页面记一次访问，self 和随笔阅读器也算。
+ *
+ * 等问清「我是谁」之后再记：后端要靠登没登录分开展示页和首页（都是「/」），
+ * 而且头一个请求回来之前 CSRF 的 cookie 还没发下来，POST 会被拒。
+ * 只看路径，查询串变了（翻页、搜索）不算换了一页。
+ */
+function usePageviews() {
+  const { ready } = useAuth()
+  const { pathname } = useLocation()
+  // 开发时 StrictMode 会把 effect 跑两遍，同一页别记两次
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (!ready || last.current === pathname) return
+    last.current = pathname
+    track('pageview', pathname)
+  }, [ready, pathname])
 }
 
 /** Kotoba 的壳外面没有「加载中」那一道：问清是谁之前先别渲染，免得闪一下登录页 */
@@ -272,6 +294,15 @@ function Kotoba() {
                 element={
                   <RequireAuth>
                     <PackPage />
+                  </RequireAuth>
+                }
+              />
+              {/* 访问统计：导航里没有入口，主人自己敲地址进来；别人看到的是「这里什么也没有」 */}
+              <Route
+                path="/stats"
+                element={
+                  <RequireAuth>
+                    <StatsPage notFound={<NotFound />} />
                   </RequireAuth>
                 }
               />

@@ -11,6 +11,7 @@ import {
 import type { User } from './api'
 import { AuthContext } from './auth-context'
 import type { AuthContextValue } from './auth-context'
+import { track } from './track'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -39,9 +40,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       ready,
-      login: async (username, password) => setUser(await loginApi(username, password)),
-      register: async (username, password) => setUser(await registerApi(username, password)),
-      enterDemo: async () => setUser(await enterDemoApi()),
+      // 成了才记：记的是「登进来了」，不是「点了按钮」
+      login: async (username, password) => {
+        setUser(await loginApi(username, password))
+        track('login')
+      },
+      register: async (username, password) => {
+        setUser(await registerApi(username, password))
+        track('signup')
+      },
+      enterDemo: async () => {
+        setUser(await enterDemoApi())
+        track('demo_enter')
+      },
       logout: async () => {
         try {
           await logoutApi()
