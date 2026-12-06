@@ -409,7 +409,7 @@ GitHub 挂到共用号上，这两个也不给。每次点进来是一个只留�
 ## 登录
 
 第一次用要先注册：打开前端 → 「注册」→ 填用户名和密码（至少 8 位）。
-登录后点导航上的用户名进账号页：改密码、绑邮箱、绑 GitHub、看/踢登录设备。
+登录后点导航上的用户名进账号页：改密码、绑邮箱、绑 GitHub、看/踢登录设备、导出数据、注销。
 
 - **会话**：服务端 session + cookie，保留 30 天。session 存在 Postgres 的
   `spring_session` 表里（Spring Session JDBC），后端重启、发版都不会把人踢下线。
@@ -422,6 +422,14 @@ GitHub 挂到共用号上，这两个也不给。每次点进来是一个只留�
   本地想走通流程，启动后端时加 `MAIL_LOG_LINKS=true`，邮件里的链接会打在日志里。
 - **GitHub 登录**：配了 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` 才出现。
   本地开发的 OAuth App callback 填 `http://localhost:5173/api/login/oauth2/code/github`。
+- **导出我的数据**：一个 JSON 文件（`GET /api/account/export`），包和卡片连同复习进度、文章、
+  真题卷和每次的作答、难度标记、涂的重点、目标、复习记录、多読读过存过哪几篇。卡片另给一份
+  Anki「文件 → 导入」直接认的 TSV（`GET /api/account/export/cards`），带 Anki 2.1.55 起认的文件头，
+  包名变成牌组名。模型生成的解析不导（随时能重新生成）。
+- **注销**：账号页最底下，有密码的验密码（和登录共用失败计数），GitHub 建的没有密码的号手打一遍用户名。
+  号和数据一个事务里删掉（`AccountDataService.delete`），所有设备一起下线。体验账号不能注销；
+  主人（`SELF_OWNER`）的号也不能在页面上注销 —— self、资料包、多読都挂在这个名字上。
+  加了新的、跟着人走的表，导出和删除两处都要跟着加。
 
 没有密码的账号（V2 迁移留下的 `keshi` 占位行、GitHub 建的号）**不能**再靠同名注册
 「认领」—— 那等于谁先来谁拿走。要给这种账号设密码，直接在库里写哈希：

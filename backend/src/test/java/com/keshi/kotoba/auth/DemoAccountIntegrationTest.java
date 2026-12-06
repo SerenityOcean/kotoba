@@ -108,6 +108,8 @@ class DemoAccountIntegrationTest {
         browser.send(post("/api/account/password").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         browser.send(post("/api/account/sessions/revoke-others")).andExpect(status().isForbidden());
+        browser.send(post("/api/account/delete").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

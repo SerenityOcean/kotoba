@@ -121,6 +121,22 @@ public class AccountService {
         return user.getUsername();
     }
 
+    /**
+     * 注销前确认是本人：有密码的验密码；没有密码的（GitHub 建的号）手打一遍用户名 ——
+     * 验不了密码，至少别让一次误点就把号删了。删本身在 {@link AccountDataService#delete}。
+     */
+    @Transactional(readOnly = true)
+    public void confirmDeletion(Long userId, String password, String confirmUsername) {
+        AppUser user = find(userId);
+        if (user.hasPassword()) {
+            if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+                throw new WrongPasswordException();
+            }
+        } else if (confirmUsername == null || !AuthService.normalize(confirmUsername).equals(user.getUsername())) {
+            throw new IllegalArgumentException("输入你的用户名，确认要注销");
+        }
+    }
+
     private void verifyCurrentPassword(AppUser user, String currentPassword) {
         if (!user.hasPassword()) {
             return;

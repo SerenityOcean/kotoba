@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   GITHUB_LINK_URL,
   changePassword,
+  deleteAccount,
+  downloadExport,
   fetchAccount,
   fetchAuthFeatures,
   fetchSessions,
@@ -13,6 +15,7 @@ import {
   unlinkGithub,
 } from '../api'
 import type { Account, AuthFeatures, LoginSession } from '../api'
+import { useAuth } from '../auth-context'
 import { Field, PasswordInput, SubmitButton, TextInput } from '../components/AuthFields'
 
 /** 绑定 GitHub 是整页跳走再跳回来的，结果放在 ?github= 上带回来。 */
@@ -68,6 +71,10 @@ export default function AccountPage() {
       )}
 
       <SessionsSection />
+
+      <DataSection />
+
+      <DeleteSection account={account} />
     </div>
   )
 }
@@ -410,6 +417,139 @@ function formatTime(iso: string): string {
   })
 }
 
+// ---- 我的数据 ---------------------------------------------------------------
+
+/**
+ * 导出：卡片、文章、真题、复习记录都是用的人自己的，随时能整份带走。
+ * 卡片另给一份 Anki 直接认的 TSV —— 想换去 Anki 手机版复习，导进去就能用。
+ */
+function DataSection() {
+  const [busy, setBusy] = useState<'all' | 'cards' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleExport(kind: 'all' | 'cards') {
+    if (busy) return
+    setBusy(kind)
+    setError(null)
+    try {
+      await downloadExport(kind)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '导出失败')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Section title="我的数据" status="卡片、文章、真题、复习记录，随时整份带走" error={error}>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-3 text-sm">
+        <button
+          type="button"
+          onClick={() => handleExport('all')}
+          disabled={busy !== null}
+          className="rounded-sm border border-sumi px-4 py-1.5 transition hover:bg-sumi hover:text-washi disabled:opacity-40"
+        >
+          {busy === 'all' ? '正在打包…' : '导出全部'}
+        </button>
+        <button
+          type="button"
+          onClick={() => handleExport('cards')}
+          disabled={busy !== null}
+          className="text-ai transition hover:underline disabled:opacity-40"
+        >
+          {busy === 'cards' ? '正在导出…' : '只导卡片（Anki 能直接导入）'}
+        </button>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-hai">
+        全部是一个 JSON 文件：包和卡片连同复习进度、文章、真题卷和每次的作答、目标。
+        卡片那份在 Anki 里用「文件 → 导入」打开，包名会变成牌组名。
+      </p>
+    </Section>
+  )
+}
+
+// ---- 注销 -----------------------------------------------------------------
+
+/**
+ * 注销放在最底下，要先点开、再验密码（没有密码的号手打一遍用户名）才删得掉。
+ * 删之前提醒一句先导出 —— 删了就真没了，后端不留备份。
+ */
+function DeleteSection({ account }: { account: Account }) {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [confirmName, setConfirmName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const ready = account.hasPassword ? password !== '' : confirmName.trim().toLowerCase() === account.username
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (busy || !ready) return
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteAccount(account.hasPassword ? { password } : { confirmUsername: confirmName.trim() })
+      // 会话在后端已经作废了；先回首页再清本地的登录态，免得停在要登录的页上被送去登录页
+      navigate('/', { replace: true })
+      await logout()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '注销失败')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Section
+      title="注销账号"
+      status="删掉这个号和里面的一切，删了找不回来"
+      action={
+        <ToggleButton open={open} onClick={() => setOpen(!open)} danger>
+          注销…
+        </ToggleButton>
+      }
+    >
+      {open && (
+        <form onSubmit={handleSubmit} className="mt-6 max-w-sm space-y-5">
+          <p className="border-l-2 border-shu pl-3 text-xs leading-relaxed text-hai">
+            卡片和复习进度、文章、真题卷和作答记录、目标会一起删掉，解锁过的资料包也会失去，
+            所有设备马上退出登录。舍不得的话，先在上面「导出全部」留一份。
+          </p>
+          {account.hasPassword ? (
+            <Field label="当前密码">
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </Field>
+          ) : (
+            <Field label={`输入用户名「${account.username}」确认`}>
+              <TextInput
+                value={confirmName}
+                onChange={(e) => setConfirmName(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+            </Field>
+          )}
+          {error && <p className="text-sm text-shu">{error}</p>}
+          <button
+            type="submit"
+            disabled={busy || !ready}
+            className="w-full rounded-sm bg-shu px-8 py-3 text-sm text-washi transition hover:opacity-85 disabled:opacity-35"
+          >
+            {busy ? '正在注销…' : '永久注销这个账号'}
+          </button>
+        </form>
+      )}
+    </Section>
+  )
+}
+
 // ---- 零件 -----------------------------------------------------------------
 
 function Section({
@@ -446,14 +586,22 @@ function Section({
 function ToggleButton({
   open,
   onClick,
+  danger = false,
   children,
 }: {
   open: boolean
   onClick: () => void
+  /** 注销那种：平时是灰的，指上去才变朱色，别在页面上一直扎眼 */
+  danger?: boolean
   children: React.ReactNode
 }) {
   return (
-    <button type="button" onClick={onClick} className="text-xs text-ai transition hover:underline">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      className={`text-xs transition ${danger && !open ? 'text-hai hover:text-shu' : 'text-ai hover:underline'}`}
+    >
       {open ? '取消' : children}
     </button>
   )

@@ -1268,6 +1268,49 @@ export async function revokeOtherSessions(): Promise<void> {
   await expectOk(await postJson('/api/account/sessions/revoke-others', {}), '操作失败')
 }
 
+/**
+ * 导出我的数据：all 是全部（JSON），cards 是只要卡片（Anki 能直接导入的 TSV）。
+ * 走 fetch 再存成文件，而不是直接 <a href> 过去：出错时（会话过期之类）能在页面上说清楚，
+ * 不会把一段 JSON 报错当成文件存下来。文件名用后端在 Content-Disposition 里给的。
+ */
+export async function downloadExport(kind: 'all' | 'cards'): Promise<void> {
+  const res = await apiFetch(kind === 'all' ? '/api/account/export' : '/api/account/export/cards')
+  await expectOk(res, '导出失败')
+  const blob = await res.blob()
+  const name = fileNameFrom(res.headers.get('Content-Disposition')) ?? (kind === 'all' ? 'kotoba.json' : 'kotoba-cards.txt')
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  // 下载已经交给浏览器了，过一会儿再收回，太早收回 Safari 会存个空文件
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Content-Disposition 里的文件名：优先 filename*=UTF-8''…，没有再看 filename="…" */
+function fileNameFrom(header: string | null): string | null {
+  if (!header) return null
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1])
+    } catch {
+      // 编码坏了就看下一种
+    }
+  }
+  return /filename="([^"]+)"/i.exec(header)?.[1] ?? null
+}
+
+/**
+ * 注销账号。有密码的号传 password；没有密码的（GitHub 建的）传 confirmUsername。
+ * 成功以后这个会话已经作废，调用方要把本地的登录态清掉。
+ */
+export async function deleteAccount(input: { password?: string; confirmUsername?: string }): Promise<void> {
+  await expectOk(await postJson('/api/account/delete', input), '注销失败')
+}
+
 // ---- self：随笔 ------------------------------------------------------------
 
 export interface Essay {
