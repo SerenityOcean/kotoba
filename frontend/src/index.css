@@ -32,10 +32,11 @@
 }
 
 /*
- * 读书的纸（paper.ts）：读文章、读多読时整页换成那张纸的颜色，花纹由 PaperLayer 画。
- * 写在夜间那组后面：选了纸就以纸为准，不管昼夜（雪夜本身就是夜里的纸）。
+ * 读书的纸（paper.ts）：登录以后整站换成那张纸的颜色，花纹由 PaperLayer 画。
+ * 桜、青海波、紅葉只管白天：夜里用夜间那组墨色，PaperLayer 把花纹换成夜里的颜色（夜桜）。
+ * 雪夜本身就是夜里的纸，昼夜都用它；写在夜间那组后面，同样的优先级后写的赢。
  */
-:root[data-paper="sakura"] {
+:root:not([data-theme="dark"])[data-paper="sakura"] {
   --color-washi: #e5eddc;
   --color-kami: #eef3e8;
   --color-sumi: #2d2e29;
@@ -45,7 +46,7 @@
   --color-shu: #b4472e;
   color-scheme: light;
 }
-:root[data-paper="seigaiha"] {
+:root:not([data-theme="dark"])[data-paper="seigaiha"] {
   --color-washi: #e8eef2;
   --color-kami: #f1f5f8;
   --color-sumi: #24303c;
@@ -55,7 +56,7 @@
   --color-shu: #b4472e;
   color-scheme: light;
 }
-:root[data-paper="momiji"] {
+:root:not([data-theme="dark"])[data-paper="momiji"] {
   --color-washi: #f5eee2;
   --color-kami: #faf5ec;
   --color-sumi: #2f2a25;
@@ -107,6 +108,20 @@
 :root[data-theme="dark"] ::highlight(quote) { background-color: rgb(142 170 212 / 0.24); }
 :root[data-theme="dark"] ::highlight(quote-draft) { background-color: rgb(142 170 212 / 0.24); }
 
+/* 雪夜是深色的纸：白天选了它，荧光笔和引着的那段也用夜里那套颜色，浅色的字落在上面才看得清 */
+:root[data-paper="yukiyo"] {
+  --mark-1: #5c4d1d;
+  --mark-2: #2f5230;
+  --mark-3: #63303f;
+  --mark-4: #2b4a66;
+}
+:root[data-paper="yukiyo"] ::highlight(exam-mark-1) { background-color: #5c4d1d; }
+:root[data-paper="yukiyo"] ::highlight(exam-mark-2) { background-color: #2f5230; }
+:root[data-paper="yukiyo"] ::highlight(exam-mark-3) { background-color: #63303f; }
+:root[data-paper="yukiyo"] ::highlight(exam-mark-4) { background-color: #2b4a66; }
+:root[data-paper="yukiyo"] ::highlight(quote) { background-color: rgb(142 170 212 / 0.24); }
+:root[data-paper="yukiyo"] ::highlight(quote-draft) { background-color: rgb(142 170 212 / 0.24); }
+
 /*
  * 选区下面的浮条（components/SentenceBar）。一个外框里叠着三面：一排按钮、提问、译文，
  * 外框的宽高由组件量了眼下那一面写上来，这里只管过渡 —— 看上去是同一个东西在变形。
@@ -125,7 +140,8 @@
     opacity 0.16s,
     scale 0.22s var(--ease);
 }
-:root[data-theme="dark"] .sentence-bar {
+:root[data-theme="dark"] .sentence-bar,
+:root[data-paper="yukiyo"] .sentence-bar {
   box-shadow:
     0 0 0 0.5px rgb(255 255 255 / 0.06),
     0 2px 4px rgb(0 0 0 / 0.3),

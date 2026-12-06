@@ -2,16 +2,19 @@ import { useMemo } from 'react'
 import type { Paper } from '../paper'
 
 /**
- * 纸上的花纹，钉在视口里、垫在字下面（position: fixed，不跟着滚）。
+ * 纸上的花纹，钉在视口里、垫在所有内容下面（position: fixed，不跟着滚）。
+ * z-index 是负的：夹在 body 的底色（纸色）和页面内容之间，不和页面里的弹层、底部导航抢层级。
  * 位置用百分比，手机和宽屏都铺得开；随机数固定种子，每次打开都落在同一个地方。
  *
  * 字要始终看得清：正文所在的中间那一竖条（左右 18%–82%）花纹少一半、更淡更小，
  * 花和叶子主要堆在四周和角上。
+ *
+ * dark：夜间模式。浅色的三张纸这时底是夜间的墨色，花纹换成夜里的颜色 —— 夜桜、夜の青海波、夜の紅葉。
  */
-export default function PaperLayer({ paper }: { paper: Paper }) {
-  if (paper === 'sakura') return <Sakura />
-  if (paper === 'seigaiha') return <Seigaiha />
-  if (paper === 'momiji') return <Momiji />
+export default function PaperLayer({ paper, dark = false }: { paper: Paper; dark?: boolean }) {
+  if (paper === 'sakura') return <Sakura dark={dark} />
+  if (paper === 'seigaiha') return <Seigaiha dark={dark} />
+  if (paper === 'momiji') return <Momiji dark={dark} />
   if (paper === 'yukiyo') return <Yukiyo />
   return null
 }
@@ -28,7 +31,7 @@ function seeded(seed: number) {
 
 const inColumn = (x: number) => x > 18 && x < 82
 
-const LAYER = 'pointer-events-none fixed inset-0 z-0 overflow-hidden'
+const LAYER = 'pointer-events-none fixed inset-0 -z-10 overflow-hidden'
 
 const PETAL =
   'M12 22C7 17 4.5 12 5.5 7.5 6.3 4.2 9 3.3 11 4.8L12 6.2 13 4.8C15 3.3 17.7 4.2 18.5 7.5 19.5 12 17 17 12 22Z'
@@ -37,10 +40,16 @@ const BLOSSOM_PETAL =
 const LEAF =
   'M12 2.5l1.3 4.1 2.6-1.4-.6 3.7 4.1-1.3-1.8 3.5 3.9 1-3.8 2 1.3 2.5-4.1-.6-1.9 4-.4-3.2-.4 5.2h-.4l-.4-5.2-.4 3.2-1.9-4-4.1.6 1.3-2.5-3.8-2 3.9-1-1.8-3.5 4.1 1.3-.6-3.7 2.6 1.4Z'
 
-function Sakura() {
+/** 白天的粉和夜里的粉（夜桜）：夜里暗一点、再淡一点，落在墨色上不发亮 */
+const PINKS = {
+  day: ['#f6cdd5', '#f2bcc8', '#f9dce2', '#efb0bf'],
+  night: ['#c48896', '#b07483', '#d6a0ad', '#a46676'],
+}
+
+function Sakura({ dark }: { dark: boolean }) {
+  // 位置只算一次，昼夜共用：切到夜里花瓣不挪地方，只是换了颜色
   const { petals, blossoms } = useMemo(() => {
     const rand = seeded(20260406)
-    const pinks = ['#f6cdd5', '#f2bcc8', '#f9dce2', '#efb0bf']
     const petals = []
     while (petals.length < 70) {
       const x = rand() * 102 - 1
@@ -53,13 +62,16 @@ function Sakura() {
         s: column ? 8 + rand() * 7 : 12 + rand() * 14,
         r: rand() * 360,
         o: column ? 0.35 + rand() * 0.2 : 0.6 + rand() * 0.35,
-        c: pinks[Math.floor(rand() * pinks.length)],
+        tone: Math.floor(rand() * 4),
       })
     }
     const spots = [[2, 3, 40], [9, 1, 28], [88, 2, 46], [94, 14, 30], [1, 38, 28], [95, 55, 34], [3, 88, 38], [90, 90, 32]]
     const blossoms = spots.map(([x, y, s]) => ({ x, y, s, r: rand() * 72 }))
     return { petals, blossoms }
   }, [])
+
+  const pinks = dark ? PINKS.night : PINKS.day
+  const fade = dark ? 0.7 : 1
 
   return (
     <div aria-hidden="true" className={LAYER}>
@@ -68,9 +80,9 @@ function Sakura() {
           key={i}
           viewBox="0 0 24 24"
           className="absolute"
-          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s, rotate: `${p.r}deg`, opacity: p.o }}
+          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s, rotate: `${p.r}deg`, opacity: p.o * fade }}
         >
-          <path d={PETAL} fill={p.c} />
+          <path d={PETAL} fill={pinks[p.tone]} />
         </svg>
       ))}
       {blossoms.map((b, i) => (
@@ -78,22 +90,25 @@ function Sakura() {
           key={i}
           viewBox="0 0 24 24"
           className="absolute"
-          style={{ left: `${b.x}%`, top: `${b.y}%`, width: b.s, height: b.s, rotate: `${b.r}deg`, opacity: 0.85 }}
+          style={{ left: `${b.x}%`, top: `${b.y}%`, width: b.s, height: b.s, rotate: `${b.r}deg`, opacity: 0.85 * fade }}
         >
-          <g fill="#f7d2da">
+          <g fill={dark ? '#cf9caa' : '#f7d2da'}>
             {[0, 72, 144, 216, 288].map((deg) => (
               <path key={deg} d={BLOSSOM_PETAL} transform={`rotate(${deg} 12 12)`} />
             ))}
           </g>
-          <circle cx="12" cy="12" r="1.7" fill="#e3899f" />
+          <circle cx="12" cy="12" r="1.7" fill={dark ? '#a9606f' : '#e3899f'} />
         </svg>
       ))}
     </div>
   )
 }
 
-/** 青海波：浪纹从页面底部涌上来，往上渐渐淡掉；顶上也留一道很淡的 */
-function Seigaiha() {
+/**
+ * 青海波：浪纹从页面底部涌上来，往上渐渐淡掉；顶上也留一道很淡的。
+ * 每圈浪要用底色填住才压得住后面那一排，所以夜里填的是夜间的墨色
+ */
+function Seigaiha({ dark }: { dark: boolean }) {
   const rings = [24, 19, 14, 9, 4]
   const cells: [number, number][] = [[0, 0], [48, 0], [24, 12], [0, 24], [48, 24]]
   return (
@@ -101,7 +116,7 @@ function Seigaiha() {
       <svg width="100%" height="100%" className="absolute inset-0">
         <defs>
           <pattern id="paper-seigaiha" width="48" height="24" patternUnits="userSpaceOnUse">
-            <g fill="#e8eef2" stroke="#bccddb" strokeWidth=".9">
+            <g fill={dark ? '#161614' : '#e8eef2'} stroke={dark ? '#2d3439' : '#bccddb'} strokeWidth=".9">
               {cells.map(([x, y]) => (
                 <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
                   {rings.map((r) => (
@@ -133,8 +148,8 @@ function Seigaiha() {
   )
 }
 
-/** 紅葉：堆在左上角和右下角，正文两边只飘着几片小的 */
-function Momiji() {
+/** 紅葉：堆在左上角和右下角，正文两边只飘着几片小的。夜里叶子淡一些，像落在暗处 */
+function Momiji({ dark }: { dark: boolean }) {
   const leaves = useMemo(() => {
     const rand = seeded(1023)
     const colors = ['#c8553d', '#b23e35', '#e2a33b', '#d9773a', '#d4a24c']
@@ -170,7 +185,7 @@ function Momiji() {
           key={i}
           viewBox="0 0 24 24"
           className="absolute"
-          style={{ left: `${l.x}%`, top: `${l.y}%`, width: l.s, height: l.s, rotate: `${l.r}deg`, opacity: l.o }}
+          style={{ left: `${l.x}%`, top: `${l.y}%`, width: l.s, height: l.s, rotate: `${l.r}deg`, opacity: dark ? l.o * 0.72 : l.o }}
         >
           <path d={LEAF} fill={l.c} />
         </svg>

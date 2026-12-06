@@ -20,7 +20,7 @@ import { useAuth } from './auth-context'
 import { useGoal } from './goal-context'
 import { countdown } from './goal-time'
 import { lazyPage } from './lazy-page'
-import { usePaper } from './paper'
+import { paperColor, usePaper } from './paper'
 import { KOTOBA_THEME_KEY, syncThemeColor, useThemeState } from './theme'
 import type { Theme } from './theme'
 import { sectionTitle, useSectionTitle } from './title'
@@ -171,19 +171,18 @@ function Kotoba() {
     const root = document.documentElement
     if (theme === 'dark') root.dataset.theme = 'dark'
     else delete root.dataset.theme
-    syncThemeColor(theme)
     return () => {
       delete root.dataset.theme
-      syncThemeColor(null)
     }
   }, [theme])
 
   useSectionTitle(sectionTitle(location.pathname, location.search, !!user), location.pathname)
 
-  // 读书的纸只铺在读文章、读多読的页面上：整页换成那张纸的颜色，花纹垫在字下面
-  const reading = !!user && /^\/(?:reading|tadoku)\/\d+$/.test(location.pathname)
+  // 读书的纸：登录以后整站都铺着选的那张纸。展示页、登录页不铺 —— 那几页是给还没用过的人看的。
+  // 浅色的纸到了夜里换成夜色版（墨色的底上落着同样的花纹，夜桜），雪夜本来就是夜里的纸
   const { paper } = usePaper()
-  const papered = reading && paper !== 'washi'
+  const papered = !!user && paper !== 'washi'
+  const dark = theme === 'dark'
   // layout effect：在浏览器画第一帧之前就换好纸，不会先闪一下默认的和紙
   useLayoutEffect(() => {
     if (!papered) return
@@ -193,6 +192,12 @@ function Kotoba() {
       delete root.dataset.paper
     }
   }, [papered, paper])
+
+  // 手机浏览器顶栏的颜色：铺了纸跟着纸走，没铺跟着昼夜走
+  useEffect(() => {
+    syncThemeColor(theme, papered ? paperColor(paper, dark) : null)
+    return () => syncThemeColor(null)
+  }, [theme, papered, paper, dark])
 
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
   const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$/.test(location.pathname)
@@ -214,16 +219,18 @@ function Kotoba() {
   const tabBar = !!user && !immersive
 
   return (
-    <div className="min-h-screen bg-washi font-ui text-sumi">
-      {papered && <PaperLayer paper={paper} />}
+    // 铺了纸时这一层不涂底色：纸的颜色在 body 上（--color-washi 换成了纸色），
+    // 花纹钉在视口里、z-index 是负的，正好夹在 body 的底色和所有内容之间。
+    // 不在内容那层垫 z-index：那样会建出层叠上下文，页面里的弹层就被底部导航盖住了
+    <div className={`min-h-screen font-ui text-sumi ${papered ? '' : 'bg-washi'}`}>
+      {papered && <PaperLayer paper={paper} dark={dark} />}
       <a
         href="#main"
         className="sr-only rounded-sm bg-sumi px-3 py-2 text-sm text-washi focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         跳到正文
       </a>
-      {/* 铺了纸才垫高一层，压住花纹；平时不建层叠上下文，免得弹层被底部导航盖住 */}
-      <div className={`${papered ? 'relative z-[1] ' : ''}mx-auto px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'} ${width}`}>
+      <div className={`mx-auto px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'} ${width}`}>
         <header
           className={`mb-9 flex flex-wrap items-end gap-x-8 gap-y-5 sm:mb-16 ${
             centered ? 'justify-center text-center' : 'justify-between'

@@ -425,8 +425,8 @@ function formatTime(iso: string): string {
 // ---- 读书的纸 ---------------------------------------------------------------
 
 /**
- * 读文章、读多読时铺在字下面的那张纸。选一张，或者交给四季：春桜、夏青海波、秋紅葉、冬雪夜。
- * 只记在这台设备上。
+ * 铺在整个网站底下的那张纸。选一张，或者交给四季：春桜、夏青海波、秋紅葉、冬雪夜。
+ * 点下去整页马上换上，这一页就是预览。只记在这台设备上。
  */
 function PaperSection() {
   const { paper, chosen, seasonal, choose, setSeasonal } = usePaper()
@@ -435,7 +435,7 @@ function PaperSection() {
   return (
     <Section
       title="读书的纸"
-      status={seasonal ? `随四季换，现在是「${current?.name}」` : `读文章时铺「${current?.name}」`}
+      status={seasonal ? `随四季换，现在铺着「${current?.name}」` : `现在铺着「${current?.name}」`}
     >
       {/* 左右各让出一点：选中那张的描边伸出去 4px，不留空就被横向滚动裁掉 */}
       <div role="radiogroup" aria-label="读书的纸" className="-mx-1.5 mt-4 flex gap-4 overflow-x-auto px-1.5 pt-1.5 pb-2">
@@ -466,6 +466,9 @@ function PaperSection() {
           )
         })}
       </div>
+      <p className="mt-2 text-xs leading-relaxed text-hai">
+        整个网站都铺着这张纸。夜里切到「夜」，桜、青海波、紅葉会换成夜里的样子。
+      </p>
       <label className="mt-4 flex cursor-pointer items-center justify-between gap-4">
         <span>
           <span className="block text-sm text-sumi">随四季换纸</span>
