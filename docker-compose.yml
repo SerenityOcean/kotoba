@@ -6,8 +6,10 @@ services:
       POSTGRES_DB: kotoba
       POSTGRES_USER: kotoba
       POSTGRES_PASSWORD: kotoba_dev_pw
+    # 只让本机连：写成 "5432:5432" 会听所有网卡，连着咖啡馆的 Wi-Fi 时同一个网里的人
+    # 拿上面这个开发密码就能进库
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - kotoba_pgdata:/var/lib/postgresql/data
 

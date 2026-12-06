@@ -10,6 +10,7 @@ public record ChangePasswordRequest(
 
         @NotBlank(message = "新密码不能为空")
         @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.MESSAGE)
+        @PasswordBytes
         String newPassword
 ) {
 }

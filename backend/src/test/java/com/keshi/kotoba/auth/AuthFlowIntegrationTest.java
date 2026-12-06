@@ -104,6 +104,17 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    @DisplayName("密码按字节数算：30 个汉字有 90 个字节，回一句中文，而不是 bcrypt 的英文异常")
+    void rejectsPasswordsOverSeventyTwoBytes() throws Exception {
+        new Browser().send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(username, "密".repeat(30))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(PasswordRules.BYTES_MESSAGE));
+        Integer rows = jdbc.queryForObject("SELECT count(*) FROM app_user WHERE username = ?", Integer.class, username);
+        assertEquals(0, rows);
+    }
+
+    @Test
     @DisplayName("没配体验账号时，免密登录的接口是关着的")
     void demoIsOffByDefault() throws Exception {
         Browser browser = new Browser();

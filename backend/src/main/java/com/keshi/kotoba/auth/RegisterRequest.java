@@ -13,6 +13,7 @@ public record RegisterRequest(
 
         @NotBlank(message = "密码不能为空")
         @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.MESSAGE)
+        @PasswordBytes
         String password
 ) {
 }

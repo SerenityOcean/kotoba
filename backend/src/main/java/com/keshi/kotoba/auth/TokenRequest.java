@@ -10,6 +10,7 @@ public record TokenRequest(
         String token,
 
         @Size(min = PasswordRules.MIN, max = PasswordRules.MAX, message = PasswordRules.MESSAGE)
+        @PasswordBytes
         String newPassword
 ) {
 }

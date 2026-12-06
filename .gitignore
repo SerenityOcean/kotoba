@@ -15,3 +15,7 @@ starter-pack/
 
 # N2 真题资料包（真题原文和从里面提炼的卡片），不进公开仓库
 n2-pack/
+
+# Claude Code 的本机工作区：launch.json 里有支付宝沙箱私钥，还有本地测试账号的密码、草图和 worktree。
+# 仓库是公开的，整个目录都不提交
+.claude/
