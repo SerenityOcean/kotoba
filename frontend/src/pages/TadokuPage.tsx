@@ -4,6 +4,7 @@ import { fetchTadoku, setTadokuSaved } from '../api'
 import type { TadokuCard } from '../api'
 import Furigana from '../components/Furigana'
 import { useMasonry } from '../self/masonry'
+import Bookshelf from '../tadoku/Bookshelf'
 import { cachedShelf, keepShelf, levelName, minutes, patchShelf } from '../tadoku/shelf'
 
 /** 难度一栏：全部，然后从易到难 */
@@ -126,6 +127,8 @@ export default function TadokuPage() {
         <h1 className="font-mincho text-2xl tracking-[0.08em]">今日の読みもの</h1>
         <p className="text-xs text-hai">挑好的日语文章，点开就读。读到看不懂的，选中它：拆解、翻译、提问。</p>
       </div>
+
+      <Bookshelf />
 
       <div className="sticky top-0 z-10 -mx-4 mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-usu bg-washi/90 px-4 py-3 text-xs text-hai backdrop-blur-sm sm:-mx-8 sm:px-8">
         <Group label="难度">

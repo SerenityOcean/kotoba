@@ -19,6 +19,7 @@ const SECTIONS: [RegExp, string][] = [
   [/^\/reading/, '阅读'],
   [/^\/exam/, '应试'],
   [/^\/tadoku/, '多読'],
+  [/^\/dict/, '辞書'],
   [/^\/analyze/, '拆解'],
   [/^\/cards/, '卡片'],
   [/^\/higan/, '彼岸'],

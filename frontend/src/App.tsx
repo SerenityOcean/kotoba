@@ -35,6 +35,8 @@ const CardsPage = lazyPage(() => import('./pages/CardsPage'))
 const AnalyzePage = lazyPage(() => import('./pages/AnalyzePage'))
 const TadokuPage = lazyPage(() => import('./pages/TadokuPage'))
 const TadokuArticlePage = lazyPage(() => import('./pages/TadokuArticlePage'))
+const BookPage = lazyPage(() => import('./pages/BookPage'))
+const DictPage = lazyPage(() => import('./pages/DictPage'))
 const ArticlesPage = lazyPage(() => import('./pages/ArticlesPage'))
 const ArticlePage = lazyPage(() => import('./pages/ArticlePage'))
 const ArticleEditPage = lazyPage(() => import('./pages/ArticleEditPage'))
@@ -63,6 +65,7 @@ const SECTIONS: { to: string; label: string; end?: boolean }[] = [
   { to: '/reading', label: '阅读' },
   { to: '/exam', label: '应试' },
   { to: '/tadoku', label: '多読' },
+  { to: '/dict', label: '辞書' },
   { to: '/cards', label: '卡片' },
   { to: '/higan', label: '彼岸' },
   { to: '/library', label: '资料' },
@@ -200,7 +203,7 @@ function Kotoba() {
   }, [theme, papered, paper, dark])
 
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
-  const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$/.test(location.pathname)
+  const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$|^\/tadoku\/books\/[^/]+$/.test(location.pathname)
   // 登录页只有一块内容，没有导航在右边配重，靠左排会明显偏心 —— 单独收窄居中
   // 找回密码、邮件链接落地页同理；但已登录的人点开邮件链接时照常显示导航
   const centered = !user && SIGNED_OUT_PAGES.includes(location.pathname)
@@ -367,6 +370,30 @@ function Kotoba() {
                     element={
                       <RequireAuth>
                         <TadokuArticlePage />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/tadoku/books/:id"
+                    element={
+                      <RequireAuth>
+                        <BookPage />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/dict"
+                    element={
+                      <RequireAuth>
+                        <DictPage />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/dict/:id"
+                    element={
+                      <RequireAuth>
+                        <DictPage />
                       </RequireAuth>
                     }
                   />
