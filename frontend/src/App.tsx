@@ -239,14 +239,19 @@ function Kotoba() {
             centered ? 'justify-center text-center' : 'justify-between'
           }`}
         >
-          <div>
-            <h1 className="font-mincho text-4xl leading-none tracking-[0.35em] sm:text-5xl">
-              <Link to="/" className="transition hover:text-ai" aria-label="言葉 · 回首页">
+          <Link to="/" className="group flex items-center gap-4 sm:gap-5" aria-label="言葉 · 回首页">
+            {/* 读书的狐狸 */}
+            <span aria-hidden className="relative h-14 w-14 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]">
+              <span className="logo-fox absolute inset-0 bg-current transition group-hover:text-ai" />
+              <span className="logo-leaf absolute inset-0 bg-shu" />
+            </span>
+            <div className="text-left">
+              <h1 className="font-mincho text-4xl leading-none tracking-[0.35em] transition group-hover:text-ai sm:text-5xl">
                 言葉
-              </Link>
-            </h1>
-            <p className="mt-3 text-[0.65rem] tracking-[0.55em] text-hai">KOTOBA</p>
-          </div>
+              </h1>
+              <p className="mt-3 text-[0.65rem] tracking-[0.55em] text-hai">KOTOBA</p>
+            </div>
+          </Link>
 
           {user && (
             <div className="ml-auto flex min-w-0 flex-col items-end gap-3 sm:gap-4">

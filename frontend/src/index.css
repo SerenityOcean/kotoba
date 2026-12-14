@@ -562,6 +562,21 @@ ruby > rt {
   }
 }
 
+/* 页头的狐狸：两张透明图当遮罩，颜色交给 CSS —— 狐狸跟着字色走（夜里变浅、悬停变蓝），叶子一直是朱色 */
+.logo-fox,
+.logo-leaf {
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+.logo-fox {
+  -webkit-mask-image: url('/logo-fox.png');
+  mask-image: url('/logo-fox.png');
+}
+.logo-leaf {
+  -webkit-mask-image: url('/logo-leaf.png');
+  mask-image: url('/logo-leaf.png');
+}
+
 /* 辞書：查词的那张纸卡、今日の一語的短册 —— 浮在纸上一点点 */
 .dict-card {
   box-shadow:
