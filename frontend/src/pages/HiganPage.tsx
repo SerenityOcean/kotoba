@@ -76,7 +76,10 @@ function GoalView({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           ) : days === 0 ? (
             <p className="text-4xl text-ai">就是今天</p>
           ) : (
-            <p className="text-2xl text-hai">已过去 {-days} 天</p>
+            <>
+              <p className="text-2xl leading-relaxed tracking-[0.12em] text-sumi">舞台上的演奏，终有停止的那一刻</p>
+              <p className="mt-4 text-sm tracking-wider text-hai">已过去 {-days} 天</p>
+            </>
           )}
         </div>
 

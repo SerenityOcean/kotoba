@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import { askAboutSelection } from '../api'
 import Furigana from '../components/Furigana'
@@ -12,7 +13,10 @@ import { useDocumentTitle } from '../title'
 
 /**
  * 辞書：查词、查语法。一页两种样子 —— /dict 是查（?q= 记着查的什么），/dict/:id 是一个条目。
- * 手机上是主角：搜索框在最上面，结果一行一个，点进去是整页的条目，返回还停在原来的结果。
+ *
+ * 样子照着一本印出来的日文辞典排：见出し下面一道粗线，品词是黑底白字的小方块（白抜き），
+ * JLPT 级别是一枚朱印，句型的索引用点线连到意思，词按五十音分行。查的地方是一张纸卡，
+ * 右边一枚朱色的「引」。手机上是主角：搜索卡钉在上面，结果一条一条，点进去是整页的条目。
  *
  * 查不到的（样例词库很小），问 AI：和读文章时「提问」走同一个接口、同一份额度。
  */
@@ -72,10 +76,13 @@ function SearchView() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h1 className="font-mincho text-2xl tracking-[0.08em]">辞書</h1>
-        <p className="text-xs text-hai">查词、查语法。汉字、假名、罗马字、中文都行，活用过的形也认得。</p>
-      </div>
+      <header className="flex items-center gap-5">
+        <Seal size="lg">辞</Seal>
+        <div>
+          <h1 className="font-mincho text-[1.75rem] leading-none tracking-[0.35em]">辞書</h1>
+          <p className="mt-2.5 text-[11px] tracking-[0.3em] text-hai">ことばを引く · 查词与句型</p>
+        </div>
+      </header>
 
       <form
         role="search"
@@ -83,13 +90,9 @@ function SearchView() {
           e.preventDefault()
           if (hits[0]) open(hits[0])
         }}
-        className="sticky top-0 z-10 -mx-4 mt-5 bg-washi/90 px-4 pt-2 pb-3 backdrop-blur-sm sm:-mx-8 sm:px-8"
+        className="sticky top-3 z-10 mt-8"
       >
-        <div className="flex items-center gap-3 border-b border-sumi/70 focus-within:border-ai">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden className="h-4 w-4 shrink-0 text-hai">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m20 20-4.2-4.2" />
-          </svg>
+        <div className="dict-card flex items-center gap-2 rounded-[14px] border border-usu bg-kami/90 py-2 pr-2 pl-5 backdrop-blur-md transition focus-within:border-hai/60">
           <input
             ref={input}
             type="search"
@@ -101,9 +104,9 @@ function SearchView() {
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="查词或语法"
-            placeholder="諦める・わけにはいかない・放弃"
-            className="min-w-0 flex-1 bg-transparent py-3 font-mincho text-xl outline-none placeholder:text-hai/45 sm:text-2xl [&::-webkit-search-cancel-button]:hidden"
+            aria-label="查词或句型"
+            placeholder="ことばを入れて…"
+            className="min-w-0 flex-1 bg-transparent py-2.5 font-mincho text-2xl tracking-[0.04em] outline-none placeholder:text-hai/40 sm:text-[1.7rem] [&::-webkit-search-cancel-button]:hidden"
           />
           {text !== '' && (
             <button
@@ -113,25 +116,46 @@ function SearchView() {
                 input.current?.focus()
               }}
               aria-label="清空"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-hai transition hover:bg-usu/60 hover:text-sumi"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-hai transition hover:bg-sumi/5 hover:text-sumi"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className="h-3.5 w-3.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden className="h-3.5 w-3.5">
                 <path d="M6 6l12 12M18 6 6 18" />
               </svg>
             </button>
           )}
+          <button
+            type="submit"
+            aria-label="查"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-[9px] bg-shu font-mincho text-xl text-washi shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] transition hover:brightness-110 active:scale-95"
+          >
+            引
+          </button>
         </div>
+        <p className="mt-3 px-1 text-[11px] tracking-[0.15em] text-hai">
+          漢字 · かな · romaji · 中文 · 活用形，都能查
+        </p>
         {query !== '' && words.length > 0 && grammar.length > 0 && (
-          <div className="mt-3 flex gap-1.5 text-xs text-hai">
-            <Pill on={filter === 'all'} onClick={() => setFilter('all')}>
-              全部 <span className="tabular-nums">{hits.length}</span>
-            </Pill>
-            <Pill on={filter === 'word'} onClick={() => setFilter('word')}>
-              词 <span className="tabular-nums">{words.length}</span>
-            </Pill>
-            <Pill on={filter === 'grammar'} onClick={() => setFilter('grammar')}>
-              语法 <span className="tabular-nums">{grammar.length}</span>
-            </Pill>
+          <div className="mt-4 flex gap-1 text-xs" role="tablist">
+            {(
+              [
+                ['all', '全部', hits.length],
+                ['word', '語', words.length],
+                ['grammar', '文型', grammar.length],
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={filter === value}
+                onClick={() => setFilter(value)}
+                className={`rounded-full px-3.5 py-1.5 tracking-wider transition ${
+                  filter === value ? 'bg-sumi text-washi' : 'text-hai hover:bg-sumi/5 hover:text-sumi'
+                }`}
+              >
+                {label} <span className="ml-0.5 tabular-nums opacity-60">{count}</span>
+              </button>
+            ))}
           </div>
         )}
       </form>
@@ -149,31 +173,37 @@ function SearchView() {
           }}
         />
       ) : shown.length > 0 ? (
-        <ul className="mt-2 divide-y divide-usu">
-          {shown.map((hit) => (
-            <li key={hit.entry.id}>
+        <ol className="mt-6">
+          {shown.map((hit, i) => (
+            <li key={hit.entry.id} className="animate-rise-sm" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <HitRow hit={hit} query={query} onOpen={() => open(hit)} />
             </li>
           ))}
-        </ul>
+        </ol>
       ) : (
-        <div className="mt-10">
-          <p className="font-mincho text-lg">
-            词典里还没有「<span lang="ja">{query}</span>」
+        <div className="mt-14 text-center">
+          <p className="font-mincho text-[4rem] leading-none text-usu" aria-hidden>
+            空
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-hai">现在只收了一小部分样例词条。可以先问问 AI，它按词典的样子讲给你。</p>
-          <AskAi
-            key={query}
-            text={query}
-            label="问问 AI"
-            question="我在查词典，查的是上面这个词或句型。像词典一样讲：读音、词性、中文意思、常见的用法和搭配，再举两个例句（日语后面跟中文意思）。"
-          />
+          <p className="mt-6 font-mincho text-lg">
+            「<span lang="ja">{query}</span>」は、まだ載っていません
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-hai">样例词库还小。可以先问问 AI，它照词典的样子讲给你。</p>
+          <div className="mx-auto max-w-xl text-left">
+            <AskAi
+              key={query}
+              text={query}
+              label="问问 AI"
+              question="我在查词典，查的是上面这个词或句型。像词典一样讲：读音、词性、中文意思、常见的用法和搭配，再举两个例句（日语后面跟中文意思）。"
+            />
+          </div>
         </div>
       )}
     </div>
   )
 }
 
+/** 一条结果：像辞典里的一行 —— 读音、见出し、品词，意思跟在下面 */
 function HitRow({ hit, query, onOpen }: { hit: Hit; query: string; onOpen: () => void }) {
   const { entry } = hit
   const word = entry.kind === 'word'
@@ -184,54 +214,76 @@ function HitRow({ hit, query, onOpen }: { hit: Hit; query: string; onOpen: () =>
         e.preventDefault()
         onOpen()
       }}
-      className="group block py-4 outline-offset-4"
+      className="group -mx-3 flex items-center gap-4 rounded-[12px] px-3 py-4 transition hover:bg-kami/70 sm:-mx-4 sm:px-4"
     >
-      <div className="flex items-baseline gap-3">
-        <span lang="ja" className="font-mincho text-xl transition group-hover:text-ai">
-          {titleOf(entry)}
-        </span>
+      <div className="min-w-0 flex-1">
         {word && entry.reading !== entry.headword && (
-          <span lang="ja" className="text-xs tracking-wider text-hai">
+          <p lang="ja" className="text-[11px] tracking-[0.3em] text-hai">
             {entry.reading}
-          </span>
+          </p>
         )}
-        <span className="ml-auto flex shrink-0 items-baseline gap-2 text-[11px] text-hai">
-          {word ? entry.pos : '语法'}
-          {entry.level && <Level level={entry.level} />}
-        </span>
-      </div>
-      <p className="mt-1 truncate text-sm text-sumi/75">{word ? entry.senses.join('；') : entry.meaning}</p>
-      {hit.via && (
-        <p className="mt-1 text-[11px] text-ai">
-          「<span lang="ja">{query}</span>」是「<span lang="ja">{titleOf(entry)}</span>」的{hit.via}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span lang="ja" className="font-mincho text-[1.6rem] leading-tight tracking-[0.04em] transition group-hover:text-ai">
+            {titleOf(entry)}
+          </span>
+          <Mark tone={word ? 'ink' : 'ai'}>{word ? shortPos(entry) : '文型'}</Mark>
+          {entry.level && <LevelSeal level={entry.level} />}
         </p>
-      )}
+        <p className="mt-1.5 truncate text-sm text-sumi/70">
+          {word ? entry.senses.map((s, i) => `${circled(i, entry.senses.length)}${s}`).join('　') : entry.meaning}
+        </p>
+        {hit.via && (
+          <p className="mt-1.5 text-[11px] tracking-wider text-ai">
+            ↳ 「<span lang="ja">{query}</span>」是{hit.via}
+          </p>
+        )}
+      </div>
+      <span aria-hidden className="shrink-0 text-hai/50 transition group-hover:translate-x-1 group-hover:text-ai">
+        →
+      </span>
     </Link>
   )
 }
 
-/** 什么都没查的时候：查过的、今天的一个词、翻一翻 */
+/** 五十音的行：词按读音的头一个假名分 */
+const ROWS: [string, string][] = [
+  ['あ', 'あいうえおぁぃぅぇぉゔ'],
+  ['か', 'かきくけこがぎぐげご'],
+  ['さ', 'さしすせそざじずぜぞ'],
+  ['た', 'たちつてとだぢづでどっ'],
+  ['な', 'なにぬねの'],
+  ['は', 'はひふへほばびぶべぼぱぴぷぺぽ'],
+  ['ま', 'まみむめも'],
+  ['や', 'やゆよゃゅょ'],
+  ['ら', 'らりるれろ'],
+  ['わ', 'わをん'],
+]
+
+function byRow(words: WordEntry[]): [string, WordEntry[]][] {
+  return ROWS.map(([row, kana]): [string, WordEntry[]] => [
+    row,
+    words.filter((w) => kana.includes(w.reading[0])).sort((a, b) => a.reading.localeCompare(b.reading, 'ja')),
+  ]).filter(([, list]) => list.length > 0)
+}
+
+/** 什么都没查的时候：查过的、今天的一个词、句型的索引、五十音的词 */
 function Browse({ history, onPick, onClear }: { history: string[]; onPick: (q: string) => void; onClear: () => void }) {
   const today = wordOfTheDay()
   const example = today.examples[0]
+  const grammar = [...GRAMMAR].sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
 
   return (
-    <div className="mt-6 space-y-12">
+    <div className="mt-10 space-y-16">
       {history.length > 0 && (
         <section>
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-xs tracking-[0.3em] text-hai">最近查过</h2>
-            <button onClick={onClear} className="text-xs text-hai transition hover:text-shu">
-              清空
-            </button>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <Heading ja="最近" zh="查过的" action={<button onClick={onClear} className="text-[11px] tracking-wider text-hai transition hover:text-shu">清空</button>} />
+          <ul className="mt-4 flex flex-wrap gap-2">
             {history.map((q) => (
               <li key={q}>
                 <button
                   onClick={() => onPick(q)}
                   lang="ja"
-                  className="rounded-full border border-usu px-3 py-1 font-mincho text-sm transition hover:border-hai"
+                  className="rounded-full bg-sumi/[0.05] px-3.5 py-1.5 font-mincho text-[0.95rem] transition hover:bg-sumi/10"
                 >
                   {q}
                 </button>
@@ -241,57 +293,84 @@ function Browse({ history, onPick, onClear }: { history: string[]; onPick: (q: s
         </section>
       )}
 
+      {/* 今日の一語：一张短册，见出し竖着排 */}
       <section>
-        <h2 className="text-xs tracking-[0.3em] text-hai">今日の一語</h2>
+        <Heading ja="今日の一語" zh="每天换一个" />
         <Link
           to={`/dict/${today.id}`}
-          className="tadoku-card group relative mt-3 block overflow-hidden rounded-[10px] border border-usu bg-kami px-6 pt-6 pb-5"
+          className="dict-card group relative mt-5 flex min-h-[17rem] overflow-hidden rounded-[16px] border border-usu bg-kami transition duration-500 hover:-translate-y-0.5"
         >
-          <span aria-hidden className="pack-glyph absolute -right-[0.06em] -bottom-[0.3em] font-mincho text-[8rem] leading-none text-sumi opacity-[0.06]">
-            {today.headword[0]}
-          </span>
-          <p lang="ja" className="text-xs tracking-[0.3em] text-hai">
-            {today.reading}
-          </p>
-          <p lang="ja" className="mt-1 font-mincho text-4xl tracking-[0.06em] transition group-hover:text-ai">
-            {today.headword}
-          </p>
-          <p className="mt-3 text-sm">{today.senses[0]}</p>
-          {example && (
-            <div className="mt-5 border-t border-usu pt-4">
-              <p lang="ja" className="font-mincho leading-[2.1] [&_rt]:text-[0.5em]">
-                <Furigana text={example.ja} />
-              </p>
-              <p className="mt-0.5 text-xs text-hai">{example.zh}</p>
+          <span aria-hidden className="pointer-events-none absolute inset-2.5 rounded-[10px] border border-usu/80" />
+          <div className="relative flex min-w-0 flex-1 flex-col justify-between p-7 sm:p-9">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Mark tone="ink">{shortPos(today)}</Mark>
+                {today.level && <LevelSeal level={today.level} />}
+              </div>
+              <p className="mt-5 font-mincho text-xl leading-relaxed sm:text-2xl">{today.senses[0]}</p>
             </div>
-          )}
+            {example && (
+              <div className="mt-8">
+                <p lang="ja" className="font-mincho text-[1.05rem] leading-[2.2] [&_rt]:text-[0.5em]">
+                  <Furigana text={example.ja} />
+                </p>
+                <p className="text-xs text-hai">{example.zh}</p>
+              </div>
+            )}
+          </div>
+          <div className="relative flex shrink-0 items-start gap-3 border-l border-usu/80 px-6 py-8 sm:px-9">
+            <p lang="ja" className="font-mincho text-[0.8rem] tracking-[0.5em] text-hai [writing-mode:vertical-rl]">
+              {today.reading !== today.headword ? today.reading : ''}
+            </p>
+            <p lang="ja" className="font-mincho text-[3.4rem] leading-none tracking-[0.18em] transition group-hover:text-ai sm:text-[4rem] [writing-mode:vertical-rl]">
+              {today.headword}
+            </p>
+          </div>
         </Link>
       </section>
 
+      {/* 句型：目录一样，点线连到意思 */}
       <section>
-        <h2 className="text-xs tracking-[0.3em] text-hai">翻一翻 · 句型</h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {GRAMMAR.map((entry) => (
+        <Heading ja="文型" zh="句型索引" />
+        <ul className="mt-4 grid gap-x-12 sm:grid-cols-2">
+          {grammar.map((entry) => (
             <li key={entry.id}>
-              <Chip to={`/dict/${entry.id}`}>{entry.pattern}</Chip>
+              <Link to={`/dict/${entry.id}`} className="group flex items-baseline gap-2 py-2.5">
+                <span lang="ja" className="shrink-0 font-mincho text-[1.05rem] transition group-hover:text-ai">
+                  {entry.pattern}
+                </span>
+                <span aria-hidden className="min-w-4 flex-1 translate-y-[-0.3em] border-b border-dotted border-hai/40" />
+                <span className="max-w-[48%] truncate text-xs text-hai">{entry.meaning}</span>
+              </Link>
             </li>
           ))}
         </ul>
       </section>
 
+      {/* 词：按五十音分行，左边一枚行名 */}
       <section>
-        <h2 className="text-xs tracking-[0.3em] text-hai">翻一翻 · 词</h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {WORDS.map((entry) => (
-            <li key={entry.id}>
-              <Chip to={`/dict/${entry.id}`}>{entry.headword}</Chip>
-            </li>
+        <Heading ja="語" zh="五十音" />
+        <dl className="mt-4">
+          {byRow(WORDS).map(([row, list]) => (
+            <div key={row} className="flex items-baseline gap-5 border-t border-usu/70 py-3.5 first:border-t-0">
+              <dt className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-usu font-mincho text-sm text-hai">{row}</dt>
+              <dd className="flex flex-wrap gap-x-1 gap-y-1.5 font-mincho text-[1.05rem]">
+                {list.map((entry, i) => (
+                  <span key={entry.id}>
+                    <Link to={`/dict/${entry.id}`} lang="ja" className="transition hover:text-ai">
+                      {entry.headword}
+                    </Link>
+                    {i < list.length - 1 && <span className="mx-1.5 text-usu">・</span>}
+                  </span>
+                ))}
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
 
-      <p className="text-[11px] leading-relaxed text-hai">
-        现在是样例词库：{WORDS.length} 个词、{GRAMMAR.length} 个句型。查不到的可以问 AI；完整的词库之后放到服务器上。
+      <p className="border-t border-usu pt-6 text-[11px] leading-relaxed tracking-wider text-hai">
+        样例词库 · {WORDS.length} 语 · {GRAMMAR.length} 文型。查不到的问 AI；完整的词库之后放到服务器上。
       </p>
     </div>
   )
@@ -308,15 +387,15 @@ function EntryView({ id }: { id: string }) {
       <EntryBar />
       {!entry ? (
         <div className="py-20 text-center">
-          <p className="font-mincho text-2xl">没有这个词条</p>
+          <p className="font-mincho text-2xl">この項目はありません</p>
           <Link to="/dict" className="mt-6 inline-block text-sm text-ai hover:underline">
-            回到词典
+            回到辞書
           </Link>
         </div>
       ) : (
-        <article className="mt-8">
+        <article className="mt-10">
           {entry.kind === 'word' ? <WordView entry={entry} /> : <GrammarView entry={entry} />}
-          <Section title="还想知道更多">
+          <Section ja="もっと" zh="还想知道">
             <AskAi
               key={entry.id}
               text={titleOf(entry)}
@@ -336,8 +415,9 @@ function EntryBar() {
   const [text, setText] = useState('')
   return (
     <div className="flex items-center gap-4">
-      <Link to={dictPath(lastQuery)} className="shrink-0 text-xs text-hai transition hover:text-sumi">
-        ← 辞書
+      <Link to={dictPath(lastQuery)} className="flex shrink-0 items-center gap-2 text-xs tracking-wider text-hai transition hover:text-sumi">
+        <span aria-hidden>←</span>
+        <span className="font-mincho">辞書</span>
       </Link>
       <form
         role="search"
@@ -345,7 +425,7 @@ function EntryBar() {
           e.preventDefault()
           if (text.trim()) navigate(dictPath(text))
         }}
-        className="ml-auto flex w-44 items-center border-b border-usu focus-within:border-ai sm:w-56"
+        className="ml-auto flex w-48 items-center gap-2 rounded-full border border-usu bg-kami/70 py-1 pr-1 pl-4 focus-within:border-hai/60 sm:w-60"
       >
         <input
           type="search"
@@ -357,9 +437,12 @@ function EntryBar() {
           autoCorrect="off"
           spellCheck={false}
           aria-label="再查一个"
-          placeholder="再查一个"
-          className="min-w-0 flex-1 bg-transparent py-1.5 font-mincho text-sm outline-none placeholder:text-hai/60"
+          placeholder="もう一つ引く"
+          className="min-w-0 flex-1 bg-transparent py-1 font-mincho text-sm outline-none placeholder:text-hai/50 [&::-webkit-search-cancel-button]:hidden"
         />
+        <button type="submit" aria-label="查" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-shu font-mincho text-xs text-washi">
+          引
+        </button>
       </form>
     </div>
   )
@@ -369,53 +452,59 @@ function WordView({ entry }: { entry: WordEntry }) {
   const forms = conjugate(entry)
   const pair = entry.pair ? entryById(entry.pair) : undefined
   const kana = entry.reading === entry.headword
-  const many = entry.senses.length > 1
 
   return (
     <>
-      <header>
+      {/* 见出し：读音、大字、品词，下面一道粗线；右上角一枚级别的朱印 */}
+      <header className="relative border-b-2 border-sumi pb-7">
+        {entry.level && (
+          <span className="absolute top-1 right-0">
+            <LevelSeal level={entry.level} large />
+          </span>
+        )}
         {!kana && (
-          <p lang="ja" className="text-sm tracking-[0.35em] text-hai">
+          <p lang="ja" className="font-mincho text-sm tracking-[0.5em] text-hai">
             {entry.reading}
           </p>
         )}
-        <div className="mt-1 flex items-end gap-3">
-          <h1 lang="ja" className="font-mincho text-5xl leading-[1.3] tracking-[0.06em]">
+        <div className="mt-2 flex items-end gap-4 pr-16">
+          <h1 lang="ja" className="font-mincho text-[3.6rem] leading-[1.15] tracking-[0.06em] sm:text-[4.4rem]">
             {entry.headword}
           </h1>
-          <SpeakText text={entry.reading} label={`读一下 ${entry.headword}`} className="mb-2 text-xl" />
+          <SpeakText text={entry.reading} label={`读一下 ${entry.headword}`} className="mb-3 text-2xl" />
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-hai">
-          <Tag>{entry.pos}</Tag>
-          {entry.transitivity && <Tag>{entry.transitivity}动词</Tag>}
-          {entry.level && <Level level={entry.level} boxed />}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Mark tone="ink">{entry.pos}</Mark>
+          {entry.transitivity && <Mark tone="line">{entry.transitivity}動詞</Mark>}
+          {pair && pair.kind === 'word' && (
+            <Link to={`/dict/${pair.id}`} className="ml-1 flex items-center gap-1.5 text-xs text-hai transition hover:text-ai">
+              <span aria-hidden>⇄</span>
+              <span lang="ja" className="font-mincho text-sm">
+                {pair.headword}
+              </span>
+              <span>（{pair.transitivity}）</span>
+            </Link>
+          )}
         </div>
       </header>
 
-      <Section title="意思">
-        <ol className="space-y-2.5">
+      <Section ja="意味" zh="意思">
+        <ol className="space-y-3.5">
           {entry.senses.map((sense, i) => (
-            <li key={sense} className="flex gap-3 text-[1.05rem] leading-relaxed">
-              {many && <span className="shrink-0 font-mincho text-ai">{String.fromCharCode(0x2460 + i)}</span>}
+            <li key={sense} className="flex gap-3.5 text-[1.1rem] leading-relaxed">
+              {entry.senses.length > 1 && <span className="mt-[0.15em] shrink-0 font-mincho text-shu">{circled(i, 2)}</span>}
               <span>{sense}</span>
             </li>
           ))}
         </ol>
-        {pair && pair.kind === 'word' && (
-          <p className="mt-5 text-sm text-hai">
-            {entry.transitivity === '自' ? '对应的他动词' : '对应的自动词'}：
-            <Link to={`/dict/${pair.id}`} lang="ja" className="ml-1 font-mincho text-base text-ai hover:underline">
-              {pair.headword}
-            </Link>
-          </p>
-        )}
       </Section>
 
       {entry.usage && entry.usage.length > 0 && (
-        <Section title="用法">
-          <ul className="flex flex-wrap gap-2">
+        <Section ja="使い方" zh="用法">
+          <ul className="divide-y divide-usu/70 rounded-[12px] border border-usu bg-kami/60">
             {entry.usage.map((u) => (
-              <li key={u} lang="ja" className="rounded-full border border-usu px-3 py-1 font-mincho text-sm">
+              <li key={u} lang="ja" className="flex items-baseline gap-3 px-5 py-3 font-mincho">
+                <span aria-hidden className="text-[0.6em] text-shu">◆</span>
                 {u}
               </li>
             ))}
@@ -425,19 +514,15 @@ function WordView({ entry }: { entry: WordEntry }) {
 
       <Examples examples={entry.examples} />
 
-      {entry.note && (
-        <Section title="辨析">
-          <p className="border-l-2 border-shu/50 pl-4 text-[0.95rem] leading-[1.9] text-sumi/85">{entry.note}</p>
-        </Section>
-      )}
+      {entry.note && <Note>{entry.note}</Note>}
 
       {forms.length > 0 && (
-        <Section title="活用">
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3">
+        <Section ja="活用" zh="变形">
+          <dl className="grid grid-cols-2 border-t border-usu sm:grid-cols-3">
             {forms.map((form) => (
-              <div key={form.label}>
-                <dt className="text-[11px] tracking-wider text-hai">{form.label}</dt>
-                <dd lang="ja" className="mt-0.5 font-mincho text-lg [&_rt]:text-[0.5em]">
+              <div key={form.label} className="border-b border-usu py-3 pr-3">
+                <dt className="text-[10px] tracking-[0.2em] text-hai">{form.label}</dt>
+                <dd lang="ja" className="mt-1 font-mincho text-lg [&_rt]:text-[0.5em]">
                   <Furigana text={form.text} />
                 </dd>
               </div>
@@ -454,41 +539,52 @@ function WordView({ entry }: { entry: WordEntry }) {
 function GrammarView({ entry }: { entry: GrammarEntry }) {
   return (
     <>
-      <header>
-        <p className="text-[11px] tracking-[0.3em] text-ai">
-          语法{entry.level ? ` · N${entry.level}` : ''}
-        </p>
-        <h1 lang="ja" className="mt-3 font-mincho text-4xl leading-[1.4] tracking-[0.04em] sm:text-5xl">
+      <header className="relative border-b-2 border-sumi pb-7">
+        {entry.level && (
+          <span className="absolute top-1 right-0">
+            <LevelSeal level={entry.level} large />
+          </span>
+        )}
+        <Mark tone="ai">文型</Mark>
+        <h1 lang="ja" className="mt-4 pr-16 font-mincho text-[2.6rem] leading-[1.3] tracking-[0.04em] sm:text-[3.4rem]">
           {entry.pattern}
         </h1>
         <p className="mt-4 text-lg leading-relaxed">{entry.meaning}</p>
       </header>
 
-      <Section title="接续">
-        <ul className="space-y-2 rounded-[10px] border border-usu bg-kami/70 px-5 py-4">
+      <Section ja="接続" zh="接在什么后面">
+        <ul className="space-y-2.5">
           {entry.connection.map((line) => (
-            <li key={line} lang="ja" className="font-mincho leading-relaxed">
-              {line}
+            <li key={line} lang="ja" className="rounded-[10px] bg-sumi/[0.04] px-5 py-3 font-mincho leading-relaxed">
+              {line.split(/(\s*\+\s*)/).map((part, i) =>
+                /\+/.test(part) ? (
+                  <span key={i} className="mx-2 text-shu">
+                    ＋
+                  </span>
+                ) : (
+                  <span key={i}>{part}</span>
+                ),
+              )}
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section title="解说">
-        <p className="leading-[1.95] text-sumi/90">{entry.explanation}</p>
+      <Section ja="解説" zh="讲解">
+        <p className="text-[1.02rem] leading-[2] text-sumi/90">{entry.explanation}</p>
       </Section>
 
       <Examples examples={entry.examples} />
 
       {entry.compare && entry.compare.length > 0 && (
-        <Section title="比较">
-          <ul className="space-y-4">
+        <Section ja="違い" zh="和相近的比">
+          <ul className="space-y-5">
             {entry.compare.map((c) => (
-              <li key={c.pattern} className="border-l-2 border-shu/50 pl-4">
-                <p lang="ja" className="font-mincho">
+              <li key={c.pattern} className="grid gap-1.5 sm:grid-cols-[11rem_1fr] sm:gap-6">
+                <p lang="ja" className="font-mincho text-[1.05rem]">
                   {c.pattern}
                 </p>
-                <p className="mt-1 text-sm leading-[1.85] text-sumi/80">{c.difference}</p>
+                <p className="text-sm leading-[1.9] text-sumi/80">{c.difference}</p>
               </li>
             ))}
           </ul>
@@ -496,14 +592,15 @@ function GrammarView({ entry }: { entry: GrammarEntry }) {
       )}
 
       {entry.variants && entry.variants.length > 0 && (
-        <Section title="也这么说">
-          <ul className="flex flex-wrap gap-2">
-            {entry.variants.map((v) => (
-              <li key={v} lang="ja" className="rounded-full border border-usu px-3 py-1 font-mincho text-sm">
+        <Section ja="別の形" zh="也这么说">
+          <p lang="ja" className="font-mincho leading-loose">
+            {entry.variants.map((v, i) => (
+              <span key={v}>
                 〜{v}
-              </li>
+                {i < entry.variants!.length - 1 && <span className="mx-2 text-usu">／</span>}
+              </span>
             ))}
-          </ul>
+          </p>
         </Section>
       )}
 
@@ -512,21 +609,40 @@ function GrammarView({ entry }: { entry: GrammarEntry }) {
   )
 }
 
+const KANJI_NUMBERS = '一二三四五六七八九十'
+
 function Examples({ examples }: { examples: Example[] }) {
   if (examples.length === 0) return null
   return (
-    <Section title="例句">
-      <ul className="space-y-5">
-        {examples.map((example) => (
-          <li key={example.ja} className="border-l border-usu pl-4">
-            <p lang="ja" className="font-mincho text-lg leading-[2.2] [&_rt]:text-[0.48em]">
-              <Furigana text={example.ja} />
-              <SpeakText text={stripFurigana(example.ja)} label="读一下这句" className="ml-2 text-sm" />
-            </p>
-            <p className="text-sm text-hai">{example.zh}</p>
+    <Section ja="例文" zh="例句">
+      <ol className="space-y-7">
+        {examples.map((example, i) => (
+          <li key={example.ja} className="flex gap-4">
+            <span className="mt-[0.55em] shrink-0 font-mincho text-xs text-shu">{KANJI_NUMBERS[i]}</span>
+            <div className="min-w-0">
+              <p lang="ja" className="font-mincho text-[1.2rem] leading-[2.3] [&_rt]:text-[0.48em]">
+                <Furigana text={example.ja} />
+                <SpeakText text={stripFurigana(example.ja)} label="读一下这句" className="ml-2 text-sm" />
+              </p>
+              <p className="text-sm text-hai">{example.zh}</p>
+            </div>
           </li>
         ))}
-      </ul>
+      </ol>
+    </Section>
+  )
+}
+
+/** 辨析：朱色的「注」压在角上 */
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <Section ja="注意" zh="辨析">
+      <div className="relative rounded-[12px] border border-shu/25 bg-shu/[0.04] px-5 pt-4 pb-4 pl-14">
+        <span className="absolute top-4 left-4 grid h-6 w-6 place-items-center rounded-[4px] border border-shu/70 font-mincho text-xs text-shu">
+          注
+        </span>
+        <p className="text-[0.97rem] leading-[1.95] text-sumi/85">{children}</p>
+      </div>
     </Section>
   )
 }
@@ -535,11 +651,18 @@ function Related({ ids }: { ids?: string[] }) {
   const entries = (ids ?? []).map(entryById).filter((e): e is Entry => e !== undefined)
   if (entries.length === 0) return null
   return (
-    <Section title="相关">
-      <ul className="flex flex-wrap gap-2">
+    <Section ja="関連" zh="相关">
+      <ul className="flex flex-wrap gap-2.5">
         {entries.map((entry) => (
           <li key={entry.id}>
-            <Chip to={`/dict/${entry.id}`}>{titleOf(entry)}</Chip>
+            <Link
+              to={`/dict/${entry.id}`}
+              lang="ja"
+              className="inline-flex items-center gap-2 rounded-full border border-usu px-4 py-1.5 font-mincho transition hover:border-hai hover:text-ai"
+            >
+              {titleOf(entry)}
+              <span aria-hidden className="text-xs text-hai">→</span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -582,19 +705,28 @@ function AskAi({ text, question, label }: { text: string; question: string; labe
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-5">
       {answer === null || (error && answer === '') ? (
         <button
           onClick={ask}
           disabled={busy}
-          className="rounded-sm border border-sumi px-4 py-2 text-sm transition hover:bg-sumi hover:text-washi disabled:opacity-50"
+          className="group flex w-full items-center justify-between rounded-[12px] border border-dashed border-hai/45 px-5 py-4 text-left text-sm transition hover:border-ai hover:bg-ai/[0.03] disabled:opacity-50"
         >
-          {label}
+          <span className="flex items-center gap-3">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-ai/10 font-mincho text-xs text-ai">問</span>
+            {label}
+          </span>
+          <span aria-hidden className="text-hai transition group-hover:translate-x-1 group-hover:text-ai">
+            →
+          </span>
         </button>
       ) : (
-        <div className="rounded-[10px] border border-usu bg-kami/70 px-5 py-4">
-          <p className="text-[11px] tracking-[0.3em] text-ai">AI 的讲解{busy && ' · 写着…'}</p>
-          <p className="mt-2 text-[0.95rem] leading-[1.9] whitespace-pre-line">{answer || '・・・'}</p>
+        <div className="rounded-[12px] border border-usu bg-kami/80 px-5 py-4">
+          <p className="flex items-center gap-2 text-[11px] tracking-[0.3em] text-ai">
+            <span className="grid h-5 w-5 place-items-center rounded-full bg-ai/10 font-mincho text-[10px]">問</span>
+            AI の解説{busy && ' · 書いています…'}
+          </p>
+          <p className="mt-3 text-[0.97rem] leading-[1.95] whitespace-pre-line">{answer || '・・・'}</p>
           {!busy && <p className="mt-3 text-[11px] text-hai">AI 写的，可能有错；拿不准的以词典和老师为准。</p>}
         </div>
       )}
@@ -605,50 +737,80 @@ function AskAi({ text, question, label }: { text: string; question: string; labe
 
 // ---- 小零件 -----------------------------------------------------------------
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** 条目里的一节：日文的小标题朱色，旁边一行中文，后面一道细线 */
+function Section({ ja, zh, children }: { ja: string; zh: string; children: ReactNode }) {
   return (
-    <section className="mt-11">
-      <h2 className="text-xs tracking-[0.3em] text-hai">{title}</h2>
-      <div className="mt-4">{children}</div>
+    <section className="mt-12">
+      <Heading ja={ja} zh={zh} />
+      <div className="mt-5">{children}</div>
     </section>
   )
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-[2px] border border-usu px-1.5 leading-normal">{children}</span>
+function Heading({ ja, zh, action }: { ja: string; zh: string; action?: ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-3">
+      <span lang="ja" className="font-mincho text-[0.95rem] tracking-[0.35em] text-shu">
+        {ja}
+      </span>
+      <span className="text-[11px] tracking-[0.2em] text-hai">{zh}</span>
+      <span aria-hidden className="h-px flex-1 bg-usu" />
+      {action}
+    </h2>
+  )
 }
 
-/** JLPT 级别：简单的蓝，N1 朱色 */
-function Level({ level, boxed = false }: { level: number; boxed?: boolean }) {
-  const tone = level >= 4 ? 'text-ai' : level === 1 ? 'text-shu' : ''
+/** 品词这类小标签：ink 黑底白字（白抜き），ai 蓝底，line 只描边 */
+function Mark({ tone, children }: { tone: 'ink' | 'ai' | 'line'; children: ReactNode }) {
+  const look =
+    tone === 'ink' ? 'bg-sumi text-washi' : tone === 'ai' ? 'bg-ai text-washi' : 'border border-sumi/60 text-sumi/80'
+  return <span className={`inline-block rounded-[3px] px-1.5 py-px font-mincho text-[11px] leading-[1.6] tracking-[0.12em] ${look}`}>{children}</span>
+}
+
+/** JLPT 级别：一枚朱印 */
+function LevelSeal({ level, large = false }: { level: number; large?: boolean }) {
   return (
-    <span className={`tabular-nums ${tone} ${boxed ? 'rounded-[2px] border border-current/40 px-1.5 leading-normal' : ''}`}>
+    <span
+      title={`JLPT N${level}`}
+      className={`inline-grid place-items-center rounded-[4px] border-shu font-mincho text-shu ${
+        large ? 'h-12 w-12 rotate-[-6deg] border-2 text-base shadow-[inset_0_0_0_2px_var(--color-washi),inset_0_0_0_3px_color-mix(in_srgb,var(--color-shu)_35%,transparent)]' : 'h-5 border px-1 text-[10px] leading-none'
+      }`}
+    >
       N{level}
     </span>
   )
 }
 
-function Chip({ to, children }: { to: string; children: React.ReactNode }) {
+/** 页头的那枚印：朱色方框里一个字 */
+function Seal({ children, size }: { children: ReactNode; size: 'lg' }) {
   return (
-    <Link to={to} lang="ja" className="inline-block rounded-full border border-usu px-3 py-1 font-mincho text-sm transition hover:border-hai hover:text-ai">
+    <span
+      aria-hidden
+      className={`grid shrink-0 rotate-[-4deg] place-items-center rounded-[6px] border-2 border-shu font-mincho text-shu ${
+        size === 'lg' ? 'h-14 w-14 text-[1.9rem]' : ''
+      } shadow-[inset_0_0_0_3px_var(--color-washi),inset_0_0_0_4px_color-mix(in_srgb,var(--color-shu)_40%,transparent)]`}
+    >
       {children}
-    </Link>
+    </span>
   )
 }
 
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`rounded-full border px-2.5 py-1 transition ${
-        on ? 'border-sumi bg-sumi text-washi' : 'border-usu hover:border-hai hover:text-sumi'
-      }`}
-    >
-      {children}
-    </button>
-  )
+/** 品词的短写：一段动词 → 動・一段 */
+function shortPos(entry: WordEntry): string {
+  const map: Record<string, string> = {
+    v5: '動・五段',
+    v1: '動・一段',
+    vs: entry.headword === 'する' ? '動・サ変' : '名・サ変',
+    vk: '動・カ変',
+    'adj-i': '形',
+    'adj-na': '形動',
+  }
+  return (entry.conjugation && map[entry.conjugation]) || entry.pos
+}
+
+/** ①②③；只有一个义项时不标号 */
+function circled(index: number, count: number): string {
+  return count > 1 ? String.fromCharCode(0x2460 + index) : ''
 }
 
 /** 用系统的日语声音读一段。浏览器没有语音合成就不显示 */
