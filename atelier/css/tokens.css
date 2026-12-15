@@ -1,0 +1,91 @@
+/* 书斋预览用的颜色。和现有站点的墨、藍、朱是同一族，只是铺在一张桌上。 */
+
+body {
+  --desk: #e4dcd0;
+  --sheet: #f6f1e7;
+  --kami: #fffcf6;
+  --ink: #1c1915;
+  --soft: #5c564c;
+  --faint: #8a8378;
+  --rule: rgba(28, 25, 21, 0.12);
+  --indigo: #1e3a5f;
+  --indigo-soft: rgba(30, 58, 95, 0.1);
+  --seal: #9d2f26;
+  --on-seal: #f8f1e8;
+  --cloth: #1b3046;
+  --cloth-ink: #f3e6d6;
+  --shadow: 0 28px 70px rgba(48, 36, 24, 0.14);
+  --good: #1e3a5f;
+  color-scheme: light;
+}
+
+body[data-theme="night"] {
+  --desk: #0e131b;
+  --sheet: #171e29;
+  --kami: #1e2734;
+  --ink: #f0e7da;
+  --soft: #d2c8b8;
+  --faint: #a3988a;
+  --rule: rgba(240, 231, 218, 0.14);
+  --indigo: #b7cbe6;
+  --indigo-soft: rgba(183, 203, 230, 0.14);
+  --seal: #ef8d7c;
+  --on-seal: #2a1412;
+  --cloth: #101820;
+  --cloth-ink: #eddcc8;
+  --shadow: 0 28px 70px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+body[data-paper="sakura"] {
+  --sheet: #e7f0e2;
+  --kami: #f4f8f1;
+  --desk: #d5e2cf;
+}
+
+body[data-paper="seigaiha"] {
+  --sheet: #e5eef3;
+  --kami: #f4f8fb;
+  --desk: #d3e0e8;
+}
+
+body[data-paper="momiji"] {
+  --sheet: #f6efe4;
+  --kami: #fbf6ee;
+  --desk: #e6d9c8;
+}
+
+body[data-paper="yukiyo"],
+body[data-theme="night"][data-paper="yukiyo"] {
+  --desk: #0c121c;
+  --sheet: #172033;
+  --kami: #1e2940;
+  --ink: #f3ecdf;
+  --soft: #ddd4c4;
+  --faint: #b3ab9e;
+  --rule: rgba(243, 236, 223, 0.14);
+  --indigo: #c5d6ee;
+  --indigo-soft: rgba(197, 214, 238, 0.16);
+  --seal: #ef8d7c;
+  --on-seal: #2a1412;
+  --cloth: #0c121c;
+  color-scheme: dark;
+}
+
+body[data-theme="night"][data-paper="sakura"] {
+  --sheet: #1a2420;
+  --kami: #222e28;
+  --desk: #101614;
+}
+
+body[data-theme="night"][data-paper="seigaiha"] {
+  --sheet: #152028;
+  --kami: #1c2a34;
+  --desk: #0e161c;
+}
+
+body[data-theme="night"][data-paper="momiji"] {
+  --sheet: #241c18;
+  --kami: #2d241e;
+  --desk: #16110e;
+}

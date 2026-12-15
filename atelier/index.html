@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>言葉 · 书斋</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%239d2f26' stroke-width='3'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='24' fill='%239d2f26' font-family='serif'%3E%E8%AA%AD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/shell.css">
+  <link rel="stylesheet" href="./css/views.css">
+</head>
+<body>
+  <a class="skip" href="#view">跳到正文</a>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="desk">
+    <div class="notebook">
+      <aside class="spine">
+        <a class="mark" href="#/cover"><span>言</span><span>葉</span></a>
+        <nav id="nav" aria-label="章节"></nav>
+      </aside>
+      <div class="sheet">
+        <header class="bar">
+          <p class="crumb" id="crumb">封面</p>
+          <p class="count" id="count" hidden></p>
+          <div class="bar-tools">
+            <div class="papers" role="radiogroup" aria-label="读书的纸">
+              <button type="button" class="swatch-washi" data-paper="washi" role="radio" aria-label="和纸"></button>
+              <button type="button" class="swatch-sakura" data-paper="sakura" role="radio" aria-label="樱"></button>
+              <button type="button" class="swatch-seigaiha" data-paper="seigaiha" role="radio" aria-label="青海波"></button>
+              <button type="button" class="swatch-momiji" data-paper="momiji" role="radio" aria-label="红叶"></button>
+              <button type="button" class="swatch-yukiyo" data-paper="yukiyo" role="radio" aria-label="雪夜"></button>
+            </div>
+            <button type="button" class="night" id="night" aria-label="切换昼夜">夜</button>
+            <a class="who" id="who" href="#/enter">落名</a>
+          </div>
+        </header>
+        <main id="view" class="view" tabindex="-1"></main>
+        <footer class="colophon">单独放着的界面预览，原来的页面没有改。对照：<a href="http://127.0.0.1:5173/">现有应用</a></footer>
+      </div>
+    </div>
+  </div>
+  <div id="selbar" class="selbar" hidden>
+    <button type="button" data-act="analyze">拆开</button>
+    <button type="button" data-act="translate">译</button>
+    <button type="button" data-act="ask">问</button>
+  </div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
