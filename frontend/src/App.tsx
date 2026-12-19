@@ -10,7 +10,6 @@ import {
   useNavigationType,
   useParams,
 } from 'react-router-dom'
-import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -28,7 +27,7 @@ import { sectionTitle, useSectionTitle } from './title'
 import { track } from './track'
 
 /*
- * 主包里只放第一屏要的：页头、展示页、首页、登录页。别的页面点到了才下载（lazyPage），
+ * 主包里只放第一屏要的：页头、展示页、登录页。别的页面点到了才下载（lazyPage），
  * 发版后旧页面拿不到旧分包时会自己刷新一次。
  */
 const ReviewPage = lazyPage(() => import('./pages/ReviewPage'))
@@ -65,8 +64,8 @@ const SelfApp = lazy(() => import('./self/SelfApp'))
 const SIGNED_OUT_PAGES = ['/login', '/forgot-password', '/reset-password', '/verify-email']
 
 /** 导航：宽屏排在页头右边，手机上是钉在底下的一排（TabBar） */
+// 没有单独的「首页」了：登录后的「/」就是辞書（见路由），复习统计并进了卡片页
 const SECTIONS: { to: string; label: string; end?: boolean }[] = [
-  { to: '/', label: '首页', end: true },
   { to: '/reading', label: '阅读' },
   { to: '/exam', label: '应试' },
   { to: '/tadoku', label: '多読' },
@@ -218,8 +217,8 @@ function Kotoba() {
   // 没登录时的首页是展示页：舞台和下面那排功能要宽一些
   const landing = ready && !user && location.pathname === '/'
 
-  // 资料页的卡片两列排，和展示页一样宽一些
-  const library = /^\/(?:library(?:\/[^/]+)?|tadoku|tadoku\/bring|reading|exam)$/.test(location.pathname)
+  // 资料页的卡片两列排，和展示页一样宽一些；卡片页左边多一栏「今日」，也要这么宽
+  const library = /^\/(?:library(?:\/[^/]+)?|tadoku|tadoku\/bring|reading|exam|cards)$/.test(location.pathname)
 
   const width = centered ? 'max-w-sm' : wide ? 'max-w-6xl' : landing || library ? 'max-w-5xl' : 'max-w-3xl'
   // 页头在所有登录后的页面都是同一个宽度（和多読一样）：点哪一块、打开哪篇，狐狸和导航都待在原地
@@ -326,7 +325,10 @@ function Kotoba() {
                       }
                     />
                     {/* 没登录的人看到的首页是展示页，不再直接跳去登录 */}
-                    <Route path="/" element={user ? <HomePage /> : <LandingPage />} />
+                    <Route
+                      path="/"
+                      element={user ? <Navigate to="/dict" replace /> : <LandingPage />}
+                    />
                     <Route
                       path="/review"
                       element={

@@ -5,7 +5,26 @@ import { askAboutSelection } from '../api'
 import Furigana from '../components/Furigana'
 import { GRAMMAR, WORDS } from '../dict/data'
 import { conjugate } from '../dict/conjugate'
-import { clearHistory, entryById, loadHistory, remember, search, titleOf, wordOfTheDay } from '../dict/search'
+import {
+  fetchSummary,
+  fetchWord,
+  isRemoteId,
+  looksLikeChinese,
+  mergeHits,
+  searchRemote,
+  translateRemote,
+} from '../dict/remote'
+import type { DictSummary, Translation } from '../dict/remote'
+import {
+  clearHistory,
+  entryById,
+  loadHistory,
+  remember,
+  search,
+  sensesOf,
+  titleOf,
+  wordOfTheDay,
+} from '../dict/search'
 import type { Entry, Example, GrammarEntry, Hit, WordEntry } from '../dict/types'
 import { stripFurigana } from '../reading'
 import { canSpeak, speak, speaking, subscribeSpeech } from '../speech'
@@ -18,7 +37,9 @@ import { useDocumentTitle } from '../title'
  * JLPT 级别是一枚朱印，句型的索引用点线连到意思，词按五十音分行。查的地方是一张纸卡，
  * 右边一枚朱色的「引」。手机上是主角：搜索卡钉在上面，结果一条一条，点进去是整页的条目。
  *
- * 查不到的（样例词库很小），问 AI：和读文章时「提问」走同一个接口、同一份额度。
+ * 词有两处：前端手写的精选条目和句型（data.ts），服务器上的大词库（JMdict 配中文维基词典的
+ * 中文释义，见 dict/remote.ts）。两边一起查，结果合起来；同一个词留手写的那条。
+ * 都查不到的问 AI：和读文章时「提问」走同一个接口、同一份额度。
  */
 
 type Filter = 'all' | 'word' | 'grammar'
@@ -44,7 +65,9 @@ function SearchView() {
   const [filter, setFilter] = useState<Filter>('all')
   const [history, setHistory] = useState(loadHistory)
   const input = useRef<HTMLInputElement>(null)
-  const hits = useMemo(() => search(text), [text])
+  const local = useMemo(() => search(text), [text])
+  const remote = useRemoteHits(text)
+  const hits = useMemo(() => mergeHits(local, remote.hits), [local, remote.hits])
   const navigationType = useNavigationType()
   const fromUrl = params.get('q') ?? ''
 
@@ -68,6 +91,9 @@ function SearchView() {
   const grammar = hits.filter((hit) => hit.entry.kind === 'grammar')
   const shown = filter === 'word' ? words : filter === 'grammar' ? grammar : hits
   const query = text.trim()
+  // 打的是一句中文（四个字以上），或者词典里查不到的中文词：顺便译成日语
+  const translating = looksLikeChinese(query) && (query.length >= 4 || (!remote.loading && hits.length === 0))
+  const translation = useTranslation(query, translating)
 
   function open(hit: Hit) {
     setHistory(remember(query))
@@ -172,15 +198,31 @@ function SearchView() {
             setHistory([])
           }}
         />
-      ) : shown.length > 0 ? (
-        <ol className="mt-6">
-          {shown.map((hit, i) => (
-            <li key={hit.entry.id} className="animate-rise-sm" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
-              <HitRow hit={hit} query={query} onOpen={() => open(hit)} />
-            </li>
-          ))}
-        </ol>
       ) : (
+        <>
+          {translating && <TranslateCard state={translation} />}
+          {shown.length === 0 && remote.loading ? (
+            !translating && <p className="mt-10 text-center text-xs tracking-[0.3em] text-hai">引いています…</p>
+          ) : shown.length > 0 ? (
+            <ol className="mt-6">
+              {shown.map((hit, i) => (
+                <li key={hit.entry.id} className="animate-rise-sm" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+                  <HitRow hit={hit} query={query} onOpen={() => open(hit)} />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            // 译出来了就不再说「没收录」
+            !translating && <EmptyResult query={query} failed={remote.failed} />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function EmptyResult({ query, failed }: { query: string; failed: boolean }) {
+  return (
         <div className="mt-14 text-center">
           <p className="font-mincho text-[4rem] leading-none text-usu" aria-hidden>
             空
@@ -188,7 +230,11 @@ function SearchView() {
           <p className="mt-6 font-mincho text-lg">
             「<span lang="ja">{query}</span>」は、まだ載っていません
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-hai">样例词库还小。可以先问问 AI，它照词典的样子讲给你。</p>
+          <p className="mt-2 text-xs leading-relaxed text-hai">
+            {failed
+              ? '服务器上的词库没连上，只查了手写的精选条目。'
+              : '词库里没找到。可以先问问 AI，它照词典的样子讲给你。'}
+          </p>
           <div className="mx-auto max-w-xl text-left">
             <AskAi
               key={query}
@@ -198,9 +244,152 @@ function SearchView() {
             />
           </div>
         </div>
-      )}
-    </div>
   )
+}
+
+/** 翻译的状态：还在翻（partial 是已经写出来的那截）、翻好了、没翻成（额度用完、没配模型之类） */
+type TranslationState =
+  | { status: 'loading'; partial: string }
+  | { status: 'done'; result: Translation }
+  | { status: 'failed'; message: string }
+
+/**
+ * 打字停一下（600ms）再翻，译文边写边显示；换了句子就断开还在路上的那次（服务器那边也跟着停），
+ * 只交出和现在这句对得上的。停顿比查词长一点：每次没缓存的翻译都扣一次 AI 额度。
+ */
+function useTranslation(query: string, enabled: boolean): TranslationState {
+  const [state, setState] = useState<{ query: string; value: TranslationState } | null>(null)
+  useEffect(() => {
+    if (!enabled || query === '') return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      translateRemote(
+        query,
+        (partial) => setState({ query, value: { status: 'loading', partial } }),
+        controller.signal,
+      )
+        .then((result) => setState({ query, value: { status: 'done', result } }))
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return
+          setState({ query, value: { status: 'failed', message: e instanceof Error ? e.message : '翻译失败' } })
+        })
+    }, 600)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, enabled])
+  return state?.query === query ? state.value : { status: 'loading', partial: '' }
+}
+
+/**
+ * 译文卡片：注好读音的日语、读一下，下面把译文里的词一个个列出来，点了查辞书形。
+ * AI 翻译会错，标一句「仅供参考」。
+ */
+function TranslateCard({ state }: { state: TranslationState }) {
+  return (
+    <section
+      aria-label="译成日语"
+      className="dict-card animate-rise-sm mt-6 rounded-[14px] border border-usu bg-kami/80 px-5 py-5 sm:px-6"
+    >
+      <p className="flex items-center gap-2.5 text-[11px] tracking-[0.3em] text-hai">
+        <span
+          aria-hidden
+          className="grid h-6 w-6 place-items-center rounded-[4px] border border-shu/70 font-mincho text-xs tracking-normal text-shu"
+        >
+          訳
+        </span>
+        译成日语
+      </p>
+      {state.status === 'loading' ? (
+        state.partial === '' ? (
+          <p className="mt-4 text-xs tracking-[0.3em] text-hai">訳しています…</p>
+        ) : (
+          <p lang="ja" className="mt-4 font-mincho text-[1.45rem] leading-[2.2]">
+            {state.partial}
+            <span aria-hidden className="ml-0.5 animate-pulse text-hai">▍</span>
+          </p>
+        )
+      ) : state.status === 'failed' ? (
+        <p className="mt-4 text-sm text-hai">{state.message}，先看下面的词典结果。</p>
+      ) : (
+        <>
+          <p lang="ja" className="mt-4 font-mincho text-[1.45rem] leading-[2.2] [&_rt]:text-[0.48em]">
+            <Furigana text={state.result.annotated} />
+            <SpeakText text={state.result.ja} label="读一下译文" className="ml-2 text-base" />
+          </p>
+          {state.result.words.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {state.result.words.map((word, i) => (
+                <li key={`${word.surface}-${i}`}>
+                  <Link
+                    to={dictPath(word.baseForm)}
+                    lang="ja"
+                    title={word.reading ?? undefined}
+                    className="inline-flex items-baseline gap-1.5 rounded-full border border-usu px-3 py-1 font-mincho text-sm transition hover:border-hai hover:text-ai"
+                  >
+                    {word.surface}
+                    {word.baseForm !== word.surface && (
+                      <span className="text-[11px] text-hai">{word.baseForm}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 text-[11px] tracking-wider text-hai">
+            AI 翻译，仅供参考 · 点一个词去查它
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+/**
+ * 服务器词库的结果。打字停一下（180ms）再查，换了词就丢掉还在路上的那次；
+ * 只交出和现在这个词对得上的结果，不会闪出上一个词的。
+ */
+function useRemoteHits(text: string): { hits: Hit[]; loading: boolean; failed: boolean } {
+  const query = text.trim()
+  const [state, setState] = useState<{ query: string; hits: Hit[]; failed: boolean }>({
+    query: '',
+    hits: [],
+    failed: false,
+  })
+
+  useEffect(() => {
+    if (query === '') return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      searchRemote(query, controller.signal)
+        .then((hits) => setState({ query, hits, failed: false }))
+        .catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === 'AbortError') return
+          setState({ query, hits: [], failed: true })
+        })
+    }, 180)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query])
+
+  const current = state.query === query
+  return {
+    hits: current ? state.hits : EMPTY_HITS,
+    loading: query !== '' && !current,
+    failed: current && state.failed,
+  }
+}
+
+const EMPTY_HITS: Hit[] = []
+
+/** 列表里的一行意思：①… ②…；只有英文时前面标一个 EN */
+function senseLine(entry: WordEntry): string {
+  const { senses, english } = sensesOf(entry)
+  const line = senses.map((s, i) => `${circled(i, senses.length)}${s}`).join('　')
+  return english ? `EN　${line}` : line
 }
 
 /** 一条结果：像辞典里的一行 —— 读音、见出し、品词，意思跟在下面 */
@@ -229,8 +418,8 @@ function HitRow({ hit, query, onOpen }: { hit: Hit; query: string; onOpen: () =>
           <Mark tone={word ? 'ink' : 'ai'}>{word ? shortPos(entry) : '文型'}</Mark>
           {entry.level && <LevelSeal level={entry.level} />}
         </p>
-        <p className="mt-1.5 truncate text-sm text-sumi/70">
-          {word ? entry.senses.map((s, i) => `${circled(i, entry.senses.length)}${s}`).join('　') : entry.meaning}
+        <p className={`mt-1.5 truncate text-sm ${word && sensesOf(entry).english ? 'text-hai' : 'text-sumi/70'}`}>
+          {word ? senseLine(entry) : entry.meaning}
         </p>
         {hit.via && (
           <p className="mt-1.5 text-[11px] tracking-wider text-ai">
@@ -369,23 +558,43 @@ function Browse({ history, onPick, onClear }: { history: string[]; onPick: (q: s
         </dl>
       </section>
 
-      <p className="border-t border-usu pt-6 text-[11px] leading-relaxed tracking-wider text-hai">
-        样例词库 · {WORDS.length} 语 · {GRAMMAR.length} 文型。查不到的问 AI；完整的词库之后放到服务器上。
-      </p>
+      <DictFooter />
     </div>
   )
 }
 
 // ---- 条目 -------------------------------------------------------------------
 
+/** 服务器词库的条目（id 是 j 开头的）；手写的条目不用取，传 null */
+function useRemoteEntry(id: string | null): { entry: WordEntry | null; loading: boolean } {
+  const [state, setState] = useState<{ id: string; entry: WordEntry | null } | null>(null)
+  useEffect(() => {
+    if (!id || !isRemoteId(id)) return
+    let live = true
+    fetchWord(id)
+      .then((entry) => live && setState({ id, entry }))
+      .catch(() => live && setState({ id, entry: null }))
+    return () => {
+      live = false
+    }
+  }, [id])
+  if (!id || !isRemoteId(id)) return { entry: null, loading: false }
+  const current = state?.id === id
+  return { entry: current ? state.entry : null, loading: !current }
+}
+
 function EntryView({ id }: { id: string }) {
-  const entry = entryById(id)
+  const local = entryById(id)
+  const remote = useRemoteEntry(local ? null : id)
+  const entry = local ?? remote.entry
   useDocumentTitle(entry ? titleOf(entry) : null)
 
   return (
     <div>
       <EntryBar />
-      {!entry ? (
+      {!entry && remote.loading ? (
+        <p className="py-20 text-center text-xs tracking-[0.3em] text-hai">引いています…</p>
+      ) : !entry ? (
         <div className="py-20 text-center">
           <p className="font-mincho text-2xl">この項目はありません</p>
           <Link to="/dict" className="mt-6 inline-block text-sm text-ai hover:underline">
@@ -452,6 +661,7 @@ function WordView({ entry }: { entry: WordEntry }) {
   const forms = conjugate(entry)
   const pair = entry.pair ? entryById(entry.pair) : undefined
   const kana = entry.reading === entry.headword
+  const meaning = sensesOf(entry)
 
   return (
     <>
@@ -476,6 +686,14 @@ function WordView({ entry }: { entry: WordEntry }) {
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Mark tone="ink">{entry.pos}</Mark>
           {entry.transitivity && <Mark tone="line">{entry.transitivity}動詞</Mark>}
+          {entry.spellings && entry.spellings.length > 0 && (
+            <span className="ml-1 text-xs text-hai">
+              也写作{' '}
+              <span lang="ja" className="font-mincho text-sm text-sumi/80">
+                {entry.spellings.slice(0, 4).join('・')}
+              </span>
+            </span>
+          )}
           {pair && pair.kind === 'word' && (
             <Link to={`/dict/${pair.id}`} className="ml-1 flex items-center gap-1.5 text-xs text-hai transition hover:text-ai">
               <span aria-hidden>⇄</span>
@@ -488,12 +706,14 @@ function WordView({ entry }: { entry: WordEntry }) {
         </div>
       </header>
 
-      <Section ja="意味" zh="意思">
+      <Section ja="意味" zh={meaning.english ? '意思（暂无中文释义，先看英文）' : '意思'}>
         <ol className="space-y-3.5">
-          {entry.senses.map((sense, i) => (
+          {meaning.senses.map((sense, i) => (
             <li key={sense} className="flex gap-3.5 text-[1.1rem] leading-relaxed">
-              {entry.senses.length > 1 && <span className="mt-[0.15em] shrink-0 font-mincho text-shu">{circled(i, 2)}</span>}
-              <span>{sense}</span>
+              {meaning.senses.length > 1 && (
+                <span className="mt-[0.15em] shrink-0 font-mincho text-shu">{circled(i, 2)}</span>
+              )}
+              <span lang={meaning.english ? 'en' : undefined}>{sense}</span>
             </li>
           ))}
         </ol>
@@ -532,6 +752,13 @@ function WordView({ entry }: { entry: WordEntry }) {
       )}
 
       <Related ids={entry.related} />
+
+      {entry.source === 'jmdict' && (
+        <p className="mt-12 text-[11px] leading-relaxed tracking-wider text-hai">
+          词条来自 JMdict（© EDRDG，CC BY-SA 4.0）；中文释义和例句来自维基词典（CC BY-SA 4.0）；JLPT 级别来自
+          Jonathan Waller 的词表（CC BY）。
+        </p>
+      )}
     </>
   )
 }
@@ -667,6 +894,36 @@ function Related({ ids }: { ids?: string[] }) {
         ))}
       </ul>
     </Section>
+  )
+}
+
+/** 词库多大、数据从哪来：辞書首页最底下一行 */
+function DictFooter() {
+  const [summary, setSummary] = useState<DictSummary | null>(null)
+  useEffect(() => {
+    let live = true
+    fetchSummary()
+      .then((s) => live && setSummary(s))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+  const wan = (n: number) => (n >= 10_000 ? `${(n / 10_000).toFixed(1)} 万` : n.toLocaleString())
+  return (
+    <p className="border-t border-usu pt-6 text-[11px] leading-relaxed tracking-wider text-hai">
+      {summary && summary.words > 0 ? (
+        <>
+          词库 {wan(summary.words)} 语，其中 {wan(summary.withChinese)} 有中文释义 · 精选 {WORDS.length} 语 ·{' '}
+          {GRAMMAR.length} 文型。词条来自 JMdict（© EDRDG，CC BY-SA 4.0），中文释义来自维基词典，JLPT
+          级别来自 Jonathan Waller 的词表。查不到的问 AI。
+        </>
+      ) : (
+        <>
+          精选 {WORDS.length} 语 · {GRAMMAR.length} 文型。服务器上的词库还没导入，查不到的问 AI。
+        </>
+      )}
+    </p>
   )
 }
 

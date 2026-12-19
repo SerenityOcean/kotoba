@@ -2,6 +2,7 @@ package com.keshi.kotoba.text;
 
 import org.apache.lucene.analysis.ja.JapaneseTokenizer;
 import org.apache.lucene.analysis.ja.dict.UserDictionary;
+import org.apache.lucene.analysis.ja.tokenattributes.BaseFormAttribute;
 import org.apache.lucene.analysis.ja.tokenattributes.PartOfSpeechAttribute;
 import org.apache.lucene.analysis.ja.tokenattributes.ReadingAttribute;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
@@ -94,6 +95,39 @@ public final class JapaneseReading {
         }
         out.append(text, cursor, text.length());
         return out.toString();
+    }
+
+    /** 一句话里的一个词：原样、辞书形（活用过的词才和原样不同）、读音（平假名，查不到是 null） */
+    public record Word(String surface, String baseForm, String reading) {
+    }
+
+    /**
+     * 把一句日语切成词，标点和符号不要。辞書的译文下面一个个列出来，点了去查 ——
+     * 查的是辞书形（「始めます」查「始める」）。
+     */
+    public static List<Word> words(String text) {
+        List<Word> words = new ArrayList<>();
+        try (JapaneseTokenizer tokenizer =
+                     new JapaneseTokenizer(USER_DICTIONARY, false, JapaneseTokenizer.Mode.NORMAL)) {
+            CharTermAttribute term = tokenizer.addAttribute(CharTermAttribute.class);
+            ReadingAttribute reading = tokenizer.addAttribute(ReadingAttribute.class);
+            PartOfSpeechAttribute pos = tokenizer.addAttribute(PartOfSpeechAttribute.class);
+            BaseFormAttribute base = tokenizer.addAttribute(BaseFormAttribute.class);
+
+            tokenizer.setReader(new StringReader(text));
+            tokenizer.reset();
+            while (tokenizer.incrementToken()) {
+                String surface = term.toString();
+                String partOfSpeech = pos.getPartOfSpeech();
+                if (surface.isBlank() || (partOfSpeech != null && partOfSpeech.startsWith("記号"))) continue;
+                String baseForm = base.getBaseForm() != null ? base.getBaseForm() : surface;
+                words.add(new Word(surface, baseForm, readingOf(surface, reading.getReading())));
+            }
+            tokenizer.end();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return words;
     }
 
     private static List<Morpheme> tokenize(String text) {

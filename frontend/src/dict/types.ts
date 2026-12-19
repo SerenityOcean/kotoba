@@ -1,6 +1,6 @@
 /**
- * 词典条目的样子。现在数据在前端（data.ts 的样例词库），以后换成后端的 /api/dict，
- * 回来的也是这两种 —— 页面只认这里的类型，不管数据从哪来。
+ * 词典条目的样子。手写的精选条目和句型在前端（data.ts），大词库在后端（/api/dict，
+ * 见 remote.ts），回来的也是这个样子 —— 页面只认这里的类型，不管数据从哪来。
  *
  * 日语一律用方括号记注音（諦[あきら]める），和全站的振り仮名同一套（reading.ts 的 RUBY）。
  */
@@ -42,6 +42,12 @@ export interface WordEntry {
   note?: string
   /** 相关条目的 id */
   related?: string[]
+  /** 服务器词库（JMdict）的条目才有：英文义项，没有中文释义时拿来顶 */
+  english?: string[]
+  /** 别的写法：可愛い 之于 かわいい */
+  spellings?: string[]
+  /** 'jmdict' = 从服务器的词库来的；手写的样例条目不写 */
+  source?: 'jmdict'
 }
 
 export interface GrammarEntry {

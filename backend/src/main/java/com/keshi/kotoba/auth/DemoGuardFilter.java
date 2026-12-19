@@ -42,6 +42,7 @@ class DemoGuardFilter extends OncePerRequestFilter {
     private static final RequestMatcher ALLOWED_WRITES = anyOf(
             "/api/auth/**",
             "/api/analyze", "/api/analyze/translate", "/api/analyze/ask", "/api/analyze/ask/stream",
+            "/api/dict/translate",
             "/api/furigana", "/api/track");
     private static final RequestMatcher BLOCKED_READS = anyOf(
             "/api/account/sessions", "/api/account/github/link");

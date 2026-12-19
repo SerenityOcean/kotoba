@@ -1,0 +1,125 @@
+package com.keshi.kotoba.dict;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+
+import java.net.URISyntaxException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** 拿 test/resources/dict 里的几条样例走一遍导入的解析：不连库 */
+class DictImportTest {
+
+    private static DictImport data;
+
+    @BeforeAll
+    static void load() throws URISyntaxException {
+        Path dir = Path.of(DictImportTest.class.getResource("/dict/n5.csv").toURI()).getParent();
+        data = DictImportRunner.read(dir, new ObjectMapper());
+    }
+
+    private static DictImport.Word word(long id) {
+        return data.words().get(id);
+    }
+
+    @Test
+    @DisplayName("通常写假名的词，词形用假名，汉字放进别的写法")
+    void usuallyKana() {
+        DictImport.Word kawaii = word(9000000001L);
+        assertEquals("かわいい", kawaii.headword);
+        assertEquals("かわいい", kawaii.reading);
+        assertEquals(List.of("可愛い"), kawaii.spellings);
+        assertEquals("い形容词", kawaii.pos);
+        assertEquals("adj-i", kawaii.conjugation);
+        assertTrue(kawaii.keys.containsAll(Set.of("可愛い", "かわいい")));
+    }
+
+    @Test
+    @DisplayName("词性、活用、自他从 JMdict 的标签来；只用来查的写法不显示但查得到")
+    void partsOfSpeech() {
+        DictImport.Word hajimeru = word(9000000002L);
+        assertEquals("始める", hajimeru.headword);
+        assertEquals("一段动词", hajimeru.pos);
+        assertEquals("v1", hajimeru.conjugation);
+        assertEquals("他", hajimeru.transitivity);
+
+        DictImport.Word benkyou = word(9000000003L);
+        assertEquals("名词・サ变动词", benkyou.pos);
+        assertEquals("vs", benkyou.conjugation);
+        // 第一个义项他动、第二个自动：说不准，不标
+        assertNull(benkyou.transitivity);
+        assertEquals(List.of(), benkyou.spellings);
+        assertTrue(benkyou.keys.contains("勉彊"));
+
+        DictImport.Word au = word(9000000004L);
+        assertEquals("五段动词", au.pos);
+        assertEquals("v5", au.conjugation);
+        assertEquals("自", au.transitivity);
+    }
+
+    @Test
+    @DisplayName("JLPT：出现在好几级时取最早学的那级")
+    void levels() {
+        assertEquals(5, word(9000000001L).level);
+        assertEquals(5, word(9000000002L).level);
+        assertEquals(4, word(9000000003L).level);
+        assertNull(word(9000000004L).level);
+        assertEquals(0, word(9000000001L).rank());
+        assertEquals(3, word(9000000004L).rank());
+    }
+
+    @Test
+    @DisplayName("中文释义按写法和读音挂上，转成简体；只是指向别的写法的义项不要")
+    void chineseSenses() {
+        DictImport.Word kawaii = word(9000000001L);
+        assertEquals(List.of("可爱，讨人喜欢"), kawaii.senses);
+        assertTrue(kawaii.glossTerms().containsAll(Set.of("可爱", "讨人喜欢", "cute", "adorable")));
+    }
+
+    @Test
+    @DisplayName("读音对不上的维基词条不挂；「動詞する」的规范形对得上名词；【】里的读音去掉")
+    void matching() {
+        assertEquals(List.of("学习", "努力"), word(9000000003L).senses);
+        assertEquals(List.of("开始（做某事）"), word(9000000002L).senses);
+    }
+
+    @Test
+    @DisplayName("例句的注音写成站里的 漢字[かな]，翻译转简体")
+    void examples() {
+        assertEquals(List.of(new DictImport.Example("この猫[ねこ]は可愛[かわい]いです。", "这只猫很可爱。")),
+                word(9000000001L).examples);
+        assertEquals("来月[らいげつ]から日本語[にほんご]の勉強[べんきょう]を始[はじ]めます。",
+                word(9000000002L).examples.getFirst().ja());
+    }
+
+    @Test
+    @DisplayName("前面紧挨着没注音的汉字时，不加注音，免得底字连在一起")
+    void rubyNextToBareKanji() {
+        ObjectMapper json = new ObjectMapper();
+        assertEquals("日[に]本[ほん]語",
+                DictImport.withRuby("日本語", json.readTree("[[\"日\",\"に\"],[\"本\",\"ほん\"]]")));
+        assertEquals("日本語", DictImport.withRuby("日本語", json.readTree("[[\"本\",\"ほん\"]]")));
+    }
+
+    @Test
+    @DisplayName("中英文义项拆成反查用的词")
+    void terms() {
+        assertEquals(List.of("兼职工作", "打工"), DictImport.chineseTerms("（尤指学生的）兼职工作；打工"));
+        assertEquals(List.of("to meet", "meet"), DictImport.englishTerms("to meet (someone)"));
+        assertEquals("大臣", DictImport.cleanGloss("大臣【だいじん】\n大臣。"));
+    }
+
+    @Test
+    @DisplayName("规范化和前端一样：片假名转平假名，去掉〜和空白")
+    void normalize() {
+        assertEquals("あるばいと", DictText.normalize("アルバイト"));
+        assertEquals("わけにはいかない", DictText.normalize("〜わけには いかない"));
+    }
+}

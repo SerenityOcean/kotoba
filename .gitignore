@@ -19,3 +19,6 @@ n2-pack/
 # Claude Code 的本机工作区：launch.json 里有支付宝沙箱私钥，还有本地测试账号的密码、草图和 worktree。
 # 仓库是公开的，整个目录都不提交
 .claude/
+
+# 辞書词库的原始数据（JMdict、维基词典、JLPT 词表），一百多兆，用 DictImportRunner 导进库，不进仓库
+data/dict/

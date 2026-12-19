@@ -142,6 +142,18 @@ CSP 只放行自己的资源（外加 sql.js 要的 `wasm-unsafe-eval`）。前�
 
   有结果的话，按根目录 README「登录」一节的办法先设上密码 —— 这版去掉了"同名注册认领"。
 
+## 辞書的词库和翻译
+
+**词库**（JMdict + 中文维基词典 + JLPT 词表）只在导入时写库。本机 `data/dict/` 里的文件传上去，
+用发布好的 jar 跑一次，跑完自己退出（约 20 秒，要 3 GB 以内的内存，线上机器紧的话先停后端再跑）：
+
+    rsync -av data/dict/ kotoba:/home/keshi/kotoba/dict-data/
+    java -Xmx1500m -jar app.jar --kotoba.dict.import-dir=dict-data --server.port=0
+
+**中译日**（辞書里打一整句中文时的「译成日语」）用的是 AI 拆解配好的那个模型（`ANALYZE_*` 那几个环境变量），
+不用另外部署。和拆解共用一份配额；译过的句子在内存里记着，再查不扣配额。
+`ANALYZE_THINKING` 要保持 `false`（默认），开了思考模式每句要多等好几秒。
+
 ## 排查
 
     sudo systemctl status kotoba

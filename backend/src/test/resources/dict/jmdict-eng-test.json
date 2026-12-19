@@ -1,0 +1,6 @@
+{"version":"3.6.2","languages":["eng"],"tags":{"n":"noun"},"words":[
+{"id":"9000000001","kanji":[{"common":true,"text":"可愛い","tags":[]}],"kana":[{"common":true,"text":"かわいい","tags":[],"appliesToKanji":["*"]}],"sense":[{"partOfSpeech":["adj-i"],"appliesToKanji":["*"],"appliesToKana":["*"],"misc":["uk"],"gloss":[{"lang":"eng","text":"cute"},{"lang":"eng","text":"adorable"}]}]},
+{"id":"9000000002","kanji":[{"common":true,"text":"始める","tags":[]}],"kana":[{"common":true,"text":"はじめる","tags":[],"appliesToKanji":["*"]}],"sense":[{"partOfSpeech":["v1","vt"],"misc":[],"gloss":[{"lang":"eng","text":"to start"},{"lang":"eng","text":"to begin"}]}]},
+{"id":"9000000003","kanji":[{"common":true,"text":"勉強","tags":[]},{"common":false,"text":"勉彊","tags":["sK"]}],"kana":[{"common":true,"text":"べんきょう","tags":[],"appliesToKanji":["*"]}],"sense":[{"partOfSpeech":["n","vs","vt"],"misc":[],"gloss":[{"lang":"eng","text":"study"}]},{"partOfSpeech":["n","vs","vi"],"misc":[],"gloss":[{"lang":"eng","text":"diligence"}]}]},
+{"id":"9000000004","kanji":[{"common":false,"text":"逢う","tags":[]}],"kana":[{"common":false,"text":"あう","tags":[],"appliesToKanji":["*"]}],"sense":[{"partOfSpeech":["v5u","vi"],"misc":[],"gloss":[{"lang":"eng","text":"to meet (someone)"}]}]}
+]}

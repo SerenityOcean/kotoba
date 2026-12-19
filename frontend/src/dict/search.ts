@@ -7,7 +7,8 @@ import type { Entry, Hit, WordEntry } from './types'
  * 查词：汉字、假名、罗马字、中文意思都能查；活用过的形（諦めた、行きたくなかった）
  * 倒推回辞书形再查；粘一整句进来，里面有收录的句型也会被认出来。
  *
- * 这是前端的样例词库在用。以后后端的 /api/dict 也照这个规矩来，页面不用改。
+ * 这里只查前端手写的精选条目和句型；大词库在后端，倒推出来的原形一起送过去对（remote.ts），
+ * 打分的规矩两边一样。
  */
 
 /** 比较用的形式：全角半角统一、去掉空白和〜、片假名转平假名 */
@@ -229,6 +230,12 @@ function meaningOf(entry: Entry): string {
   return entry.kind === 'grammar' ? entry.meaning : entry.senses.join('　')
 }
 
+/** 词的义项：没有中文释义（服务器词库里有些词只有英文）时用英文 */
+export function sensesOf(entry: WordEntry): { senses: string[]; english: boolean } {
+  if (entry.senses.length > 0 || !entry.english?.length) return { senses: entry.senses, english: false }
+  return { senses: entry.english, english: true }
+}
+
 export const ENTRIES: Entry[] = [...WORDS, ...GRAMMAR]
 
 const BY_ID = new Map(ENTRIES.map((entry) => [entry.id, entry]))
@@ -244,10 +251,19 @@ export function titleOf(entry: Entry): string {
 
 const CJK = /[一-鿿]/
 
-export function search(query: string): Hit[] {
+/** 查的词拆成哪几种写法去对：原样、罗马字转的假名、倒推出来的原形 */
+export interface QueryForms {
+  raw: string
+  /** 原样（规范化过），打罗马字时还有转成的假名 */
+  variants: string[]
+  /** 每个写法：它本身（chain 空），加上倒推出来的原形（chain 是一路用了哪些规则，从外往里） */
+  forms: Map<string, { chain: string[]; from: string }>
+}
+
+export function queryForms(query: string): QueryForms {
   const raw = query.normalize('NFKC').trim()
   const direct = normalize(raw)
-  if (direct === '') return []
+  if (direct === '') return { raw, variants: [], forms: new Map() }
 
   // 打的是罗马字：也当假名查一遍（akirameta → あきらめた）
   const variants = [direct]
@@ -256,7 +272,6 @@ export function search(query: string): Hit[] {
     if (!/[a-z]/.test(kana) && kana !== direct) variants.push(kana)
   }
 
-  // 每个写法：它本身，加上倒推出来的原形
   const forms = new Map<string, { chain: string[]; from: string }>()
   for (const v of variants) {
     if (!forms.has(v)) forms.set(v, { chain: [], from: v })
@@ -264,6 +279,18 @@ export function search(query: string): Hit[] {
       if (!forms.has(form)) forms.set(form, { chain, from: v })
     }
   }
+  return { raw, variants, forms }
+}
+
+/** 活用链写给人看：从里往外，「ない形・た形」 */
+export function viaLabel(chain: string[]): string {
+  return [...chain].reverse().join('・')
+}
+
+/** 手写的精选条目里查。服务器词库在 remote.ts，结果由页面合起来 */
+export function search(query: string): Hit[] {
+  const { raw, variants, forms } = queryForms(query)
+  if (variants.length === 0) return []
 
   const hits: Hit[] = []
   for (const entry of ENTRIES) {
@@ -283,7 +310,7 @@ export function search(query: string): Hit[] {
         else if (entry.kind === 'word' && key.length >= 2 && form.includes(key)) score = 44
         if (score > best) {
           best = score
-          via = inflected ? [...chain].reverse().join('・') : undefined
+          via = inflected ? viaLabel(chain) : undefined
         }
       }
     }

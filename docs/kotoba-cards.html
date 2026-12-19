@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>言葉 · 卡片与复习合为一页（设计稿）</title>
+<style>
+*{box-sizing:border-box}
+:root{--washi:#e5eddc;--kami:#eef3e8;--sumi:#2d2e29;--hai:#5f6a5a;--usu:#cfdac6;--ai:#26456e;--shu:#b4472e;--min:"Hiragino Mincho ProN","Songti SC","Noto Serif JP",serif}
+body{margin:0;background:#f4f3ee;color:#252d30;font:14px/1.7 -apple-system,"PingFang SC",sans-serif}
+h1,h2,h3,p{margin:0}
+.doc{max-width:1120px;width:92%;margin:0 auto;padding:56px 0 120px}
+.doc>header h1{font:600 32px var(--min);letter-spacing:2px}
+.doc>header p{color:#6d736f;margin-top:10px;max-width:760px}
+.sec{margin-top:72px}
+.sec>h2{font:600 22px var(--min);display:flex;align-items:baseline;gap:12px}
+.sec>h2 .tag{font:12px -apple-system,sans-serif;color:#fff;background:var(--ai);padding:2px 8px;border-radius:3px}
+.sec>h2 .tag.alt{background:#8b8f88}
+.sec>.lead{color:#6d736f;margin:8px 0 22px;max-width:820px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:22px}
+.notes div{border-top:1px solid #d9d8d0;padding-top:12px;font-size:13px;color:#4d5350}
+.notes b{display:block;color:#252d30;margin-bottom:4px;font-weight:600}
+ul.plain{margin:10px 0 0;padding-left:18px;color:#4d5350}
+ul.plain li{margin:4px 0}
+.pain{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
+.pain div{background:#fff;border:1px solid #e2e1d9;border-radius:8px;padding:18px 20px}
+.pain h3{font:600 16px var(--min);margin-bottom:6px}
+
+/* ---- 页面画框 ---- */
+.frame{background:var(--washi);border-radius:12px;box-shadow:0 10px 40px #2b3a2016;overflow:hidden;position:relative}
+.chrome{height:30px;background:#dfe6d6;display:flex;align-items:center;gap:6px;padding:0 12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#c9d1c0}
+.chrome span{margin-left:14px;font-size:11px;color:#7d8777;background:#eef3e8;padding:2px 12px;border-radius:4px}
+.page{padding:26px 6% 40px;color:var(--sumi)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:34px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .fox{width:38px;height:38px;border-radius:50%;background:var(--sumi);position:relative}
+.logo .fox:after{content:"言";position:absolute;inset:0;display:grid;place-items:center;color:var(--washi);font:12px var(--min)}
+.logo b{font:600 28px var(--min);letter-spacing:8px}
+.nav{display:flex;gap:22px;font-size:14px;color:var(--sumi)}
+.nav span{padding-bottom:4px;border-bottom:2px solid transparent}
+.nav .on{border-color:var(--sumi)}
+.nav .gone{color:#a2ab9c;text-decoration:line-through}
+.body{max-width:800px;margin:0 auto}
+.min{font-family:var(--min)}
+.hai{color:var(--hai)}
+.num{font-variant-numeric:tabular-nums}
+.btn{display:inline-block;background:var(--ai);color:var(--washi);padding:9px 22px;border-radius:2px;font-size:13px;white-space:nowrap}
+.btn.ghost{background:none;color:var(--sumi);border:1px solid var(--sumi);padding:5px 12px}
+.dash{border-bottom:1px dashed #8d988a}
+
+/* 包的标签 */
+.decks{display:flex;gap:22px;align-items:baseline;font-size:14px;margin-bottom:6px;flex-wrap:wrap}
+.decks span{padding-bottom:5px;border-bottom:2px solid transparent}
+.decks .on{border-color:var(--sumi)}
+.decks small{color:var(--hai);font-size:12px;margin-left:5px}
+.decks em{font-style:normal;font-size:11px;color:var(--ai);margin-left:4px;background:#d6e0e9;padding:0 5px;border-radius:8px}
+
+/* 状态筛选 */
+.status{display:flex;gap:18px;font-size:12px;color:var(--hai)}
+.status .on{color:var(--sumi);font-weight:600}
+
+/* 工具条 + 列表 */
+.tools{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--usu);padding:10px 0 12px;font-size:13px}
+.tools .q{flex:1;color:#9aa595}
+.row{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--usu);padding:13px 0}
+.row .w{flex:1}
+.row .f{font:22px var(--min)}
+.row .r{font:13px var(--min);color:var(--hai);margin-left:10px}
+.row .g{font-size:12px;color:var(--hai);margin-top:2px}
+.row .s{text-align:right;font-size:12px;color:var(--hai);line-height:1.6}
+.row .s .due{color:var(--ai)}
+.row .s .new{color:var(--sumi)}
+
+/* A：账簿条 */
+.ledger{display:flex;align-items:center;gap:34px;border-top:1px solid var(--usu);border-bottom:1px solid var(--usu);padding:18px 0;margin-bottom:26px}
+.ledger .big{font:40px/1 var(--min);color:var(--ai)}
+.ledger .lab{font-size:12px;color:var(--hai);margin-top:6px;letter-spacing:1px}
+.ledger .mid{flex:1;font-size:12px;color:var(--hai);line-height:2}
+.ledger .mid b{color:var(--sumi);font-weight:500}
+
+/* B：侧栏 */
+.split{display:grid;grid-template-columns:230px 1fr;gap:44px;max-width:960px;margin:0 auto}
+.side{position:relative}
+.today{border:1px solid var(--usu);background:var(--kami);padding:20px 20px 18px;border-radius:3px}
+.today .big{font:46px/1 var(--min);color:var(--ai)}
+.today .btn{display:block;text-align:center;margin-top:16px}
+.side h4{margin:26px 0 8px;font-size:11px;letter-spacing:2px;color:var(--hai);font-weight:500}
+.dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--usu);font-size:13px}
+.dl div.on{font-weight:600}
+.dl em{font-style:normal;color:var(--ai);font-size:12px}
+
+/* C：一笺 */
+.slip{display:grid;grid-template-columns:70px 1fr auto;gap:24px;align-items:center;background:var(--kami);border:1px solid var(--usu);border-left:4px solid var(--shu);padding:20px 26px;margin-bottom:28px;position:relative}
+.slip .v{writing-mode:vertical-rl;font:600 20px var(--min);letter-spacing:6px;color:var(--shu);justify-self:center}
+.slip .big{font:44px/1 var(--min);color:var(--ai)}
+.slip .quote{font:15px/1.9 var(--min);color:var(--sumi);margin-top:10px}
+
+/* 清空后 */
+.cleared{text-align:center;padding:30px 0 34px;border-bottom:1px solid var(--usu);margin-bottom:22px}
+.cleared .q{font:20px/2 var(--min);max-width:520px;margin:0 auto}
+.cleared .who{font-size:12px;color:var(--hai);text-align:right;max-width:520px;margin:8px auto 0}
+
+/* 手机 */
+.phones{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:300px;background:var(--washi);border-radius:34px;border:9px solid #1e211d;overflow:hidden;position:relative;height:620px}
+.phone .p{padding:18px 18px 70px}
+.phone .tab{position:absolute;left:0;right:0;bottom:0;height:52px;border-top:1px solid var(--usu);display:flex;font-size:12px;background:var(--washi)}
+.phone .tab span{flex:1;display:grid;place-items:center;color:var(--hai)}
+.phone .tab .on{color:var(--sumi);font-weight:600}
+.phone .sticky{position:absolute;left:0;right:0;bottom:52px;background:var(--kami);border-top:1px solid var(--usu);display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.phone .row .f{font-size:19px}
+.cap{font-size:12px;color:#6d736f;margin-top:10px;max-width:300px}
+.anno{position:absolute;font-size:11px;color:#fff;background:var(--shu);border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-weight:600}
+table.map{border-collapse:collapse;width:100%;margin-top:14px;font-size:13px}
+table.map td,table.map th{border-bottom:1px solid #e2e1d9;padding:9px 10px;text-align:left;vertical-align:top}
+table.map th{font-weight:600;color:#6d736f;font-size:12px}
+.ask{background:#fff;border:1px solid #e2e1d9;border-left:3px solid var(--ai);padding:16px 20px;margin-top:14px;border-radius:4px}
+.ask b{font-weight:600}
+@media(max-width:900px){.notes,.pain{grid-template-columns:1fr}.split{grid-template-columns:1fr}.nav{display:none}}
+</style>
+
+<div class="doc">
+<header>
+  <h1>卡片与复习，合成一页</h1>
+  <p>把现在「首页」上的复习统计和「卡片」页的卡片管理放进同一页，路径仍是 <code>/cards</code>。首页从导航里拿掉，留给以后别的东西。三个方向，推荐 A。</p>
+</header>
+
+<section class="sec">
+  <h2>现在的问题</h2>
+  <div class="pain">
+    <div><h3>首页</h3>
+      <ul class="plain">
+        <li>一页里真正要用的只有「待复习 20」和「开始复习」两样，名句占了大半屏。</li>
+        <li>「按包复习」排在最底下，要往下滑才看得到。</li>
+        <li>想看是哪 20 张、改一张卡，就得切到另一页。</li>
+      </ul></div>
+    <div><h3>卡片页</h3>
+      <ul class="plain">
+        <li>每张卡都标着「新卡 / 待复习 / 几天后」，可页面上没有「去复习」的入口。</li>
+        <li>包的标签只写总张数，看不出哪个包今天有待复习的。</li>
+        <li>没法只看「今天要复习的」或「新卡」：786 张只能一页页翻。</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- ============ A ============ -->
+<section class="sec">
+  <h2>A · 账簿条 <span class="tag">推荐</span></h2>
+  <p class="lead">首页那条统计压成一行，放在包的标签下面、卡片列表上面：左边是数字，中间一行小字说明，右边是按钮。往下就是原来的卡片列表，多一排按状态筛选。改动最小，和阅读页、多読页「上面一条带、下面一个列表」的排法一致。</p>
+  <div class="frame">
+    <div class="chrome"><i></i><i></i><i></i><span>localhost:5173/cards</span></div>
+    <div class="page">
+      <div class="top">
+        <div class="logo"><div class="fox"></div><b>言葉</b></div>
+        <div class="nav"><span class="gone">首页</span><span>阅读</span><span>应试</span><span>多読</span><span>辞書</span><span class="on">卡片</span><span>彼岸</span><span>资料</span></div>
+      </div>
+      <div class="body" style="position:relative">
+        <span class="anno" style="left:-30px;top:2px">1</span>
+        <div class="decks">
+          <span class="on">全部<small>786</small><em>20</em></span>
+          <span>N2 真题词汇语法<small>786</small><em>20</em></span>
+          <span class="hai">＋</span>
+        </div>
+        <div style="height:16px"></div>
+        <span class="anno" style="left:-30px;top:78px">2</span>
+        <div class="ledger">
+          <div><div class="big num">20</div><div class="lab">待复习</div></div>
+          <div class="mid">
+            旧卡 <b>0</b> · 新词 <b>20</b> &nbsp;&nbsp; 今天已复习 <b>0</b><br>
+            每天学 <b class="dash">20</b> 个新词 · 还有 766 张在排队
+          </div>
+          <span class="btn">开始复习</span>
+        </div>
+        <span class="anno" style="left:-30px;top:196px">3</span>
+        <div class="status"><span class="on">全部 786</span><span>今天要复习 20</span><span>新卡 766</span><span>学习中 0</span><span>难记 0</span></div>
+        <div class="tools"><span class="q">搜索正面、背面或读音</span><span class="hai">导入</span><span class="btn ghost">＋ 新卡片</span></div>
+        <div class="row"><div class="w"><span class="f">鮮やか</span><span class="r">あざやか</span><div class="g">鲜艳；鲜明；熟练</div></div><div class="s"><span class="new">新卡</span><br>N2 真题词汇语法</div></div>
+        <div class="row"><div class="w"><span class="f">争う</span><span class="r">あらそう</span><div class="g">争夺；竞争</div></div><div class="s"><span class="new">新卡</span><br>N2 真题词汇语法</div></div>
+        <div class="row"><div class="w"><span class="f">苦情</span><span class="r">くじょう</span><div class="g">抱怨；投诉</div></div><div class="s"><span class="new">新卡</span><br>N2 真题词汇语法</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div><b>① 包的标签带上待复习数</b>原来首页底部的「按包复习」并进这里：每个包后面一个蓝色小数字表示今天到期几张，清空了就不显示。点一个包，下面的账簿条和列表都换成这个包的。</div>
+    <div><b>② 账簿条跟着选中的包走</b>选「全部」时和现在首页一样，按钮是「开始复习」。选了某个包，大数字换成这个包的待复习数，按钮变成「复习这个包」（<code>/review?deck=</code>）。「每天学 20」照旧点数字就能改，这是全局设置。</div>
+    <div><b>③ 按状态筛选，纯前端</b>卡片已经带着 <code>dueAt / repetitions / lapses</code>，不用改后端。「今天要复习」按到期时间排，点它就能看到马上要复习的是哪 20 张。「难记」= lapses ≥ 3。</div>
+  </div>
+
+  <h3 class="min" style="margin:40px 0 12px;font-size:17px">今天复习完之后：名句回到这里</h3>
+  <p class="lead" style="margin-top:0">名句不再一直占着首页，只在待复习清零的那一刻出现在账簿条的位置，算是给一句奖励。点「换一句」照旧走洗牌顺序，还是 <code>QuoteBoard</code> 那套。</p>
+  <div class="frame"><div class="page" style="padding-top:30px">
+    <div class="body">
+      <div class="decks"><span class="on">全部<small>786</small></span><span>N2 真题词汇语法<small>786</small></span><span class="hai">＋</span></div>
+      <div style="height:10px"></div>
+      <div class="cleared">
+        <div class="hai" style="font-size:12px;letter-spacing:2px;margin-bottom:14px">今日已清空 · 复习 20 张，新学 20 个</div>
+        <div class="q">当恐惧不提供任何新信息时，它就只是噪音，可以不听。</div>
+        <div class="who">—— Keshi</div>
+        <div class="hai" style="font-size:12px;margin-top:14px">换一句 &nbsp;·&nbsp; 明天还有 <span class="dash">20</span> 个新词</div>
+      </div>
+      <div class="status"><span class="on">全部 786</span><span>今天要复习 0</span><span>新卡 746</span><span>学习中 20</span><span>难记 0</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ B ============ -->
+<section class="sec">
+  <h2>B · 左栏今日，右栏卡片 <span class="tag alt">备选</span></h2>
+  <p class="lead">左边一栏钉住「今天」：待复习、按钮、各个包和它们的待复习数；右边是卡片列表。滚动列表时复习入口一直看得到。代价是这一页比其他页宽，包也从横排改成了竖排。</p>
+  <div class="frame"><div class="page">
+    <div class="split">
+      <div class="side">
+        <div class="today">
+          <div class="hai" style="font-size:11px;letter-spacing:2px">今 日</div>
+          <div class="big num" style="margin-top:8px">20</div>
+          <div class="hai" style="font-size:12px;margin-top:8px">旧卡 0 · 新词 20<br>每天学 <span class="dash">20</span> · 已复习 0</div>
+          <span class="btn">开始复习</span>
+        </div>
+        <h4>包</h4>
+        <div class="dl">
+          <div class="on"><span>全部</span><em>20</em></div>
+          <div><span>N2 真题词汇语法</span><em>20</em></div>
+          <div class="hai"><span>＋ 新建包</span><span></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="status" style="margin-bottom:4px"><span class="on">全部 786</span><span>今天要复习 20</span><span>新卡 766</span><span>难记 0</span></div>
+        <div class="tools"><span class="q">搜索正面、背面或读音</span><span class="hai">导入</span><span class="btn ghost">＋ 新卡片</span></div>
+        <div class="row"><div class="w"><span class="f">鮮やか</span><span class="r">あざやか</span><div class="g">鲜艳；鲜明</div></div><div class="s"><span class="new">新卡</span></div></div>
+        <div class="row"><div class="w"><span class="f">争う</span><span class="r">あらそう</span><div class="g">争夺；竞争</div></div><div class="s"><span class="new">新卡</span></div></div>
+        <div class="row"><div class="w"><span class="f">苦情</span><span class="r">くじょう</span><div class="g">抱怨；投诉</div></div><div class="s"><span class="new">新卡</span></div></div>
+        <div class="row"><div class="w"><span class="f">申し上げる</span><span class="r">もうしあげる</span><div class="g">说（谦让语）</div></div><div class="s"><span class="new">新卡</span></div></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="notes">
+    <div><b>好处</b>复习入口一直在视线里；包多了竖着排也放得下，不会像横排标签那样折行。</div>
+    <div><b>代价</b>页面要比现在的 800px 正文宽，和其他页不齐；在手机上左栏只能收成顶部一块，最后还是 A 的样子。</div>
+    <div><b>适合</b>包会越来越多（比如以后按文章、按书各建一个包）的时候。</div>
+  </div>
+</section>
+
+<!-- ============ C ============ -->
+<section class="sec">
+  <h2>C · 今日一笺 <span class="tag alt">备选</span></h2>
+  <p class="lead">把首页留下的那一点仪式感收成一张签：左边竖排「今日」，中间是数字和一句名句，右边是按钮，像夹在卡片盒最前面的一张书签。名句一直都在，只是缩成一行。</p>
+  <div class="frame"><div class="page">
+    <div class="body">
+      <div class="decks"><span class="on">全部<small>786</small><em>20</em></span><span>N2 真题词汇语法<small>786</small><em>20</em></span><span class="hai">＋</span></div>
+      <div style="height:16px"></div>
+      <div class="slip">
+        <div class="v">今日</div>
+        <div>
+          <div style="display:flex;align-items:baseline;gap:14px"><span class="big num">20</span><span class="hai" style="font-size:12px">旧卡 0 · 新词 20 · 每天学 <span class="dash">20</span></span></div>
+          <div class="quote">当恐惧不提供任何新信息时，它就只是噪音，可以不听。<span class="hai" style="font-size:12px">　—— Keshi</span></div>
+        </div>
+        <span class="btn">开始复习</span>
+      </div>
+      <div class="status"><span class="on">全部 786</span><span>今天要复习 20</span><span>新卡 766</span><span>难记 0</span></div>
+      <div class="tools"><span class="q">搜索正面、背面或读音</span><span class="hai">导入</span><span class="btn ghost">＋ 新卡片</span></div>
+      <div class="row"><div class="w"><span class="f">鮮やか</span><span class="r">あざやか</span><div class="g">鲜艳；鲜明</div></div><div class="s"><span class="new">新卡</span><br>N2 真题词汇语法</div></div>
+      <div class="row"><div class="w"><span class="f">争う</span><span class="r">あらそう</span><div class="g">争夺；竞争</div></div><div class="s"><span class="new">新卡</span><br>N2 真题词汇语法</div></div>
+    </div>
+  </div></div>
+  <div class="notes">
+    <div><b>好处</b>名句不用删，首页的气质留了下来；签的样子和辞書页的短册、朱印是同一套语言。</div>
+    <div><b>代价</b>比 A 多占一点高度；名句每次进来都在，看久了可能和首页一样变成背景。</div>
+    <div><b>折中</b>也可以用 A 的结构，只把清零后的那一屏做成这张签的样子。</div>
+  </div>
+</section>
+
+<!-- ============ 手机 ============ -->
+<section class="sec">
+  <h2>手机（按 A）</h2>
+  <p class="lead">底部导航少了「首页」，剩七个，每个字更宽松。账簿条在手机上收成一行；往下滑过它之后，底部浮出一条「待复习 20 · 开始复习」，不用滑回顶上。</p>
+  <div class="phones">
+    <div>
+      <div class="phone"><div class="p">
+        <div class="decks" style="font-size:13px;gap:16px"><span class="on">全部<em>20</em></span><span>N2 真题…<em>20</em></span><span class="hai">＋</span></div>
+        <div class="ledger" style="gap:14px;padding:14px 0;margin:10px 0 16px">
+          <div><div class="big num" style="font-size:32px">20</div></div>
+          <div class="mid" style="line-height:1.7">待复习<br>旧 0 · 新 20 · 每天 <b class="dash">20</b></div>
+          <span class="btn" style="padding:8px 14px">复习</span>
+        </div>
+        <div class="status" style="gap:12px;font-size:11px"><span class="on">全部</span><span>今天 20</span><span>新卡</span><span>难记</span></div>
+        <div class="tools" style="font-size:12px"><span class="q">搜索</span><span class="btn ghost" style="padding:3px 9px">＋</span></div>
+        <div class="row"><div class="w"><span class="f">鮮やか</span><span class="r">あざやか</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">争う</span><span class="r">あらそう</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">苦情</span><span class="r">くじょう</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">申し上げる</span></div><div class="s new">新卡</div></div>
+      </div>
+      <div class="tab"><span>阅读</span><span>应试</span><span>多読</span><span>辞書</span><span class="on">卡片</span><span>彼岸</span><span>资料</span></div>
+      </div>
+      <p class="cap">页面顶部</p>
+    </div>
+    <div>
+      <div class="phone"><div class="p">
+        <div class="tools" style="font-size:12px;padding-top:0"><span class="q">搜索</span><span class="btn ghost" style="padding:3px 9px">＋</span></div>
+        <div class="row"><div class="w"><span class="f">悪〜</span><span class="r">あく</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">憧れる</span><span class="r">あこがれる</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">預ける</span><span class="r">あずける</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">与える</span><span class="r">あたえる</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">扱う</span><span class="r">あつかう</span></div><div class="s new">新卡</div></div>
+        <div class="row"><div class="w"><span class="f">集まる</span><span class="r">あつまる</span></div><div class="s new">新卡</div></div>
+      </div>
+      <div class="sticky"><span style="font-size:13px"><b class="min num" style="font-size:20px;color:var(--ai)">20</b> <span class="hai">待复习</span></span><span class="btn" style="padding:7px 16px">开始复习</span></div>
+      <div class="tab"><span>阅读</span><span>应试</span><span>多読</span><span>辞書</span><span class="on">卡片</span><span>彼岸</span><span>资料</span></div>
+      </div>
+      <p class="cap">滑过账簿条后，底部浮出复习条（待复习为 0 时不出现）</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 落地 ============ -->
+<section class="sec">
+  <h2>原来的东西去哪儿</h2>
+  <table class="map">
+    <tr><th style="width:24%">首页上的</th><th style="width:30%">合并后</th><th>实现</th></tr>
+    <tr><td>待复习 / 今日已复习 / 总卡片</td><td>账簿条；总卡片就是「全部 786」</td><td><code>HomePage</code> 里的 <code>Stat</code>、<code>DailyNew</code> 搬进 <code>CardsPage</code>，并行拉 <code>fetchStats</code></td></tr>
+    <tr><td>每天学 N 个新词（可改）</td><td>账簿条第二行，交互不变</td><td>保存后同时刷新 stats 和卡片列表</td></tr>
+    <tr><td>开始复习</td><td>账簿条右边；选中包时变成「复习这个包」</td><td><code>/review</code> 和 <code>/review?deck=</code> 不变</td></tr>
+    <tr><td>按包复习</td><td>包标签上的待复习数</td><td><code>Deck.dueCount</code> 已经有了，改 <code>DeckBar</code> 的 <code>Chip</code></td></tr>
+    <tr><td>名句 · 换一句</td><td>只在清零后出现（A）／缩进签里（C）</td><td><code>QuoteBoard</code> 原样搬走，洗牌进度不动</td></tr>
+    <tr><td>没有卡时的「添加卡片」</td><td>卡片页本来就有的空状态</td><td>—</td></tr>
+    <tr><td>导航里的「首页」</td><td>拿掉；点 logo 回 <code>/</code></td><td><code>SECTIONS</code> 删第一项；<code>/</code> 暂时重定向，见下</td></tr>
+  </table>
+  <p class="lead" style="margin-top:14px">选中某个包时，账簿条只有这个包的待复习总数。要像「全部」那样拆成旧卡几张、新词几张，得给 <code>/api/stats</code> 加一个 <code>deck</code> 参数，这是唯一需要碰后端的地方，也可以先不做。</p>
+</section>
+
+<section class="sec">
+  <h2>需要你定的</h2>
+  <div class="ask"><b>1. 选哪个方向？</b> A（账簿条，推荐）、B（左栏）或 C（一笺）。</div>
+  <div class="ask"><b>2. 在新首页做好之前，<code>/</code> 去哪？</b> 可以直接重定向到 <code>/cards</code>（复习还是第一眼看到的东西），也可以重定向到 <code>/reading</code>，或者暂时保留现在的首页、只从导航里拿掉。</div>
+  <div class="ask"><b>3. 导航里还叫「卡片」吗？</b> 合并以后这一页也是复习的入口，可以改叫「复习」或「単語」，也可以不改。</div>
+</section>
+</div>

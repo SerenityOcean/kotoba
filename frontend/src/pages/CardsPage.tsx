@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   createCard,
   deleteCard,
   fetchCards,
   fillReadings,
   fetchDecks,
+  fetchStats,
   importCards,
+  saveDailyNewLimit,
   parseImportText,
   updateCard,
 } from '../api'
-import type { Card, Deck, ImportResult } from '../api'
+import type { Card, Deck, ImportResult, Stats } from '../api'
+import DailyNew from '../components/DailyNew'
+import QuoteBoard from '../components/QuoteBoard'
 import AnkiImport from '../components/AnkiImport'
 import { romajiToKana } from '../kana'
 import Furigana from '../components/Furigana'
@@ -29,14 +34,52 @@ const PAGE_SIZE = 50
 /** 工具条下面展开的那块：新建一张、粘贴导入、Anki 导入，一次只开一个。 */
 type Panel = 'new' | 'paste' | 'anki' | null
 
+/** 列表上面那排按状态筛：全部 / 到期 / 新卡 / 学习中 / 难记 */
+type Status = 'all' | 'due' | 'new' | 'learning' | 'hard'
+
+const STATUS_LABELS: Record<Status, string> = {
+  all: '全部',
+  due: '到期',
+  new: '新卡',
+  learning: '学习中',
+  hard: '难记',
+}
+
+/** 忘过这么多次就算难记 */
+const HARD_LAPSES = 3
+
+function isNew(card: Card) {
+  return card.repetitions === 0 && card.lapses === 0
+}
+
+function matchesStatus(card: Card, status: Status, now: number): boolean {
+  switch (status) {
+    case 'all':
+      return true
+    case 'new':
+      return isNew(card)
+    case 'due':
+      return !isNew(card) && new Date(card.dueAt).getTime() <= now
+    case 'learning':
+      return !isNew(card) && new Date(card.dueAt).getTime() > now
+    case 'hard':
+      return card.lapses >= HARD_LAPSES
+  }
+}
+
 /**
  * 卡片页。列表每行只放认得出这张卡的东西：正面、读音、背面的第一段、
  * 什么时候该复习。其余的（完整背面、复习记录、编辑删除）点开这一行再看 ——
  * 几百张卡排在一起，每行都摊开就是一面墙。
+ *
+ * 原来首页上的复习统计也搬到了这里：左栏钉着「今日」（待复习、每天学几个新词、
+ * 开始复习）和各个包的到期数，右栏是卡片。复习入口和要复习的那些卡在同一页。
  */
 export default function CardsPage() {
   const [cards, setCards] = useState<Card[]>([])
   const [decks, setDecks] = useState<Deck[]>([])
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [status, setStatus] = useState<Status>('all')
   // null = 看全部包
   const [deckId, setDeckId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -69,12 +112,14 @@ export default function CardsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [nextDecks, nextCards] = await Promise.all([
+      const [nextDecks, nextCards, nextStats] = await Promise.all([
         fetchDecks(),
         fetchCards(deckId ?? undefined),
+        fetchStats(),
       ])
       setDecks(nextDecks)
       setCards(nextCards)
+      setStats(nextStats)
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载失败')
@@ -202,18 +247,36 @@ export default function CardsPage() {
     }
   }
 
+  // 打开页面那一刻的时间；到期、几天后都按它算，翻页时不会跳
+  const [now] = useState(() => Date.now())
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<Status, number> = { all: 0, due: 0, new: 0, learning: 0, hard: 0 }
+    for (const card of cards) {
+      for (const key of Object.keys(counts) as Status[]) {
+        if (matchesStatus(card, key, now)) counts[key]++
+      }
+    }
+    return counts
+  }, [cards, now])
+
   const visible = useMemo(() => {
+    let pool = cards.filter((c) => matchesStatus(c, status, now))
+    // 看到期的卡时，最早到期的排前面
+    if (status === 'due') {
+      pool = [...pool].sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
+    }
     const keyword = query.trim().toLowerCase()
-    if (keyword === '') return cards
+    if (keyword === '') return pool
     // 剥掉注音再比：库里存的是「勉強[べんきょう]」，而你搜的是「勉強」
     const bare = (text: string | null) => stripFurigana(text ?? '').toLowerCase()
-    return cards.filter(
+    return pool.filter(
       (c) =>
         bare(c.front).includes(keyword) ||
         bare(c.back).includes(keyword) ||
         (c.reading ?? '').includes(keyword),
     )
-  }, [cards, query])
+  }, [cards, query, status, now])
 
   // 删掉最后一页的最后一张之后，页码可能超出 —— 按现有的页数夹一下
   const totalPages = Math.ceil(visible.length / PAGE_SIZE)
@@ -227,233 +290,342 @@ export default function CardsPage() {
   }
 
   const missingReadings = cards.filter((c) => c.readingMissing).length
-  const now = Date.now()
 
   return (
-    <div>
-      <DeckBar
-        decks={decks}
-        deckId={deckId}
-        onSelect={selectDeck}
-        onChanged={load}
-        onError={setError}
-      />
-
-      {/* 工具条：搜索在左，新建和导入在右 */}
-      <div
-        ref={listTop}
-        className="flex scroll-mt-4 flex-wrap items-center gap-x-5 gap-y-3 border-b border-usu pb-3"
-      >
-        <input
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setPage(1)
-          }}
-          placeholder="搜索正面、背面或读音"
-          className="min-w-0 flex-1 basis-48 bg-transparent text-sm placeholder:text-hai/40 focus:outline-none"
+    <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14">
+      {/* 左栏：今日 + 包。宽屏时钉住，滚动列表时复习入口一直看得到 */}
+      <aside className="mb-10 lg:sticky lg:top-6 lg:mb-0 lg:self-start">
+        {stats && (
+          <TodayCard
+            stats={stats}
+            deck={selectedDeck}
+            onSaveLimit={async (limit) => {
+              await saveDailyNewLimit(limit)
+              await load()
+            }}
+          />
+        )}
+        <h2 className="mt-8 mb-1 text-xs tracking-[0.3em] text-hai">包</h2>
+        <DeckBar
+          vertical
+          decks={decks}
+          deckId={deckId}
+          allDue={stats?.dueToday}
+          onSelect={selectDeck}
+          onChanged={load}
+          onError={setError}
         />
-        <span className="shrink-0 text-xs tabular-nums text-hai">
-          {query.trim() === '' ? `${cards.length} 张` : `${visible.length} / ${cards.length} 张`}
-        </span>
-        <span className="ml-auto flex shrink-0 items-center gap-4 text-sm">
-          <button
-            onClick={() => togglePanel('paste')}
-            className={`transition hover:text-sumi ${panel === 'paste' || panel === 'anki' ? 'text-sumi' : 'text-hai'}`}
-          >
-            导入
-          </button>
-          <button
-            onClick={() => togglePanel('new')}
-            className={`rounded-sm border px-3 py-1 transition ${
-              panel === 'new'
-                ? 'border-sumi bg-sumi text-washi'
-                : 'border-sumi hover:bg-sumi hover:text-washi'
-            }`}
-          >
-            ＋ 新卡片
-          </button>
+      </aside>
+
+      <div className="min-w-0">
+        {/* 按状态筛 */}
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-sm">
+          {(Object.keys(STATUS_LABELS) as Status[]).map((key) => (
+            <button
+              key={key}
+              onClick={() => {
+                setStatus(key)
+                setPage(1)
+                setOpenId(null)
+              }}
+              aria-pressed={status === key}
+              className={`border-b pb-0.5 transition ${
+                status === key
+                  ? 'border-sumi text-sumi'
+                  : 'border-transparent text-hai hover:text-sumi'
+              }`}
+            >
+              {STATUS_LABELS[key]}
+              <span className="ml-1 text-xs tabular-nums opacity-60">{statusCounts[key]}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* 工具条：搜索在左，新建和导入在右 */}
+        <div
+          ref={listTop}
+          className="flex scroll-mt-4 flex-wrap items-center gap-x-5 gap-y-3 border-b border-usu pb-3"
+        >
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setPage(1)
+            }}
+            placeholder="搜索正面、背面或读音"
+            className="min-w-0 flex-1 basis-48 bg-transparent text-sm placeholder:text-hai/40 focus:outline-none"
+          />
+          <span className="shrink-0 text-xs tabular-nums text-hai">
+            {query.trim() === '' && status === 'all'
+              ? `${cards.length} 张`
+              : `${visible.length} / ${cards.length} 张`}
+          </span>
+          <span className="ml-auto flex shrink-0 items-center gap-4 text-sm">
+            <button
+              onClick={() => togglePanel('paste')}
+              className={`transition hover:text-sumi ${panel === 'paste' || panel === 'anki' ? 'text-sumi' : 'text-hai'}`}
+            >
+              导入
+            </button>
+            <button
+              onClick={() => togglePanel('new')}
+              className={`rounded-sm border px-3 py-1 transition ${
+                panel === 'new'
+                  ? 'border-sumi bg-sumi text-washi'
+                  : 'border-sumi hover:bg-sumi hover:text-washi'
+              }`}
+            >
+              ＋ 新卡片
+            </button>
+          </span>
+        </div>
+
+        {panel === 'new' && (
+          <section className="border-b border-usu py-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <label className="flex-1">
+                <span className="mb-1 block text-xs tracking-wider text-hai">正面</span>
+                <input
+                  value={front}
+                  onChange={(e) => setFront(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+                  placeholder="勉強"
+                  autoFocus
+                  className="w-full border-b border-usu bg-transparent pb-1.5 font-mincho text-xl placeholder:text-hai/40 focus:border-ai focus:outline-none"
+                />
+              </label>
+              <label className="flex-1">
+                <span className="mb-1 block text-xs tracking-wider text-hai">背面</span>
+                <input
+                  value={back}
+                  onChange={(e) => setBack(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+                  placeholder="学习"
+                  className="w-full border-b border-usu bg-transparent pb-1.5 text-lg placeholder:text-hai/40 focus:border-ai focus:outline-none"
+                />
+              </label>
+              <button
+                onClick={handleCreate}
+                className="rounded-sm bg-ai px-5 py-2.5 text-sm text-washi transition hover:opacity-85"
+              >
+                添加
+              </button>
+            </div>
+            <p className="mt-3 text-xs text-hai">
+              存进「{selectedDeck?.name ?? '默认包'}」。正面写 勉強[べんきょう]
+              就带注音，读音会自动填上
+            </p>
+          </section>
+        )}
+
+        {(panel === 'paste' || panel === 'anki') && (
+          <section className="border-b border-usu py-5">
+            <div className="mb-4 flex gap-5 text-sm">
+              <PanelTab active={panel === 'paste'} onClick={() => setPanel('paste')}>
+                粘贴文本
+              </PanelTab>
+              <PanelTab active={panel === 'anki'} onClick={() => setPanel('anki')}>
+                Anki 牌组
+              </PanelTab>
+            </div>
+
+            {panel === 'paste' ? (
+              <>
+                <textarea
+                  value={importText}
+                  onChange={(e) => setImportText(e.target.value)}
+                  rows={6}
+                  placeholder={'勉強\t学习\n図書館\t图书馆\n静か\t安静'}
+                  className="w-full resize-y border border-usu bg-transparent p-3 font-mono text-sm placeholder:text-hai/40 focus:border-ai focus:outline-none"
+                />
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                  <button
+                    onClick={handleImport}
+                    disabled={parsed.length === 0 || importing}
+                    className="rounded-sm bg-ai px-5 py-2.5 text-sm text-washi transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    {importing ? '导入中…' : `导入 ${parsed.length} 张`}
+                  </button>
+                  <span className="text-xs text-hai">
+                    一行一张，正面和背面用 Tab 或逗号分隔，存进「{selectedDeck?.name ?? '默认包'}」
+                  </span>
+                </div>
+              </>
+            ) : (
+              <AnkiImport
+                onImported={(imported) => {
+                  // 导完直接切到那个包，省得还要自己找
+                  selectDeck(imported.deckId)
+                  setPanel(null)
+                  load()
+                }}
+              />
+            )}
+
+            {result && (
+              <p className="mt-3 text-sm">
+                导入 <span className="text-ai">{result.imported}</span> 张到「{result.deckName}」
+                {result.skipped > 0 && (
+                  <span className="text-hai">
+                    ，跳过 {result.skipped} 张（已存在）：
+                    {result.skippedFronts.slice(0, 5).join('、')}
+                    {result.skippedFronts.length > 5 && ' …'}
+                  </span>
+                )}
+              </p>
+            )}
+          </section>
+        )}
+
+        {error && <p className="mt-3 text-sm text-shu">{error}</p>}
+
+        {(missingReadings > 0 || filling !== null || fillNote) && (
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-hai">
+            {filling !== null ? (
+              <span>补读音中… 已补 {filling} 张</span>
+            ) : (
+              <>
+                {fillNote && <span className="text-sumi">{fillNote}</span>}
+                {missingReadings > 0 && (
+                  <>
+                    <span>{missingReadings} 张卡还没有读音，打字复习时会改成翻卡</span>
+                    <button
+                      onClick={handleFillReadings}
+                      className="text-ai transition hover:underline"
+                    >
+                      补读音
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        )}
+
+        {loading ? (
+          <Loading className="mt-6" />
+        ) : cards.length === 0 ? (
+          <p className="py-16 text-center text-sm text-hai">
+            {selectedDeck
+              ? `「${selectedDeck.name}」还是空的。`
+              : '还没有卡片。读文章时选中一段拆解，勾一勾就能建卡；也可以点「＋ 新卡片」。'}
+          </p>
+        ) : visible.length === 0 ? (
+          <p className="py-16 text-center text-sm text-hai">
+            {query.trim() !== ''
+              ? `没有包含「${query.trim()}」的卡片。`
+              : status === 'due'
+                ? '没有到期的旧卡。'
+                : `没有${STATUS_LABELS[status]}的卡片。`}
+          </p>
+        ) : (
+          <ul className="mt-1">
+            {shown.map((card) => (
+              <li key={card.id} className="border-b border-usu">
+                <CardRow
+                  card={card}
+                  deckName={deckId === null ? deckNames.get(card.deckId) : undefined}
+                  open={openId === card.id}
+                  now={now}
+                  onToggle={() => toggleOpen(card.id)}
+                />
+
+                {openId === card.id &&
+                  (editing ? (
+                    <EditForm
+                      front={editFront}
+                      back={editBack}
+                      reading={editReading}
+                      onFront={setEditFront}
+                      onBack={setEditBack}
+                      onReading={setEditReading}
+                      onSave={() => saveEdit(card.id)}
+                      onCancel={() => setEditing(false)}
+                    />
+                  ) : (
+                    <CardDetail
+                      card={card}
+                      deckName={deckNames.get(card.deckId)}
+                      confirmingDelete={confirmingDelete}
+                      onEdit={() => startEdit(card)}
+                      onAskDelete={() => setConfirmingDelete(true)}
+                      onDelete={() => handleDelete(card.id)}
+                      onCancelDelete={() => setConfirmingDelete(false)}
+                    />
+                  ))}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onSelect={(n) => {
+            setPage(n)
+            setOpenId(null)
+            listTop.current?.scrollIntoView()
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 左栏顶上那块「今日」。看全部时和原来的首页一样：待复习、其中旧卡新词、
+ * 每天学几个新词（点数字改）、开始复习。选了某个包就只看这个包到期几张，
+ * 按钮换成「复习这个包」—— 每天学几个是全局设置，那时不显示，免得以为是这个包的。
+ * 全部清空之后，按钮的位置放一句话。
+ */
+function TodayCard({
+  stats,
+  deck,
+  onSaveLimit,
+}: {
+  stats: Stats
+  deck: Deck | null
+  onSaveLimit: (limit: number | null) => Promise<void>
+}) {
+  const navigate = useNavigate()
+  const due = deck ? deck.dueCount : stats.dueToday
+  const allClear = stats.totalCards > 0 && stats.dueToday === 0
+
+  return (
+    <section className="rounded-sm border border-usu bg-kami p-5">
+      <div className="flex items-baseline justify-between text-xs text-hai">
+        <span className="tracking-[0.3em]">{deck ? '这个包' : '今日'}</span>
+        <span>
+          今天已复习 <span className="tabular-nums text-sumi">{stats.reviewedToday}</span>
         </span>
       </div>
+      <div className="mt-3 flex items-baseline gap-3">
+        <span className={`font-mincho text-5xl tabular-nums ${due > 0 ? 'text-ai' : 'text-sumi'}`}>
+          {due}
+        </span>
+        <span className="text-xs tracking-wider text-hai">待复习</span>
+      </div>
 
-      {panel === 'new' && (
-        <section className="border-b border-usu py-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <label className="flex-1">
-              <span className="mb-1 block text-xs tracking-wider text-hai">正面</span>
-              <input
-                value={front}
-                onChange={(e) => setFront(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-                placeholder="勉強"
-                autoFocus
-                className="w-full border-b border-usu bg-transparent pb-1.5 font-mincho text-xl placeholder:text-hai/40 focus:border-ai focus:outline-none"
-              />
-            </label>
-            <label className="flex-1">
-              <span className="mb-1 block text-xs tracking-wider text-hai">背面</span>
-              <input
-                value={back}
-                onChange={(e) => setBack(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-                placeholder="学习"
-                className="w-full border-b border-usu bg-transparent pb-1.5 text-lg placeholder:text-hai/40 focus:border-ai focus:outline-none"
-              />
-            </label>
-            <button
-              onClick={handleCreate}
-              className="rounded-sm bg-ai px-5 py-2.5 text-sm text-washi transition hover:opacity-85"
-            >
-              添加
-            </button>
-          </div>
-          <p className="mt-3 text-xs text-hai">
-            存进「{selectedDeck?.name ?? '默认包'}」。正面写 勉強[べんきょう] 就带注音，读音会自动填上
-          </p>
-        </section>
-      )}
+      {!deck && stats.totalCards > 0 && <DailyNew stats={stats} onSave={onSaveLimit} />}
 
-      {(panel === 'paste' || panel === 'anki') && (
-        <section className="border-b border-usu py-5">
-          <div className="mb-4 flex gap-5 text-sm">
-            <PanelTab active={panel === 'paste'} onClick={() => setPanel('paste')}>
-              粘贴文本
-            </PanelTab>
-            <PanelTab active={panel === 'anki'} onClick={() => setPanel('anki')}>
-              Anki 牌组
-            </PanelTab>
-          </div>
-
-          {panel === 'paste' ? (
-            <>
-              <textarea
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                rows={6}
-                placeholder={'勉強\t学习\n図書館\t图书馆\n静か\t安静'}
-                className="w-full resize-y border border-usu bg-transparent p-3 font-mono text-sm placeholder:text-hai/40 focus:border-ai focus:outline-none"
-              />
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                <button
-                  onClick={handleImport}
-                  disabled={parsed.length === 0 || importing}
-                  className="rounded-sm bg-ai px-5 py-2.5 text-sm text-washi transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  {importing ? '导入中…' : `导入 ${parsed.length} 张`}
-                </button>
-                <span className="text-xs text-hai">
-                  一行一张，正面和背面用 Tab 或逗号分隔，存进「{selectedDeck?.name ?? '默认包'}」
-                </span>
-              </div>
-            </>
-          ) : (
-            <AnkiImport
-              onImported={(imported) => {
-                // 导完直接切到那个包，省得还要自己找
-                selectDeck(imported.deckId)
-                setPanel(null)
-                load()
-              }}
-            />
-          )}
-
-          {result && (
-            <p className="mt-3 text-sm">
-              导入 <span className="text-ai">{result.imported}</span> 张到「{result.deckName}」
-              {result.skipped > 0 && (
-                <span className="text-hai">
-                  ，跳过 {result.skipped} 张（已存在）：
-                  {result.skippedFronts.slice(0, 5).join('、')}
-                  {result.skippedFronts.length > 5 && ' …'}
-                </span>
-              )}
-            </p>
-          )}
-        </section>
-      )}
-
-      {error && <p className="mt-3 text-sm text-shu">{error}</p>}
-
-      {(missingReadings > 0 || filling !== null || fillNote) && (
-        <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-hai">
-          {filling !== null ? (
-            <span>补读音中… 已补 {filling} 张</span>
-          ) : (
-            <>
-              {fillNote && <span className="text-sumi">{fillNote}</span>}
-              {missingReadings > 0 && (
-                <>
-                  <span>{missingReadings} 张卡还没有读音，打字复习时会改成翻卡</span>
-                  <button onClick={handleFillReadings} className="text-ai transition hover:underline">
-                    补读音
-                  </button>
-                </>
-              )}
-            </>
-          )}
-        </p>
-      )}
-
-      {loading ? (
-        <Loading className="mt-6" />
-      ) : cards.length === 0 ? (
-        <p className="py-16 text-center text-sm text-hai">
-          {selectedDeck
-            ? `「${selectedDeck.name}」还是空的。`
-            : '还没有卡片。读文章时选中一段拆解，勾一勾就能建卡；也可以点「＋ 新卡片」。'}
-        </p>
-      ) : visible.length === 0 ? (
-        <p className="py-16 text-center text-sm text-hai">没有包含「{query.trim()}」的卡片。</p>
+      {stats.totalCards === 0 ? (
+        <p className="mt-4 text-xs text-hai">还没有卡片，先在右边建几张。</p>
+      ) : due > 0 ? (
+        <button
+          onClick={() => navigate(deck ? `/review?deck=${deck.id}` : '/review')}
+          className="mt-5 block w-full rounded-sm bg-ai py-2.5 text-sm text-washi transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai"
+        >
+          {deck ? '复习这个包' : '开始复习'}
+        </button>
+      ) : allClear ? (
+        <div className="mt-5 border-t border-usu pt-4">
+          <p className="mb-2 text-xs text-hai">今日已清空，明天再来。</p>
+          <QuoteBoard compact />
+        </div>
       ) : (
-        <ul className="mt-1">
-          {shown.map((card) => (
-            <li key={card.id} className="border-b border-usu">
-              <CardRow
-                card={card}
-                deckName={deckId === null ? deckNames.get(card.deckId) : undefined}
-                open={openId === card.id}
-                now={now}
-                onToggle={() => toggleOpen(card.id)}
-              />
-
-              {openId === card.id &&
-                (editing ? (
-                  <EditForm
-                    front={editFront}
-                    back={editBack}
-                    reading={editReading}
-                    onFront={setEditFront}
-                    onBack={setEditBack}
-                    onReading={setEditReading}
-                    onSave={() => saveEdit(card.id)}
-                    onCancel={() => setEditing(false)}
-                  />
-                ) : (
-                  <CardDetail
-                    card={card}
-                    deckName={deckNames.get(card.deckId)}
-                    confirmingDelete={confirmingDelete}
-                    onEdit={() => startEdit(card)}
-                    onAskDelete={() => setConfirmingDelete(true)}
-                    onDelete={() => handleDelete(card.id)}
-                    onCancelDelete={() => setConfirmingDelete(false)}
-                  />
-                ))}
-            </li>
-          ))}
-        </ul>
+        <p className="mt-4 text-xs text-hai">这个包今天清空了。</p>
       )}
-
-      <Pagination
-        page={currentPage}
-        totalPages={totalPages}
-        onSelect={(n) => {
-          setPage(n)
-          setOpenId(null)
-          listTop.current?.scrollIntoView()
-        }}
-      />
-    </div>
+    </section>
   )
 }
 
@@ -508,7 +680,10 @@ function CardRow({
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2.5">
-          <span lang="ja" className="font-mincho text-xl transition group-hover:text-ai sm:text-2xl">
+          <span
+            lang="ja"
+            className="font-mincho text-xl transition group-hover:text-ai sm:text-2xl"
+          >
             {stripFurigana(card.front)}
           </span>
           {card.reading && (
@@ -517,7 +692,9 @@ function CardRow({
         </span>
         {/* 点开时下面的详情会把背面完整列出来，这一行就不重复了 */}
         {!open && (
-          <span className="mt-0.5 block truncate text-sm text-hai">{gist(card.back, card.reading)}</span>
+          <span className="mt-0.5 block truncate text-sm text-hai">
+            {gist(card.back, card.reading)}
+          </span>
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 text-xs">
@@ -644,7 +821,9 @@ function EditForm({
           value={reading}
           onChange={(e) =>
             onReading(
-              (e.nativeEvent as InputEvent).isComposing ? e.target.value : romajiToKana(e.target.value),
+              (e.nativeEvent as InputEvent).isComposing
+                ? e.target.value
+                : romajiToKana(e.target.value),
             )
           }
           onKeyDown={(e) => e.key === 'Escape' && onCancel()}
