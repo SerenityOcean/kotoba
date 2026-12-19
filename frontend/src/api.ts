@@ -1,4 +1,5 @@
 import type { ExamContent } from './exam'
+import type { BookMeta } from './books/store'
 
 export interface Card {
   id: number
@@ -696,6 +697,76 @@ export async function copyTadoku(id: number): Promise<number> {
   return (await handle<{ articleId: number }>(res)).articleId
 }
 
+// ---- 我的书 ----------------------------------------------------------------
+// 类型在 books/store.ts（书架和读书页一直用那边的），这里只管说话
+
+export async function fetchBooks(): Promise<BookMeta[]> {
+  return handle<BookMeta[]>(await apiFetch('/api/books'))
+}
+
+/** 没有这本（别的设备删了、还没传齐）回 null */
+export async function fetchBook(id: string): Promise<BookMeta | null> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(id)}`)
+  if (res.status === 404) return null
+  return handle<BookMeta>(res)
+}
+
+export async function fetchBookChapter(id: string, index: number): Promise<string> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(id)}/chapters/${index}`)
+  return (await handle<{ text: string }>(res)).text
+}
+
+/** 先传书的信息和目录 */
+export async function putBook(meta: BookMeta): Promise<void> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(meta.id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: meta.title,
+      author: meta.author,
+      format: meta.format,
+      fileName: meta.fileName,
+      size: meta.size,
+      addedAt: meta.addedAt,
+      chapters: meta.chapters,
+      tint: meta.tint,
+      ruby: meta.ruby,
+      position: meta.position,
+      openedAt: meta.openedAt,
+      finishedAt: meta.finishedAt,
+    }),
+  })
+  if (!res.ok) throw await toError(res, `书传不上去：${res.status}`)
+}
+
+/** 再传从第 from 章起的一批正文；传齐了 complete 是 true */
+export async function putBookChapters(id: string, from: number, texts: string[]): Promise<{ complete: boolean }> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(id)}/chapters`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, texts }),
+  })
+  return handle<{ complete: boolean }>(res)
+}
+
+/** 读到哪、打开时间、读完时间；finishedAt 传 0 是撤掉「读完」 */
+export async function patchBook(
+  id: string,
+  patch: { position?: BookMeta['position']; openedAt?: number; finishedAt?: number },
+): Promise<void> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  })
+  if (!res.ok) throw await toError(res, `记不上：${res.status}`)
+}
+
+export async function removeBook(id: string): Promise<void> {
+  const res = await apiFetch(`/api/books/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!res.ok && res.status !== 404) throw await toError(res, `删不掉：${res.status}`)
+}
+
 // ---- 阅读 ----------------------------------------------------------------
 
 export interface ArticleSummary {
@@ -1012,6 +1083,16 @@ export async function createExam(
     body: JSON.stringify({ title, content, folderId }),
   })
   return handle<Exam>(res)
+}
+
+/** 改标题，卷面不动 */
+export async function renameExam(id: number, title: string): Promise<void> {
+  const res = await apiFetch(`/api/exams/${id}/title`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+  if (!res.ok) throw await toError(res, `改不了标题：${res.status}`)
 }
 
 export async function deleteExam(id: number): Promise<void> {

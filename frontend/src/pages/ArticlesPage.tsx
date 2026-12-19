@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   UNFILED,
   createArticle,
@@ -11,16 +11,35 @@ import {
   markArticlesRead,
   moveArticles,
 } from '../api'
-import type { ArticleList, ArticleStats, ArticleSummary, FolderListing } from '../api'
+import type { ArticleList, ArticleStats, ArticleSummary, FolderListing, Tint } from '../api'
+import { useAuth } from '../auth-context'
 import ArticleBatchImport from '../components/ArticleBatchImport'
 import ArticleForm from '../components/ArticleForm'
+import {
+  BulkDelete,
+  ContinueStrip,
+  Fact,
+  Facts,
+  GlyphMark,
+  Menu,
+  MenuItem,
+  MenuRule,
+  Meter,
+  MoreButton,
+  PillSelect,
+  SearchField,
+  Seal,
+  SectionRule,
+  Segmented,
+  Toolbar,
+} from '../components/collection'
 import FolderBar from '../components/FolderBar'
 import Furigana from '../components/Furigana'
 import MoveBar from '../components/MoveBar'
 import Pagination from '../components/Pagination'
-import { rememberListSearch, stripFurigana } from '../reading'
 import Loading from '../components/Loading'
-import { useMasonry } from '../self/masonry'
+import { rememberListSearch, stripFurigana } from '../reading'
+import { FINISHED, articlePosition, lastRead } from '../reading-progress'
 import Bookshelf from '../tadoku/Bookshelf'
 import { minutes } from '../tadoku/shelf'
 
@@ -29,40 +48,55 @@ const PAGE_SIZE = 20
 /** 搜索框停手这么久才去查，免得每敲一个字发一次请求。 */
 const SEARCH_DELAY = 300
 
+/** 集的颜色：按集的 id 轮着来，同一个集永远是同一个颜色 */
+const TINTS: readonly Tint[] = ['ai', 'take', 'kin', 'sakura']
+
+const tintOf = (folderId: number | null): Tint | null => (folderId === null ? null : TINTS[folderId % TINTS.length])
+
+/** 小下拉里「整理集」那一项的值：不是一个集，是打开集的管理 */
+const MANAGE_FOLDERS = 'manage'
+
 /**
- * 读过的文章列表。翻页和搜索都交给后端，页码、搜索词和选中的集放在地址栏里
- * （`?folder=2&page=3&q=…`）—— 点进一篇再回来，还停在原来那一页。
- * folder 不写是全部，0 是没进任何集的。
+ * 读过的文章。最上面一条「接着读」（这台设备上最近一篇读了一半的，没有就是最新一篇没读的），
+ * 旁边是篇数、字数、读过几篇；下面是吸顶的工具条和一页卡片。
+ *
+ * 卡片一样高、一个样子：集的颜色只在左边一道细边和角上一个淡淡的大字上，不再有的带色块头、有的没有。
+ * 按存进来的时间分成「这周 / 上周 / 更早」。没读的标题前一个朱点，读了一半底边一道进度线，读完盖「読了」。
+ *
+ * 翻页和搜索交给后端，页码、搜索词、选中的集和已读筛选放在地址栏里
+ * （`?folder=2&page=3&q=…&read=0`）—— 点进一篇再回来，还停在原来那一页。folder 0 是没进任何集的。
  */
 export default function ArticlesPage() {
   const location = useLocation()
+  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   // 地址栏里的页码从 1 数，人看着顺；后端从 0 数
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
   const q = params.get('q') ?? ''
   const folderParam = params.get('folder')
   const scope = folderParam !== null && /^\d+$/.test(folderParam) ? Number(folderParam) : null
-  // 选中的是某个真的集：新存的文章进它；全部、未归档就不归档
   // read=1 只看读过的，read=0 只看没读的，不写是都要
   const readParam = params.get('read')
   const readFilter = readParam === '1' ? true : readParam === '0' ? false : null
+  // 选中的是某个真的集：新存的文章进它；全部、未归档就不归档
   const targetFolder = scope !== null && scope !== UNFILED ? scope : undefined
 
   const [list, setList] = useState<ArticleList | null>(null)
   const [stats, setStats] = useState<ArticleStats | null>(null)
+  const [readCount, setReadCount] = useState<number | null>(null)
   const [folders, setFolders] = useState<FolderListing | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   // 存、删之后加一，列表和统计跟着重新取
   const [version, setVersion] = useState(0)
-
   const [query, setQuery] = useState(q)
   // 正在存一篇，还是在批量导入
   const [adding, setAdding] = useState<'one' | 'batch' | null>(null)
-  // 正在确认删除的那篇。删除要点两下：第一下只是问一句
-  const [confirming, setConfirming] = useState<number | null>(null)
-  // 多选挪集：null 是没在选，否则是选中的文章 id
+  const [managingFolders, setManagingFolders] = useState(false)
+  // 管理（多选）：null 是没在选，否则是选中的文章 id
   const [picked, setPicked] = useState<Set<number> | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // 「⋯」开着的那张卡片
+  const [menuFor, setMenuFor] = useState<number | null>(null)
 
   useEffect(() => {
     rememberListSearch(location.search)
@@ -97,6 +131,10 @@ export default function ArticlesPage() {
   useEffect(() => {
     fetchArticleStats(scope ?? undefined)
       .then(setStats)
+      .catch(() => {})
+    // 读过几篇：只要个总数，取一条就够
+    fetchArticles(0, '', 1, scope ?? undefined, true)
+      .then((result) => setReadCount(result.total))
       .catch(() => {})
   }, [scope, version])
 
@@ -148,6 +186,29 @@ export default function ArticlesPage() {
     }
   }
 
+  async function move(ids: number[], folderId: number | null) {
+    try {
+      await moveArticles(ids, folderId)
+      setNotice(null)
+      setError(null)
+      setVersion((v) => v + 1)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '挪动失败')
+    }
+  }
+
+  async function remove(ids: number[]) {
+    try {
+      await Promise.all(ids.map((id) => deleteArticle(id)))
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '删除失败')
+    } finally {
+      // 删到一半出错也要重取：删掉的不该还挂在列表上
+      setVersion((v) => v + 1)
+    }
+  }
+
   async function handleFileImported() {
     try {
       const filed = await fileImportedArticles()
@@ -159,47 +220,173 @@ export default function ArticlesPage() {
     }
   }
 
-  async function handleDelete(id: number) {
-    try {
-      await deleteArticle(id)
-      setConfirming(null)
-      setVersion((v) => v + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '删除失败')
-    }
-  }
-
   const folderNames = new Map(folders?.folders.map((f) => [f.id, f.name]))
-  const grid = useMasonry<HTMLDivElement>([list, folders, picked, confirming])
+  const total = stats?.count ?? 0
+  const unread = readCount === null ? undefined : Math.max(0, total - readCount)
+
+  // 接着读：这台设备上最近一篇读了一半的；没有就是这一页最新一篇没读的
+  const resume = lastRead(user?.id)
+  const fresh = resume ? null : (list?.articles.find((a) => !a.read) ?? null)
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h1 className="font-mincho text-2xl tracking-[0.08em]">わたしの本棚</h1>
-        {stats && stats.count > 0 && (
-          <p className="text-xs tabular-nums text-hai">
-            <span className="font-mincho text-base text-ai">{stats.count.toLocaleString('zh-CN')}</span> 篇 ·{' '}
-            <span className="font-mincho text-base text-sumi">{stats.chars.toLocaleString('zh-CN')}</span> 字
-            {stats.latest && (
-              <>
-                {' '}
-                · 最近保存{' '}
-                {new Date(stats.latest).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}
-              </>
+      {(resume || fresh || total > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4">
+          {resume ? (
+            <ContinueStrip
+              to={`/reading/${resume.id}`}
+              tint="sakura"
+              mark={<GlyphMark glyph={glyphOf(resume.title)} />}
+              eyebrow="続きから"
+              title={resume.title}
+              excerpt={resume.excerpt}
+              line={
+                <>
+                  <Meter value={resume.position} tone="shu" className="w-28" />
+                  {Math.round(resume.position * 100)}% · 还剩 {Math.max(1, minutes(resume.length * (1 - resume.position)))} 分钟
+                </>
+              }
+              action="接着读"
+            />
+          ) : fresh ? (
+            <ContinueStrip
+              to={`/reading/${fresh.id}`}
+              tint={tintOf(fresh.folderId) ?? 'sakura'}
+              mark={<GlyphMark glyph={glyphOf(fresh.title)} />}
+              eyebrow={`还没读　·　${fresh.folderId !== null ? (folderNames.get(fresh.folderId) ?? '未归档') : '未归档'}`}
+              title={fresh.title}
+              excerpt={fresh.excerpt}
+              line={<>{fresh.length.toLocaleString()} 字 · 大约 {minutes(fresh.length)} 分钟</>}
+              action="开始读"
+            />
+          ) : (
+            <span />
+          )}
+          {total > 0 && (
+            <Facts>
+              <Fact value={total.toLocaleString('zh-CN')} label="篇" />
+              <Fact value={(stats?.chars ?? 0).toLocaleString('zh-CN')} label="字" />
+              {readCount !== null && <Fact value={readCount.toLocaleString('zh-CN')} label="读过" />}
+            </Facts>
+          )}
+        </div>
+      )}
+
+      <Toolbar>
+        {picked !== null && folders ? (
+          <div className="w-full">
+            <MoveBar
+              kind="ARTICLE"
+              listing={folders}
+              count={picked.size}
+              pageSize={list?.articles.length ?? 0}
+              onSelectAll={() => setPicked(new Set(list?.articles.map((a) => a.id)))}
+              onMove={async (folderId) => {
+                await move([...picked], folderId)
+                setPicked(null)
+              }}
+              onCancel={() => setPicked(null)}
+              extra={
+                <>
+                  <button
+                    onClick={() => picked.size > 0 && setRead([...picked], true).then(() => setPicked(null))}
+                    className="text-xs text-hai transition hover:text-ai"
+                  >
+                    标成读过
+                  </button>
+                  <button
+                    onClick={() => picked.size > 0 && setRead([...picked], false).then(() => setPicked(null))}
+                    className="text-xs text-hai transition hover:text-ai"
+                  >
+                    标成没读
+                  </button>
+                  <BulkDelete count={picked.size} onDelete={() => remove([...picked]).then(() => setPicked(null))} />
+                </>
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <Segmented
+              label="读没读过"
+              value={readFilter}
+              onChange={(value) => {
+                setQuery('')
+                setParams(withScope(scope, value, {}))
+              }}
+              options={[
+                { value: null, label: '全部', count: total || undefined },
+                { value: false, label: '未读', count: unread },
+                { value: true, label: '已读', count: readCount ?? undefined },
+              ]}
+            />
+            {total > 1 && (
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                placeholder="搜标题"
+                hint={q !== '' && list ? `${list.total} 篇` : undefined}
+              />
             )}
-          </p>
+            {folders && (folders.folders.length > 0 || folders.total > 0) && (
+              <PillSelect
+                label="集"
+                value={scope === null ? '' : String(scope)}
+                onChange={(value) => {
+                  if (value === MANAGE_FOLDERS) {
+                    setManagingFolders((on) => !on)
+                    return
+                  }
+                  setQuery('')
+                  setParams(withScope(value === '' ? null : Number(value), readFilter, {}))
+                }}
+              >
+                <option value="">全部的集</option>
+                {folders.folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+                <option value={String(UNFILED)}>未归档</option>
+                <option value={MANAGE_FOLDERS}>{managingFolders ? '收起整理' : '整理集…'}</option>
+              </PillSelect>
+            )}
+            <span className="ml-auto flex items-center gap-4">
+              {folders && folders.unfiled > 0 && (
+                <button onClick={handleFileImported} title="把导入过的资料包里的文章，按包归进集里" className="hidden transition hover:text-sumi md:inline">
+                  按资料包整理
+                </button>
+              )}
+              {list && list.articles.length > 0 && folders && (
+                <button onClick={() => setPicked(new Set())} className="transition hover:text-sumi">
+                  管理
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setAdding(adding === 'batch' ? null : 'batch')
+                  setError(null)
+                }}
+                className="transition hover:text-sumi"
+              >
+                批量导入
+              </button>
+              <button
+                onClick={() => {
+                  setAdding(adding === 'one' ? null : 'one')
+                  setError(null)
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-sumi px-3.5 py-1.5 text-washi transition hover:opacity-85"
+              >
+                ＋ 存一篇
+              </button>
+            </span>
+          </>
         )}
-      </div>
+      </Toolbar>
 
-      <Bookshelf />
-
-      <div className="mt-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-xs tracking-[0.3em] text-hai">文章</h2>
-        <p className="text-[11px] text-hai">存下来的文章，保存时会加上振假名</p>
-      </div>
-
-      {folders && (folders.total > 0 || folders.folders.length > 0) && (
-        <div className="mt-3">
+      {managingFolders && folders && (
+        <div className="mt-4">
           <FolderBar
             kind="ARTICLE"
             listing={folders}
@@ -215,7 +402,7 @@ export default function ArticlesPage() {
       )}
 
       {adding !== null && (
-        <section className="mt-4 mb-6 rounded-[10px] border border-usu bg-kami p-5">
+        <section className="mt-5 rounded-[12px] border border-usu bg-kami p-5">
           {adding === 'batch' ? (
             <ArticleBatchImport
               folderId={targetFolder}
@@ -246,170 +433,68 @@ export default function ArticlesPage() {
         </section>
       )}
 
-      {/* 和多読一样的一条筛选，钉在顶上 */}
-      <div className="sticky top-0 z-10 -mx-4 mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-usu bg-washi/90 px-4 py-3 text-xs text-hai backdrop-blur-sm sm:-mx-8 sm:px-8">
-        {stats && stats.count > 0 && (
-          <div className="flex items-center gap-1.5">
-            {([['全部', null], ['未读', false], ['已读', true]] as const).map(([label, value]) => (
-              <Pill
-                key={label}
-                on={readFilter === value}
-                onClick={() => {
-                  setQuery('')
-                  setParams(withScope(scope, value, {}))
-                }}
-              >
-                {label}
-              </Pill>
-            ))}
+      {/* 工具条下面至少留一屏高：点「已读」后只剩几篇（或一篇没有）时，页面不会一下变矮，
+          浏览器也就不会把滚动位置往回收、整页跳到顶上 —— 工具条还停在原处 */}
+      <div className="min-h-svh">
+        {notice && <p className="mt-4 text-sm text-hai">{notice}</p>}
+        {error && <p className="mt-4 text-sm text-shu">{error}</p>}
+
+        {!list ? (
+          <Loading />
+        ) : stats?.count === 0 ? (
+          <p className="py-16 text-center text-sm leading-relaxed text-hai">
+            {scope === null ? '还没有文章。把你最近读的那篇存进来，保存时会给全文加上振假名。' : '这个集里还没有文章。'}
+          </p>
+        ) : list.articles.length === 0 && readFilter !== null && q === '' ? (
+          <p className="py-16 text-center text-sm text-hai">{readFilter ? '还没有读过的文章。' : '都读过了。'}</p>
+        ) : list.articles.length === 0 && q !== '' ? (
+          <p className="py-16 text-center text-sm text-hai">没有标题包含「{q}」的文章。</p>
+        ) : (
+          <div className="mt-7 grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
+            {groupByWeek(list.articles).map(([label, articles]) => [
+              <SectionRule key={label} label={label} />,
+              ...articles.map((article, i) => (
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  delay={Math.min(i, 8) * 45}
+                  folderName={article.folderId !== null ? (folderNames.get(article.folderId) ?? null) : null}
+                  position={articlePosition(user?.id, article.id)}
+                  folders={folders}
+                  picking={picked !== null}
+                  picked={picked?.has(article.id) ?? false}
+                  menuOpen={menuFor === article.id}
+                  onMenu={(open) => setMenuFor(open ? article.id : null)}
+                  onPick={() => togglePick(article.id)}
+                  onToggleRead={() => setRead([article.id], !article.read)}
+                  onMove={(folderId) => move([article.id], folderId)}
+                  onDelete={() => remove([article.id])}
+                />
+              )),
+            ])}
           </div>
         )}
-        {stats && stats.count > 1 && (
-          <label className="flex min-w-[10rem] flex-1 items-baseline gap-2 border-b border-transparent pb-0.5 focus-within:border-ai sm:max-w-xs">
-            <span aria-hidden>⌕</span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="按标题搜索"
-              className="min-w-0 flex-1 bg-transparent text-sm text-sumi placeholder:text-hai/50 focus:outline-none"
-            />
-            {q !== '' && list && list.total > 0 && <span className="shrink-0 tabular-nums">{list.total} 篇</span>}
-          </label>
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-          <button
-            onClick={() => {
-              setAdding(adding === 'one' ? null : 'one')
-              setError(null)
-            }}
-            className="rounded-full border border-sumi bg-sumi px-3 py-1 text-washi transition hover:opacity-85"
-          >
-            ＋ 存一篇
-          </button>
-          <button
-            onClick={() => {
-              setAdding(adding === 'batch' ? null : 'batch')
-              setError(null)
-            }}
-            className="transition hover:text-sumi"
-          >
-            批量导入
-          </button>
-          {folders && folders.unfiled > 0 && (
-            <button
-              onClick={handleFileImported}
-              className="transition hover:text-sumi"
-              title="把导入过的资料包里的文章，按包归进集里"
-            >
-              按资料包整理
-            </button>
-          )}
-          {list && list.articles.length > 0 && folders && picked === null && (
-            <button onClick={() => setPicked(new Set())} className="transition hover:text-sumi">
-              多选
-            </button>
-          )}
-        </div>
-      </div>
 
-      {/* 筛选条下面至少留一屏高：点「已读」后只剩几篇（或一篇没有）时，页面不会一下变矮，
-          浏览器也就不会把滚动位置往回收、整页跳到顶上 —— 筛选条还停在原处 */}
-      <div className="min-h-svh">
-      {notice && <p className="mt-3 text-sm text-hai">{notice}</p>}
-      {error && <p className="mt-3 text-sm text-shu">{error}</p>}
-
-      {picked !== null && list && folders && (
-        <div className="mt-4">
-          <MoveBar
-            kind="ARTICLE"
-            listing={folders}
-            count={picked.size}
-            pageSize={list.articles.length}
-            onSelectAll={() => setPicked(new Set(list.articles.map((a) => a.id)))}
-            onMove={async (folderId) => {
-              try {
-                await moveArticles([...picked], folderId)
-                setPicked(null)
-                setNotice(null)
-                setError(null)
-                setVersion((v) => v + 1)
-              } catch (e) {
-                setError(e instanceof Error ? e.message : '挪动失败')
-              }
+        {list && (
+          <Pagination
+            page={page}
+            totalPages={list.totalPages}
+            onSelect={(n) => {
+              setParams(pageParams(params, n))
+              // 换页时回到顶上，不然新的一页是从底部开始看的
+              window.scrollTo(0, 0)
             }}
-            onCancel={() => setPicked(null)}
-            extra={
-              <>
-                <button
-                  onClick={() => picked.size > 0 && setRead([...picked], true).then(() => setPicked(null))}
-                  className="text-xs text-hai transition hover:text-ai"
-                >
-                  标为已读
-                </button>
-                <button
-                  onClick={() => picked.size > 0 && setRead([...picked], false).then(() => setPicked(null))}
-                  className="text-xs text-hai transition hover:text-ai"
-                >
-                  标为未读
-                </button>
-              </>
-            }
           />
-        </div>
-      )}
+        )}
 
-      {!list ? (
-        <Loading />
-      ) : stats?.count === 0 ? (
-        <p className="py-14 text-center text-sm text-hai">
-          {scope === null ? '还没有文章。把你最近读的那篇存进来。' : '这个集里还没有文章。'}
-        </p>
-      ) : list.articles.length === 0 && readFilter !== null && q === '' ? (
-        <p className="py-14 text-center text-sm text-hai">{readFilter ? '还没有读过的文章。' : '都读过了。'}</p>
-      ) : list.articles.length === 0 && q !== '' ? (
-        <p className="py-14 text-center text-sm text-hai">没有标题包含「{q}」的文章。</p>
-      ) : (
-        <div ref={grid} className="tadoku-masonry mt-7">
-          {list.articles.map((article, i) => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-              delay={Math.min(i, 8) * 50}
-              folder={
-                article.folderId !== null && folderNames.has(article.folderId)
-                  ? { id: article.folderId, name: folderNames.get(article.folderId)! }
-                  : null
-              }
-              picking={picked !== null}
-              picked={picked?.has(article.id) ?? false}
-              confirming={confirming === article.id}
-              onPick={() => togglePick(article.id)}
-              onToggleRead={() => setRead([article.id], !article.read)}
-              onAskDelete={() => setConfirming(article.id)}
-              onDelete={() => handleDelete(article.id)}
-              onCancelDelete={() => setConfirming(null)}
-            />
-          ))}
+        {/* 自己放进来的书（EPUB、PDF、TXT），只存在这台设备上 */}
+        <div className="mt-16">
+          <Bookshelf />
         </div>
-      )}
-
-      {list && (
-        <Pagination
-          page={page}
-          totalPages={list.totalPages}
-          onSelect={(n) => {
-            setParams(pageParams(params, n))
-            // 换页时回到顶上，不然新的一页是从底部开始看的
-            window.scrollTo(0, 0)
-          }}
-        />
-      )}
       </div>
     </div>
   )
 }
-
-const TINTS = ['ai', 'take', 'kin', 'sakura'] as const
 
 /** 封面角上压的字：标题里第一个汉字，没有就第一个字 */
 function glyphOf(title: string): string {
@@ -417,44 +502,68 @@ function glyphOf(title: string): string {
   return plain.match(/[一-鿿]/)?.[0] ?? [...plain][0] ?? '文'
 }
 
+/** 这周（从周一算）、上周、更早。列表本来就是新的在前，分段不改顺序 */
+function groupByWeek(articles: ArticleSummary[]): [string, ArticleSummary[]][] {
+  const today = new Date()
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7))
+  const lastMonday = new Date(monday.getTime() - 7 * 86400000)
+  const groups: [string, ArticleSummary[]][] = []
+  for (const article of articles) {
+    const at = new Date(article.createdAt)
+    const label = at >= monday ? '这周' : at >= lastMonday ? '上周' : '更早'
+    const last = groups[groups.length - 1]
+    if (last && last[0] === label) last[1].push(article)
+    else groups.push([label, [article]])
+  }
+  return groups
+}
+
 /**
- * 一篇文章一张卡，和多読的卡片同一套样子。进了集的带色块封面，颜色跟着集走，
- * 一眼看得出哪几篇是一起的；没进集的是纯文字卡。读过的变淡、标「読了」。
+ * 一篇文章一张卡。一样高，一个样子：集名（没读的前面一个朱点）、标题两行、开头三行、字数和日期。
+ * 集的颜色只在左边一道细边和角上一个淡淡的大字。读了一半，底边一道进度线；读完盖「読了」。
+ * 右上角「⋯」：打开、编辑、挪到哪个集、标成读过 / 没读、删除（再点一下才删）。
  */
 function ArticleCard({
   article,
   delay,
-  folder,
+  folderName,
+  position,
+  folders,
   picking,
   picked,
-  confirming,
+  menuOpen,
+  onMenu,
   onPick,
   onToggleRead,
-  onAskDelete,
+  onMove,
   onDelete,
-  onCancelDelete,
 }: {
   article: ArticleSummary
   delay: number
-  folder: { id: number; name: string } | null
+  folderName: string | null
+  /** 这台设备上读到哪儿，没读过是 null */
+  position: number | null
+  folders: FolderListing | null
   picking: boolean
   picked: boolean
-  confirming: boolean
+  menuOpen: boolean
+  onMenu: (open: boolean) => void
   onPick: () => void
   onToggleRead: () => void
-  onAskDelete: () => void
+  onMove: (folderId: number | null) => void
   onDelete: () => void
-  onCancelDelete: () => void
 }) {
   const navigate = useNavigate()
+  const [menu, setMenu] = useState<'main' | 'move' | 'delete'>('main')
+  const tint = tintOf(article.folderId)
   const open = () => (picking ? onPick() : navigate(`/reading/${article.id}`))
-  const tint = folder ? TINTS[folder.id % TINTS.length] : null
-
-  const title = (
-    <h2 lang="ja" className={`font-mincho leading-relaxed tracking-[0.03em] [&_rt]:text-[0.45em] ${tint ? 'mt-2 text-xl' : 'mt-1.5 text-lg'}`}>
-      <Furigana text={article.title} />
-    </h2>
-  )
+  const halfway = position !== null && position < FINISHED
+  // 读完：这台设备上读到了底；没在这台设备上读过的，就看后端记的「打开过」
+  const finished = position !== null ? position >= FINISHED : article.read
+  const close = () => {
+    onMenu(false)
+    setMenu('main')
+  }
 
   return (
     <div
@@ -463,112 +572,150 @@ function ArticleCard({
       tabIndex={0}
       onClick={open}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || (picking && e.key === ' ')) {
           e.preventDefault()
           open()
         }
       }}
       style={{ animationDelay: `${delay}ms` }}
-      className={`tadoku-card group animate-rise relative cursor-pointer overflow-hidden rounded-[10px] border bg-kami transition focus-visible:outline-2 focus-visible:outline-ai ${
-        picked ? 'border-ai ring-1 ring-ai' : 'border-usu'
-      } ${article.read && !picking ? 'opacity-55 hover:opacity-90' : ''}`}
+      className={`${tint ? `tint-${tint}` : ''} group animate-rise relative flex h-[15.5rem] cursor-pointer flex-col rounded-[12px] border bg-kami pt-4 pr-5 pb-3.5 pl-6 transition duration-500 hover:-translate-y-[3px] hover:shadow-[0_18px_36px_-20px_rgb(0_0_0/0.34)] focus-visible:outline-2 focus-visible:outline-ai ${
+        picked ? 'border-ai ring-1 ring-ai' : 'border-usu hover:border-hai/50'
+      } ${finished && !picking && !menuOpen ? 'opacity-70 hover:opacity-100' : ''} ${menuOpen ? 'z-10' : ''}`}
     >
-      {tint ? (
-        <div className={`tint-${tint} relative overflow-hidden border-b border-[var(--edge)] bg-[var(--tint)] px-5 pt-5 pb-4 text-[var(--ink)]`}>
-          <span aria-hidden className="pack-glyph absolute -right-[0.08em] -bottom-[0.28em] font-mincho text-[6.5rem] leading-none opacity-[0.11]">
-            {glyphOf(article.title)}
+      {/* 左边一道细边（集的颜色）、角上的大字、底边的进度线都裁在卡片里；菜单不裁，能伸出卡片外 */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[11px]">
+        <span className={`absolute inset-y-0 left-0 w-1 ${tint ? 'bg-[var(--ink)] opacity-55' : 'bg-usu'}`} />
+        <span
+          className={`absolute -right-[0.05em] -bottom-[0.28em] font-mincho text-[6rem] leading-none opacity-[0.06] transition duration-700 group-hover:-translate-y-1 group-hover:-rotate-3 group-hover:opacity-10 ${
+            tint ? 'text-[var(--ink)]' : 'text-sumi'
+          }`}
+        >
+          {glyphOf(article.title)}
+        </span>
+        {halfway && (
+          <span className="absolute right-0 bottom-0 left-1 h-[2px]">
+            <span className="block h-full bg-ai/80" style={{ width: `${Math.round(position * 100)}%` }} />
           </span>
-          <span className="relative text-[11px] tracking-[0.3em]">{folder!.name}</span>
-          <div className="relative">{title}</div>
-        </div>
-      ) : (
-        <div className="px-5 pt-4">
-          <span className="text-[11px] tracking-[0.3em] text-ai">未归档</span>
-          {title}
-        </div>
-      )}
-
-      <div className={`px-5 pb-4 ${tint ? 'pt-3' : 'pt-0'}`}>
-        {confirming ? (
-          <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-            <p className="text-sm text-shu">删除「{stripFurigana(article.title)}」？删了就找不回来了。</p>
-            <div className="mt-2.5 flex gap-3 text-xs">
-              <button onClick={onDelete} className="rounded-sm bg-shu px-2.5 py-1 text-washi transition hover:opacity-85">
-                确认删除
-              </button>
-              <button onClick={onCancelDelete} className="text-hai transition hover:text-sumi">
-                取消
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p
-            lang="ja"
-            className="mt-2 line-clamp-3 font-mincho text-[0.95rem] leading-[2] text-sumi/75"
-          >
-            {article.excerpt}
-          </p>
         )}
-        <div className="mt-3.5 flex items-center gap-2.5 border-t border-usu pt-2.5 text-[11px] tabular-nums text-hai">
-          <span>
-            {article.length.toLocaleString()} 字 · {minutes(article.length)} 分钟
-          </span>
-          <span className="ml-auto truncate">{new Date(article.createdAt).toLocaleDateString('zh-CN')}</span>
-          {article.read && <span className="shrink-0 tracking-[0.2em] text-ai">読了</span>}
-        </div>
-      </div>
+      </span>
 
+      <span className={`flex items-center gap-2 text-[10px] tracking-[0.28em] ${tint ? 'text-[var(--ink)]' : 'text-hai'}`}>
+        {!article.read && <span title="还没读" className="h-1.5 w-1.5 rounded-full bg-shu" />}
+        {folderName ?? '未归档'}
+      </span>
+      <h2
+        lang="ja"
+        className="mt-2 line-clamp-2 pr-7 font-mincho text-[1.15rem] leading-[1.75] tracking-[0.04em] text-sumi [&_rt]:text-[0.45em]"
+      >
+        <Furigana text={article.title} />
+      </h2>
+      <p lang="ja" className="mt-1.5 line-clamp-3 font-mincho text-[0.9rem] leading-[1.95] text-sumi/70">
+        {article.excerpt}
+      </p>
+      <div className="mt-auto flex items-center gap-2.5 border-t border-usu pt-2.5 text-[11px] tabular-nums text-hai">
+        <span>{article.length.toLocaleString()} 字</span>
+        <span>{minutes(article.length)} 分钟</span>
+        {halfway && <span className="text-ai">读到 {Math.round(position * 100)}%</span>}
+        <span className="ml-auto">{new Date(article.createdAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</span>
+      </div>
       {picking ? (
         <span
           aria-hidden
-          className={`absolute top-2.5 right-2.5 grid h-6 w-6 place-items-center rounded-full border text-xs ${
-            picked ? 'border-ai bg-ai text-washi' : 'border-hai/60 bg-kami/80'
+          className={`absolute top-3 right-3 grid h-5 w-5 place-items-center rounded-full border-[1.5px] text-[11px] ${
+            picked ? 'border-ai bg-ai text-washi' : 'border-hai bg-kami'
           }`}
         >
           {picked && '✓'}
         </span>
       ) : (
-        !confirming && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute top-2.5 right-2.5 flex gap-0.5 rounded-full bg-kami/90 px-1 text-[11px] text-hai shadow-[0_1px_3px_rgb(0_0_0/0.08)] transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100"
-          >
-            <CardAction onClick={onToggleRead}>{article.read ? '未读' : '已读'}</CardAction>
-            <Link to={`/reading/${article.id}/edit`} className="rounded-full px-2 py-1 transition hover:text-ai">
-              编辑
-            </Link>
-            <CardAction onClick={onAskDelete} danger>
-              删除
-            </CardAction>
-          </div>
-        )
+        <>
+          {finished && (
+            <Seal className={`absolute top-3.5 right-3.5 transition ${menuOpen ? 'opacity-0' : 'group-hover:opacity-0'}`}>
+              読<br />了
+            </Seal>
+          )}
+          <span className="absolute top-2.5 right-2.5">
+            <MoreButton open={menuOpen} onClick={() => (menuOpen ? close() : onMenu(true))} label={`「${stripFurigana(article.title)}」的更多操作`} />
+          </span>
+          {menuOpen && (
+            <Menu onClose={close}>
+              {menu === 'main' && (
+                <>
+                  <MenuItem onClick={() => navigate(`/reading/${article.id}`)}>打开</MenuItem>
+                  <MenuItem onClick={() => navigate(`/reading/${article.id}/edit`)}>编辑</MenuItem>
+                  {folders && (
+                    <MenuItem onClick={() => setMenu('move')}>
+                      挪到… <span className="text-hai">›</span>
+                    </MenuItem>
+                  )}
+                  <MenuItem
+                    onClick={() => {
+                      close()
+                      onToggleRead()
+                    }}
+                  >
+                    {article.read ? '标成没读' : '标成读过'}
+                  </MenuItem>
+                  <MenuRule />
+                  <MenuItem danger onClick={() => setMenu('delete')}>
+                    删除
+                  </MenuItem>
+                </>
+              )}
+              {menu === 'move' && folders && (
+                <>
+                  <MenuItem onClick={() => setMenu('main')}>
+                    <span className="text-xs text-hai">‹ 挪到哪个集</span>
+                  </MenuItem>
+                  {folders.folders.map((f) => (
+                    <MenuItem
+                      key={f.id}
+                      disabled={f.id === article.folderId}
+                      onClick={() => {
+                        close()
+                        onMove(f.id)
+                      }}
+                    >
+                      <span className="truncate">{f.name}</span>
+                      {f.id === article.folderId && <span className="text-xs">在这儿</span>}
+                    </MenuItem>
+                  ))}
+                  <MenuItem
+                    disabled={article.folderId === null}
+                    onClick={() => {
+                      close()
+                      onMove(null)
+                    }}
+                  >
+                    未归档
+                  </MenuItem>
+                </>
+              )}
+              {menu === 'delete' && (
+                <div className="px-3.5 py-1.5">
+                  <p className="text-xs leading-relaxed text-hai">删了就找不回来了。</p>
+                  <div className="mt-2.5 flex items-baseline gap-3 text-xs">
+                    <button
+                      onClick={() => {
+                        close()
+                        onDelete()
+                      }}
+                      className="rounded-sm bg-shu px-2.5 py-1 text-washi transition hover:opacity-85"
+                    >
+                      确认删除
+                    </button>
+                    <button onClick={() => setMenu('main')} className="text-hai transition hover:text-sumi">
+                      不删了
+                    </button>
+                  </div>
+                </div>
+              )}
+            </Menu>
+          )}
+        </>
       )}
     </div>
-  )
-}
-
-function CardAction({ onClick, danger = false, children }: { onClick: () => void; danger?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`rounded-full px-2 py-1 transition ${danger ? 'hover:text-shu' : 'hover:text-ai'}`}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={on}
-      className={`rounded-full border px-2.5 py-1 transition ${
-        on ? 'border-sumi bg-sumi text-washi' : 'border-usu hover:border-hai hover:text-sumi'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 

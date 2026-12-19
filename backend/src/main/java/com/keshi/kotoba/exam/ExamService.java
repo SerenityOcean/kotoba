@@ -184,6 +184,12 @@ public class ExamService {
         return moved;
     }
 
+    /** 改标题。卷面里的题不动 */
+    @Transactional
+    public void rename(Long userId, Long id, String title) {
+        load(userId, id).rename(title);
+    }
+
     @Transactional
     public void delete(Long userId, Long id) {
         // 交卷记录由外键 ON DELETE CASCADE 一起删

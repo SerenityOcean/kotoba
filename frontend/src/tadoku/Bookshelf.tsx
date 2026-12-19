@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth-context'
 import { ACCEPT, parseBook, toMeta } from '../books/parse'
-import { listBooks, progressOf, saveBook } from '../books/store'
+import { listBooks, progressOf, saveBook, uploadLocalBooks } from '../books/store'
 import type { BookMeta } from '../books/store'
 
 /**
- * 阅读页最上面的一排：自己放进来的书。EPUB、PDF、TXT（青空文庫的注音也认），
- * 在这台设备上解析、存在这台设备上，读的时候和存下的文章一样能选中拆解、翻译、提问。
+ * 阅读页上的一排：自己放进来的书。EPUB、PDF、TXT（青空文庫的注音也认），
+ * 在这台设备上解析，正文传到账号里 —— 电脑上放进来，手机上同一个账号也能读，读到哪也跟着走。
+ * 读的时候和存下的文章一样能选中拆解、翻译、提问。
+ *
+ * 以前的书只存在导入它的那台设备上：打开书架时把这台设备上的老书传到账号里，传完本机那份就删了。
  *
  * 封面是按书名配的色块，书名竖着排，像书脊；下面一道细线是读到哪了。
  * 宽屏上也能把文件直接拖到这一排上。
@@ -15,7 +18,10 @@ import type { BookMeta } from '../books/store'
 export default function Bookshelf() {
   const { user } = useAuth()
   const [books, setBooks] = useState<BookMeta[] | null>(null)
-  const [importing, setImporting] = useState<{ name: string; done: number; total: number } | null>(null)
+  // 正在读文件（读文件、传正文两段，label 说是哪一段）
+  const [importing, setImporting] = useState<{ name: string; done: number; total: number; label: string } | null>(null)
+  // 正在把这台设备上的老书传到账号里
+  const [moving, setMoving] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -24,13 +30,24 @@ export default function Bookshelf() {
   useEffect(() => {
     if (userId === undefined) return
     let live = true
-    listBooks(userId)
-      .then((list) => live && setBooks(list))
-      .catch((e) => {
+    ;(async () => {
+      try {
+        const list = await listBooks(userId)
         if (!live) return
-        setBooks([])
+        setBooks(list)
+        // 这台设备上以前存的书：传到账号里
+        const moved = await uploadLocalBooks(userId, new Set(list.map((book) => book.id)), (index, total, title) => {
+          if (live) setMoving(`把这台设备上的书传到账号里（${index} / ${total}）：${title}`)
+        })
+        if (live && moved > 0) setBooks(await listBooks(userId))
+      } catch (e) {
+        if (!live) return
+        setBooks((now) => now ?? [])
         setError(e instanceof Error ? e.message : '书架打不开')
-      })
+      } finally {
+        if (live) setMoving(null)
+      }
+    })()
     return () => {
       live = false
     }
@@ -39,11 +56,14 @@ export default function Bookshelf() {
   async function add(file: File) {
     if (userId === undefined || importing) return
     setError(null)
-    setImporting({ name: file.name, done: 0, total: 0 })
+    setImporting({ name: file.name, done: 0, total: 0, label: '読込中' })
     try {
-      const book = await parseBook(file, (done, total) => setImporting({ name: file.name, done, total }))
+      const book = await parseBook(file, (done, total) => setImporting({ name: file.name, done, total, label: '読込中' }))
       const meta = toMeta(book, file)
-      await saveBook(userId, meta, book.chapters.map((chapter) => chapter.text))
+      setImporting({ name: file.name, done: 0, total: book.chapters.length, label: '保存中' })
+      await saveBook(userId, meta, book.chapters.map((chapter) => chapter.text), (done, total) =>
+        setImporting({ name: file.name, done, total, label: '保存中' }),
+      )
       setBooks((before) => [meta, ...(before ?? [])])
     } catch (e) {
       setError(e instanceof Error ? e.message : '这个文件读不了')
@@ -75,7 +95,7 @@ export default function Bookshelf() {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-xs tracking-[0.3em] text-hai">我的书</h2>
-        <p className="text-[11px] text-hai">EPUB · PDF · TXT · 青空文庫 —— 只存在这台设备上，不上传</p>
+        <p className="text-[11px] text-hai">EPUB · PDF · TXT · 青空文庫 —— 跟着账号走，手机上也能读，只有你自己看得到</p>
       </div>
 
       <input
@@ -120,6 +140,11 @@ export default function Bookshelf() {
         ))}
       </ul>
 
+      {moving && (
+        <p role="status" className="mt-1 text-xs text-hai">
+          {moving}
+        </p>
+      )}
       {error && <p className="mt-1 text-xs text-shu">{error}</p>}
     </section>
   )
@@ -162,11 +187,11 @@ function BookTile({ book }: { book: BookMeta }) {
   )
 }
 
-function Importing({ name, done, total }: { name: string; done: number; total: number }) {
+function Importing({ name, done, total, label }: { name: string; done: number; total: number; label: string }) {
   const percent = total > 0 ? Math.round((done / total) * 100) : null
   return (
     <div role="status" className="flex aspect-[3/4] w-[7.25rem] flex-col justify-end rounded-[6px] border border-usu bg-kami px-3 pb-3">
-      <p className="font-mincho text-sm tracking-[0.3em] text-hai">読込中</p>
+      <p className="font-mincho text-sm tracking-[0.3em] text-hai">{label}</p>
       <p className="mt-1 truncate text-[11px] text-hai" title={name}>
         {name}
       </p>

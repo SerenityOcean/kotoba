@@ -93,6 +93,20 @@ class ExamServiceIntegrationTest {
     }
 
     @Test
+    @DisplayName("改标题：两头空白去掉，卷面不动；别人的卷子改不了")
+    void renamesOwnExamOnly() {
+        long id = examService.create(userId, "旧标题", content()).id();
+        long other = createUser();
+
+        examService.rename(userId, id, "  JLPT N2 2015年7月 読解  ");
+
+        ExamResponse found = examService.find(userId, id);
+        assertEquals("JLPT N2 2015年7月 読解", found.title());
+        assertEquals(content(), found.content());
+        assertThrows(ExamNotFoundException.class, () -> examService.rename(other, id, "偷改"));
+    }
+
+    @Test
     @DisplayName("没做过的卷子，最近一次是 null")
     void listsUntouchedExam() {
         examService.create(userId, "卷子", content());

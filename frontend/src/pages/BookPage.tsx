@@ -14,7 +14,7 @@ import { useDocumentTitle } from '../title'
 
 /**
  * 读自己导入的书。一次一章，排法和多読的文章一样；选中一段照样拆解、翻译、提问、朗读。
- * 读到哪（第几章、滚到几成）随时记在这台设备上，下次打开接着读。
+ * 读到哪（第几章、滚到几成）随时记到账号里，下次打开接着读，换一台设备也接得上。
  * 屏幕最上面一道细线是全书读到了几成。
  */
 export default function BookPage() {
@@ -41,7 +41,7 @@ export default function BookPage() {
       .then((meta) => {
         if (!live) return
         if (!meta) {
-          setError('书架上没有这本书。书只存在导入它的那台设备上')
+          setError('书架上没有这本书：可能在别的设备上删掉了')
           return
         }
         setBook(meta)
@@ -150,7 +150,7 @@ export default function BookPage() {
 
   async function remove() {
     if (!book || userId === undefined) return
-    if (!window.confirm(`从书架上拿掉「${book.title}」？\n这台设备上存的这本书会删掉，要读得重新导入。`)) return
+    if (!window.confirm(`从书架上拿掉「${book.title}」？\n所有设备上都会删掉，要读得重新导入。`)) return
     await deleteBook(userId, book.id)
     navigate('/reading')
   }

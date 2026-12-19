@@ -6,6 +6,7 @@ import com.keshi.kotoba.analyze.AnalyzeLimitException;
 import com.keshi.kotoba.auth.AppUserPrincipal;
 import com.keshi.kotoba.web.ApiError;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
@@ -78,6 +79,20 @@ public class ExamController {
     }
 
     public record MoveResult(int moved) {
+    }
+
+    /** 改标题：导进来时从文件名取的标题常常要改 */
+    @PutMapping("/{id}/title")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rename(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable Long id,
+                       @Valid @RequestBody RenameRequest request) {
+        examService.rename(user.id(), id, request.title());
+    }
+
+    public record RenameRequest(
+            @NotBlank(message = "标题不能为空")
+            @Size(max = 200, message = "标题太长了")
+            String title) {
     }
 
     @DeleteMapping("/{id}")

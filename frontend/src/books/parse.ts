@@ -3,7 +3,7 @@ import type { BookFormat, BookMeta, BookTint } from './store'
 
 /**
  * 读一个文件，拆成一章一章的正文。EPUB、PDF、TXT（含青空文庫的注音记法）、青空文庫的 ZIP、HTML。
- * 全在浏览器里做：文件不出这台设备。各格式的解析器按需加载，不导书的人不用下载它们。
+ * 全在浏览器里做：原文件不出这台设备，传到账号里的只有解析出来的正文。各格式的解析器按需加载，不导书的人不用下载它们。
  */
 
 export interface ParsedChapter {

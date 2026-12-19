@@ -61,6 +61,10 @@ public class Exam {
         this.createdAt = createdAt;
     }
 
+    public void rename(String title) {
+        this.title = title.trim();
+    }
+
     public void moveTo(Long folderId) {
         this.folderId = folderId;
     }

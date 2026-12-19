@@ -219,7 +219,7 @@ function Kotoba() {
   const landing = ready && !user && location.pathname === '/'
 
   // 资料页的卡片两列排，和展示页一样宽一些
-  const library = /^\/(?:library(?:\/[^/]+)?|tadoku|tadoku\/bring|reading)$/.test(location.pathname)
+  const library = /^\/(?:library(?:\/[^/]+)?|tadoku|tadoku\/bring|reading|exam)$/.test(location.pathname)
 
   const width = centered ? 'max-w-sm' : wide ? 'max-w-6xl' : landing || library ? 'max-w-5xl' : 'max-w-3xl'
   // 页头在所有登录后的页面都是同一个宽度（和多読一样）：点哪一块、打开哪篇，狐狸和导航都待在原地

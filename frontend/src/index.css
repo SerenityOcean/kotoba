@@ -436,6 +436,24 @@ ruby > rt {
   transform: translateY(-6px) rotate(-3deg);
 }
 
+/* 做完了的进度条（应试的考期卡片）：竹的绿，夜里提亮 */
+:root { --color-done: #3b6650; }
+:root[data-theme="dark"] { --color-done: #9cc8ad; }
+
+/* 阅读、应试工具条上的小下拉（components/collection.tsx 的 PillSelect）：自己画一个箭头 */
+.pill-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8780' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px;
+}
+.pill-select option {
+  background: var(--color-kami);
+  color: var(--color-sumi);
+}
+
 /* 资料页：卡片、随笔一张张浮上来 */
 .animate-rise {
   animation: landing-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;

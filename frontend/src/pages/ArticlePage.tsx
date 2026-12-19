@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { fetchArticle, fetchArticleNeighbors, markArticlesRead } from '../api'
 import type { Article, ArticleNeighbors } from '../api'
@@ -10,6 +10,8 @@ import { readingListPath, stripFurigana } from '../reading'
 import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
 import Loading from '../components/Loading'
 import { useDocumentTitle } from '../title'
+import { useAuth } from '../auth-context'
+import { forgetLastRead, useArticleProgress } from '../reading-progress'
 
 /**
  * 读文章。选中看不懂的一段，选区下面弹出浮条：就地拆解、翻译、提问；
@@ -26,6 +28,19 @@ export default function ArticlePage() {
   const { showPanel, close } = selection
   const [furigana, cycleFurigana] = useFuriganaMode('kotoba:reading-furigana', 'all')
   useDocumentTitle(article ? stripFurigana(article.title) : null)
+  const { user } = useAuth()
+  // 读到哪儿记在本机：再打开回到这里，阅读页顶上的「接着读」也靠它
+  const progressOf = useMemo(
+    () =>
+      article && {
+        id: article.id,
+        title: article.title,
+        length: stripFurigana(article.body).replace(/\s/g, '').length,
+        excerpt: stripFurigana(article.body).trim().split('\n')[0].slice(0, 80),
+      },
+    [article],
+  )
+  useArticleProgress(user?.id, progressOf)
 
   useEffect(() => {
     if (!id) return
@@ -41,7 +56,13 @@ export default function ArticlePage() {
         // 打开就算读过；标不上也不碍着看
         if (!loaded.read) markArticlesRead([loaded.id], true).catch(() => {})
       })
-      .catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : '加载失败')
+        // 删了、打不开了：别再在阅读页顶上请人接着读这篇
+        if (user) forgetLastRead(user.id, Number(id))
+      })
+    // user 不放进依赖：换个账号会整页重新登录，不会停在这里
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, close])
 
   // 上一篇/下一篇由后端按列表顺序找 —— 列表分页了，前端手里没有整张表
