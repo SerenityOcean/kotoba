@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
-import { askAboutSelection } from '../api'
+import { askAboutSelection, createCard } from '../api'
 import Furigana from '../components/Furigana'
 import { GRAMMAR, WORDS } from '../dict/data'
 import { conjugate } from '../dict/conjugate'
@@ -657,6 +657,62 @@ function EntryBar() {
   )
 }
 
+/**
+ * 卡片背面：和词汇包一样一行一样 —— 读音、品词、意思、一句例句和它的翻译。
+ * 读音放第一行：复习页打字考的就是它，后端从背面猜读音时也认得出来。
+ */
+function cardBackOf(entry: WordEntry): string {
+  const { senses } = sensesOf(entry)
+  const example = entry.examples[0]
+  return [entry.reading, entry.pos, senses.slice(0, 3).join('；'), example?.ja, example?.zh]
+    .filter((line): line is string => !!line && line.trim() !== '')
+    .join('\n')
+}
+
+/**
+ * 「存成卡片」：查到一个词，一下存进卡片，复习时就会出来。存进「全部」（不进哪个包），
+ * 存过了就写「已存」并给一个去卡片页的链接。体验账号存不了，后端的话照原样显示。
+ */
+function SaveCard({ entry }: { entry: WordEntry }) {
+  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    setState('saving')
+    setError(null)
+    try {
+      await createCard(entry.headword, cardBackOf(entry))
+      setState('saved')
+    } catch (e) {
+      setState('idle')
+      setError(e instanceof Error ? e.message : '没存上')
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+      {state === 'saved' ? (
+        <span className="text-ai">
+          ✓ 已存成卡片
+          <Link to="/cards" className="ml-3 text-hai underline-offset-4 hover:text-sumi hover:underline">
+            去卡片页 →
+          </Link>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={save}
+          disabled={state === 'saving'}
+          className="rounded-full border border-sumi/70 px-3.5 py-1.5 tracking-wider transition hover:bg-sumi hover:text-washi disabled:opacity-40"
+        >
+          {state === 'saving' ? '存卡片中…' : '＋ 存成卡片'}
+        </button>
+      )}
+      {error && <span className="text-shu">{error}</span>}
+    </div>
+  )
+}
+
 function WordView({ entry }: { entry: WordEntry }) {
   const forms = conjugate(entry)
   const pair = entry.pair ? entryById(entry.pair) : undefined
@@ -683,6 +739,7 @@ function WordView({ entry }: { entry: WordEntry }) {
           </h1>
           <SpeakText text={entry.reading} label={`读一下 ${entry.headword}`} className="mb-3 text-2xl" />
         </div>
+        <SaveCard key={entry.id} entry={entry} />
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Mark tone="ink">{entry.pos}</Mark>
           {entry.transitivity && <Mark tone="line">{entry.transitivity}動詞</Mark>}
@@ -717,6 +774,23 @@ function WordView({ entry }: { entry: WordEntry }) {
             </li>
           ))}
         </ol>
+        {/* 中文释义是维基词典的，常常只有一两条（掌握：控制）；JMdict 的英文义项更全，收在下面补一眼 */}
+        {!meaning.english && entry.english && entry.english.length > 0 && (
+          <details className="group mt-5 text-sm text-hai">
+            <summary className="cursor-pointer list-none text-xs tracking-wider transition hover:text-sumi [&::-webkit-details-marker]:hidden">
+              <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
+              英文释义（{entry.english.length} 条，JMdict）
+            </summary>
+            <ol lang="en" className="mt-3 space-y-1.5 border-l border-usu pl-4 leading-relaxed">
+              {entry.english.map((sense, i) => (
+                <li key={sense}>
+                  {entry.english!.length > 1 && <span className="mr-2 text-hai/70">{i + 1}.</span>}
+                  {sense}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
       </Section>
 
       {entry.usage && entry.usage.length > 0 && (

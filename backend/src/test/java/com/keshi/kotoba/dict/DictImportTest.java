@@ -30,6 +30,20 @@ class DictImportTest {
     }
 
     @Test
+    @DisplayName("日文写法换成简体：繁转简直接有的、日本新字体先换回繁体的、本来就一样的")
+    void hanzi() {
+        assertEquals("电车", data.hanziOf("電車"));
+        assertEquals("经济", data.hanziOf("経済"));
+        assertEquals("图书", data.hanziOf("図書"));
+        assertEquals("学习", data.hanziOf("学習"));
+        assertEquals("かわいい", data.hanziOf("かわいい"));
+        // 勉強 → 勉强 记下来；可愛い → 可爱い 也记；和原样一样的不记
+        assertTrue(word(9000000003L).hanzi.contains("勉强"), word(9000000003L).hanzi.toString());
+        assertTrue(word(9000000001L).hanzi.contains("可爱い"));
+        assertTrue(word(9000000002L).hanzi.isEmpty(), word(9000000002L).hanzi.toString());
+    }
+
+    @Test
     @DisplayName("通常写假名的词，词形用假名，汉字放进别的写法")
     void usuallyKana() {
         DictImport.Word kawaii = word(9000000001L);

@@ -98,6 +98,14 @@ class DictServiceIntegrationTest {
     }
 
     @Test
+    @DisplayName("打简体也查得到：勉强 → 勉強（96 分，注明是简体写法）")
+    void simplified() {
+        DictViews.Hit hit = hit(dict.search("勉强", List.of("勉强"), List.of()), "j9000000003").orElseThrow();
+        assertEquals(96, hit.score());
+        assertEquals("中文简体写法", hit.via());
+    }
+
+    @Test
     @DisplayName("按 id 取一条；格式不对、不存在的取不到")
     void find() {
         DictViews.Word word = dict.find("j9000000002").orElseThrow();
@@ -146,6 +154,9 @@ class DictServiceIntegrationTest {
         assertEquals("かわいい", first("可爱的"));
         assertEquals("食べる", first("吃"));
         assertEquals("学校", first("学校"));
+        assertEquals("電車", first("电车"));
+        assertEquals("経済", first("经济"));
+        assertEquals("図書館", first("图书馆"));
         assertEquals("こんにちは", first("你好"));
         assertEquals("友達", first("朋友"));
         assertEquals("食べる", first("eat"));

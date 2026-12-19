@@ -37,7 +37,8 @@ export default function InputBand() {
           <h2 className="font-mincho text-sm tracking-[0.25em]">日本語の地図</h2>
           <p className="text-[11px] text-hai">这 30 天碰过的体裁 · 越深碰得越多 · 虚线格还没去过</p>
         </div>
-        <ul className="mt-3 grid grid-cols-8 gap-1.5">
+        {/* 手机上一行八格只有四十来像素宽，「ニュース」「説明書」会折成两行：窄屏一行四格 */}
+        <ul className="mt-3 grid grid-cols-4 gap-1.5 min-[520px]:grid-cols-8">
           {GENRES.map((genre) => {
             const n = counts.get(genre) ?? 0
             const strength = n / max
@@ -45,7 +46,7 @@ export default function InputBand() {
             const go = n ? null : suggestionFor(genre)
             const cell = (
               <span
-                className={`grid h-10 place-items-center rounded-[5px] font-mincho text-[11px] leading-tight tracking-wider transition sm:h-11 sm:text-xs ${
+                className={`grid h-9 place-items-center rounded-[5px] font-mincho text-xs leading-tight tracking-wider whitespace-nowrap transition sm:h-11 ${
                   n ? (strength > 0.5 ? 'text-washi' : 'text-ai') : 'border border-dashed border-hai/40 text-hai hover:border-ai hover:text-ai'
                 }`}
                 style={n ? { background: `color-mix(in srgb, var(--color-ai) ${Math.round(14 + strength * 70)}%, transparent)` } : undefined}

@@ -34,12 +34,12 @@ const PAGE_SIZE = 50
 /** 工具条下面展开的那块：新建一张、粘贴导入、Anki 导入，一次只开一个。 */
 type Panel = 'new' | 'paste' | 'anki' | null
 
-/** 列表上面那排按状态筛：全部 / 到期 / 新卡 / 学习中 / 难记 */
+/** 列表上面那排按状态筛：全部 / 旧卡到期 / 新卡 / 学习中 / 难记。「今日」的待复习还算上今天的新词，这里的到期只数旧卡，所以写明 */
 type Status = 'all' | 'due' | 'new' | 'learning' | 'hard'
 
 const STATUS_LABELS: Record<Status, string> = {
   all: '全部',
-  due: '到期',
+  due: '旧卡到期',
   new: '新卡',
   learning: '学习中',
   hard: '难记',
@@ -294,7 +294,7 @@ export default function CardsPage() {
   return (
     <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14">
       {/* 左栏：今日 + 包。宽屏时钉住，滚动列表时复习入口一直看得到 */}
-      <aside className="mb-10 lg:sticky lg:top-6 lg:mb-0 lg:self-start">
+      <aside className="mb-8 lg:sticky lg:top-6 lg:mb-0 lg:self-start">
         {stats && (
           <TodayCard
             stats={stats}
@@ -305,16 +305,29 @@ export default function CardsPage() {
             }}
           />
         )}
-        <h2 className="mt-8 mb-1 text-xs tracking-[0.3em] text-hai">包</h2>
-        <DeckBar
-          vertical
-          decks={decks}
-          deckId={deckId}
-          allDue={stats?.dueToday}
-          onSelect={selectDeck}
-          onChanged={load}
-          onError={setError}
-        />
+        {/* 宽屏：左栏里竖排，一行一个包、带到期数。手机上左栏排在列表上面，竖排的包会把卡片
+            挤到第二屏以下，所以换成横着的一排 */}
+        <div className="hidden lg:block">
+          <h2 className="mt-8 mb-1 text-xs tracking-[0.3em] text-hai">包</h2>
+          <DeckBar
+            vertical
+            decks={decks}
+            deckId={deckId}
+            allDue={stats?.dueToday}
+            onSelect={selectDeck}
+            onChanged={load}
+            onError={setError}
+          />
+        </div>
+        <div className="mt-6 lg:hidden">
+          <DeckBar
+            decks={decks}
+            deckId={deckId}
+            onSelect={selectDeck}
+            onChanged={load}
+            onError={setError}
+          />
+        </div>
       </aside>
 
       <div className="min-w-0">
@@ -629,6 +642,10 @@ function TodayCard({
   )
 }
 
+/** 只写着词性的一段：「名詞・サ変」「他動詞」「い形容詞」 */
+const POS_ONLY =
+  /^(?:(?:名詞|動詞|自動詞|他動詞|形容詞|い形容詞|な形容詞|形容動詞|副詞|連体詞|接続詞|感動詞|助詞|助動詞|代名詞|サ変|五段|一段|カ変|接尾辞|接頭辞|名|動|形)[・･、/／\s]*)+$/
+
 /**
  * 背面常是「意思｜用法｜例句」一长串，列表里只露第一段。
  * Anki 词汇包的背面开头就是读音（「のぞく 他動詞 除去」），读音已经写在正面旁边了，
@@ -636,14 +653,24 @@ function TodayCard({
  */
 function gist(back: string | null, reading: string | null): string {
   if (!back) return ''
-  let first = stripFurigana(back.split(/[｜|\n]/).find((part) => part.trim() !== '') ?? '').trim()
-  for (const r of reading?.split('／') ?? []) {
-    if (r !== '' && first.startsWith(r) && /^[\s　]/.test(first.slice(r.length))) {
-      first = first.slice(r.length).trim()
-      break
+  const readings = (reading?.split('／') ?? []).filter((r) => r !== '')
+  // 一段就只是读音或者词性（「けいけん⏎名詞・サ変⏎经验，经历」）：跳过，露出意思那段
+  for (const part of back.split(/[｜|\n]/)) {
+    let text = stripFurigana(part).trim()
+    if (POS_ONLY.test(text)) continue
+    for (const r of readings) {
+      if (text === r) {
+        text = ''
+        break
+      }
+      if (text.startsWith(r) && /^[\s　]/.test(text.slice(r.length))) {
+        text = text.slice(r.length).trim()
+        break
+      }
     }
+    if (text !== '') return text
   }
-  return first
+  return ''
 }
 
 /** 这张卡什么时候该复习：新卡 / 待复习 / 还有几天。 */

@@ -41,13 +41,13 @@ export function ContinueStrip({
   return (
     <Link
       to={to}
-      className={`tint-${tint} group grid min-w-0 max-w-[36rem] flex-[1_1_28rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 rounded-[16px] border border-[var(--edge)] bg-[var(--tint)] px-5 py-5 text-[var(--ink)] transition duration-300 hover:-translate-y-px hover:shadow-[0_8px_22px_-16px_rgb(0_0_0/0.3)] focus-visible:outline-2 focus-visible:outline-ai`}
+      className={`tint-${tint} group grid min-w-0 max-w-[36rem] flex-[1_1_28rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[16px] border border-[var(--edge)] bg-[var(--tint)] px-4 py-5 text-[var(--ink)] transition duration-300 hover:-translate-y-px hover:shadow-[0_8px_22px_-16px_rgb(0_0_0/0.3)] focus-visible:outline-2 focus-visible:outline-ai sm:gap-5 sm:px-5`}
     >
       {mark}
       <span className="min-w-0">
-        <span className="flex items-center gap-2 text-[11px] tracking-[0.16em] opacity-85">
+        <span className="flex min-w-0 items-center gap-2 text-[11px] tracking-[0.16em] opacity-85">
           <Bookmark />
-          {eyebrow}
+          <span className="truncate">{eyebrow}</span>
         </span>
         <span lang="ja" className="mt-1 block truncate font-mincho text-2xl leading-normal tracking-[0.05em] text-sumi [&_rt]:text-[0.42em]">
           <Furigana text={title} />
@@ -58,10 +58,11 @@ export function ContinueStrip({
             {excerpt}
           </span>
         )}
-        <span className="mt-2 flex items-center gap-3 text-xs tabular-nums opacity-85">{line}</span>
+        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs whitespace-nowrap tabular-nums opacity-85">{line}</span>
       </span>
-      <span className="inline-flex items-center gap-2 rounded-full bg-sumi px-4 py-2.5 text-[13px] tracking-[0.1em] whitespace-nowrap text-washi transition group-hover:shadow-[0_10px_20px_-12px_rgb(0_0_0/0.45)]">
-        {action}
+      {/* 手机上只留一个圆的箭头：按钮的字会把标题挤成「雨の日…」，整块本来就能点 */}
+      <span className="inline-flex items-center gap-2 rounded-full bg-sumi p-3 text-[13px] tracking-[0.1em] whitespace-nowrap text-washi transition group-hover:shadow-[0_10px_20px_-12px_rgb(0_0_0/0.45)] sm:px-4 sm:py-2.5">
+        <span className="sr-only sm:not-sr-only">{action}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5">
           <path d="M4 12h15m-6-6 6 6-6 6" />
         </svg>

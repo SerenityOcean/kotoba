@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * 把词典数据导进 dict_word / dict_key / dict_gloss。平时不跑，带上
+ * 把词典数据导进 dict_word / dict_key / dict_gloss / dict_hanzi。平时不跑，带上
  * {@code --kotoba.dict.import-dir=目录} 启动时才跑，跑完就退出。会话那些组件要网页环境，
  * 所以照常起服务，只是端口随便给一个（{@code --server.port=0}），不和正在跑的后端抢 8080：
  *
@@ -39,9 +39,10 @@ import java.util.stream.Stream;
  *   <li>{@code kaikki*.jsonl}：中文维基词典的日语词条（kaikki.org 抽取），CC BY-SA；可以放好几份</li>
  *   <li>{@code n1.csv}…{@code n5.csv}：JLPT 词表（Jonathan Waller，CC BY；stephenmk/yomitan-jlpt-vocab 按 JMdict 序号整理）</li>
  *   <li>{@code TSCharacters.txt}：OpenCC 的繁转简字表，Apache 2.0；没有就不转</li>
+ *   <li>{@code JPShinjitaiCharacters.txt}：OpenCC 的日本新字体表，Apache 2.0；和上面那张一起把日文写法换成简体（dict_hanzi）</li>
  * </ul>
  *
- * 三张表整个换掉，在一个事务里：导入途中查词照常用旧的，提交之后一下子换成新的。
+ * 四张表整个换掉，在一个事务里：导入途中查词照常用旧的，提交之后一下子换成新的。
  */
 @Component
 @ConditionalOnProperty("kotoba.dict.import-dir")
@@ -82,7 +83,11 @@ class DictImportRunner implements ApplicationRunner {
         DictImport data = new DictImport(json);
         List<Path> files = list(dir);
 
+        // 两张字表要在读 JMdict 之前读好：读词条时就把写法换成简体记下来
         files.stream().filter(f -> name(f).equals("TSCharacters.txt")).findFirst().ifPresent(data::readSimplifiedTable);
+        files.stream().filter(f -> name(f).equals("JPShinjitaiCharacters.txt")).findFirst()
+                .ifPresentOrElse(data::readShinjitaiTable,
+                        () -> log.warn("目录里没有 JPShinjitaiCharacters.txt：日本新字体（経、図……）换不成简体，打简体查不到这些词"));
 
         Path jmdict = files.stream().filter(f -> name(f).startsWith("jmdict") && name(f).endsWith(".json"))
                 .findFirst()
@@ -112,7 +117,7 @@ class DictImportRunner implements ApplicationRunner {
     void write(DictImport data) {
         List<DictImport.Word> words = new ArrayList<>(data.words().values());
         tx.executeWithoutResult(status -> {
-            jdbc.execute("truncate dict_gloss, dict_key, dict_word");
+            jdbc.execute("truncate dict_hanzi, dict_gloss, dict_key, dict_word");
             insert(words);
         });
         log.info("词库写好了：{} 条", words.size());
@@ -125,7 +130,14 @@ class DictImportRunner implements ApplicationRunner {
             insertWords(batch);
             insertKeys(batch);
             insertGlosses(batch);
+            insertHanzi(batch);
         }
+    }
+
+    private void insertHanzi(List<DictImport.Word> batch) {
+        List<Object[]> rows = new ArrayList<>();
+        for (DictImport.Word w : batch) for (String key : w.hanzi) rows.add(new Object[]{key, w.id});
+        jdbc.batchUpdate("insert into dict_hanzi (key, word_id) values (?, ?)", rows);
     }
 
     private void insertWords(List<DictImport.Word> batch) {

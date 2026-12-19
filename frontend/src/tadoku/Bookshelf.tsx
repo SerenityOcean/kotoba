@@ -129,7 +129,8 @@ export default function Bookshelf() {
           )}
         </li>
         {empty && (
-          <li className="flex max-w-xs shrink-0 items-center text-xs leading-relaxed text-hai">
+          // 不能 shrink-0：手机上「放一本书」占掉一截之后，这段字会伸到屏幕外面去
+          <li className="flex min-w-[9rem] max-w-xs flex-1 items-center text-xs leading-relaxed text-hai">
             把自己的书放进来读：EPUB、PDF、TXT 都行，青空文庫下载的 ZIP 也行。读的时候一样能选中拆解、翻译、提问。
           </li>
         )}

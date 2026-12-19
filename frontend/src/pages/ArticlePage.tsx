@@ -53,8 +53,8 @@ export default function ArticlePage() {
     fetchArticle(Number(id))
       .then((loaded) => {
         setArticle(loaded)
-        // 打开就算读过；标不上也不碍着看
-        if (!loaded.read) markArticlesRead([loaded.id], true).catch(() => {})
+        // 打开就算读过；标不上也不碍着看。体验账号只读，后端会回 403，干脆不发
+        if (!loaded.read && !user?.demo) markArticlesRead([loaded.id], true).catch(() => {})
       })
       .catch((e) => {
         setError(e instanceof Error ? e.message : '加载失败')

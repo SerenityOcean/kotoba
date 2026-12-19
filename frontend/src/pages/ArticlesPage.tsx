@@ -631,7 +631,8 @@ function ArticleCard({
       ) : (
         <>
           {finished && (
-            <Seal className={`absolute top-3.5 right-3.5 transition ${menuOpen ? 'opacity-0' : 'group-hover:opacity-0'}`}>
+            // 宽屏上朱印压着「⋯」，指过来时淡出露出菜单；手机没有「指过来」，朱印让到「⋯」左边
+            <Seal className={`absolute top-3.5 right-3.5 transition [@media(hover:none)]:right-12 ${menuOpen ? 'opacity-0' : 'group-hover:opacity-0'}`}>
               読<br />了
             </Seal>
           )}

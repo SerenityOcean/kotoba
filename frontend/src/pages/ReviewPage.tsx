@@ -291,7 +291,7 @@ export default function ReviewPage() {
             fillMissing(cards)
           }
         }}
-        onHome={() => navigate('/')}
+        onHome={() => navigate('/cards')}
       />
     )
   }
@@ -328,8 +328,9 @@ export default function ReviewPage() {
           />
         )}
         <ModeToggle mode={mode} onChange={switchMode} />
+        {/* 复习是从卡片页进来的（首页并进了卡片页），退出回那儿 */}
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/cards')}
           className="text-xs text-hai transition hover:text-sumi"
         >
           退出
@@ -530,7 +531,7 @@ function Finished({
           onClick={onHome}
           className="rounded-sm border border-sumi px-6 py-2.5 text-sm transition hover:bg-sumi hover:text-washi"
         >
-          返回首页
+          回卡片
         </button>
       </div>
       {note && <p className="mt-4 text-sm text-hai">{note}</p>}

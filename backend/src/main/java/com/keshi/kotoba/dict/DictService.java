@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
  * 所以这一档再按 {@link #relevance} 加 0～9 分：考纲越低、越常用、这个意思排得越靠前的越先出来。
  * 加完也够不着上一档（62+9 &lt; 72），和前端手写条目合在一起排时不会乱。
  *
- * <p>打的全是汉字时（多半是中文），写法前缀和生僻词的写法往后放，见 {@link #hanziKeyScore}。
+ * <p>打的全是汉字时（多半是中文），写法前缀和生僻词的写法往后放，见 {@link #hanziKeyScore}；
+ * 还按日文写法的简体样子查一遍（dict_hanzi：电车 → 電車），对上 96。
  */
 @Service
 public class DictService {
@@ -48,6 +49,9 @@ public class DictService {
     private static final int RARE = 3;
     /** 100 → 58、前缀 60 → 18：都落到按意思整个对上（62 起）的下面 */
     private static final int RARE_PENALTY = 42;
+    /** 换成简体才对上（电车 → 電車）：比原样对上（100）低，比倒推活用（92）高 */
+    private static final int HANZI_EXACT = 96;
+    private static final String HANZI_VIA = "中文简体写法";
     private static final Pattern LATIN = Pattern.compile("^[a-z][a-z '\\-]*$");
     /** 「可爱的」「好看地」：中文义项里不带这些尾巴 */
     private static final Pattern CHINESE_TAIL = Pattern.compile("(的话|的|地|得|了|吗|呢)$");
@@ -84,7 +88,7 @@ public class DictService {
         direct.remove("");
         if (direct.isEmpty()) return List.of();
 
-        Map<Long, Score> scores = new HashMap<>();
+        Map<Long, List<Score>> scores = new HashMap<>();
 
         // 原样和倒推出来的原形，都是整个对上
         Map<String, Inflected> byForm = new HashMap<>();
@@ -116,9 +120,29 @@ public class DictService {
                     escapeLike(key) + "%", key, PREFIX_LIMIT);
         }
 
-        // 按意思：中文（可爱 → かわいい），或者整个英文词（cute）
         String gloss = DictText.glossKey(raw);
         boolean chinese = CJK.matcher(gloss).find();
+        // 打的全是汉字（多半是中文）
+        boolean hanziOnly = chinese && !KANA.matcher(raw).find();
+
+        // 简体写法：电车 → 電車、经济 → 経済，前缀也算（图书 → 図書館）。比原样对上低一点
+        if (hanziOnly) {
+            List<String> hanzi = List.copyOf(direct);
+            jdbc.query("select word_id from dict_hanzi where key = any(?)",
+                    ps -> ps.setArray(1, textArray(ps.getConnection(), hanzi)),
+                    (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), HANZI_EXACT, HANZI_VIA, Gloss.NONE));
+            for (String key : direct) {
+                jdbc.query("""
+                                select h.word_id from dict_hanzi h join dict_word w on w.id = h.word_id
+                                where h.key like ? escape '\\' and h.key <> ?
+                                order by w.rank, length(h.key), w.id limit ?
+                                """,
+                        (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), 72, null, Gloss.NONE),
+                        escapeLike(key) + "%", key, PREFIX_LIMIT);
+            }
+        }
+
+        // 按意思：中文（可爱 → かわいい），或者整个英文词（cute）
         Set<String> terms = new LinkedHashSet<>();
         if (chinese || LATIN.matcher(gloss).matches()) {
             terms.add(gloss);
@@ -149,20 +173,28 @@ public class DictService {
 
         if (scores.isEmpty()) return List.of();
         Map<Long, Row> rows = load(scores.keySet());
-        // 打的全是汉字（多半是中文）：生僻词靠写法对上的往后放，让按意思对上的常用词先出来 ——
+        // 全是汉字时，生僻词靠写法对上的往后放，让按意思对上的常用词先出来 ——
         // 「吃」原样对上的是麻将的チー，想找的是食べる
-        boolean hanziOnly = chinese && !KANA.matcher(raw).find();
+        // 一个词常同时从几条路对上（かわいい：意思对上「可爱」，简体写法「可爱い」又以「可爱」开头），
+        // 每条路各自算出最后的分数再取最高的 —— 先比原始分的话，前缀的 72 会盖掉意思的 62，降完却只剩 60
         List<DictViews.Hit> hits = new ArrayList<>();
-        for (Map.Entry<Long, Score> e : scores.entrySet()) {
+        for (Map.Entry<Long, List<Score>> e : scores.entrySet()) {
             Row row = rows.get(e.getKey());
             if (row == null) continue;
-            Score score = e.getValue();
-            int total = switch (score.gloss()) {
-                case NONE -> hanziOnly ? hanziKeyScore(score.score(), row.rank) : score.score();
-                case EXACT -> score.score() + relevance(row.word, terms, true);
-                case PREFIX -> score.score() + relevance(row.word, terms, false);
-            };
-            hits.add(new DictViews.Hit(row.word, total, score.via()));
+            Score best = null;
+            int bestTotal = Integer.MIN_VALUE;
+            for (Score score : e.getValue()) {
+                int total = switch (score.gloss()) {
+                    case NONE -> hanziOnly ? hanziKeyScore(score.score(), row.rank) : score.score();
+                    case EXACT -> score.score() + relevance(row.word, terms, true);
+                    case PREFIX -> score.score() + relevance(row.word, terms, false);
+                };
+                if (total > bestTotal) {
+                    bestTotal = total;
+                    best = score;
+                }
+            }
+            hits.add(new DictViews.Hit(row.word, bestTotal, best.via()));
         }
         hits.sort(Comparator.<DictViews.Hit>comparingInt(h -> -h.score())
                 .thenComparingInt(h -> rows.get(seq(h)).rank)
@@ -287,9 +319,17 @@ public class DictService {
         return out;
     }
 
-    private static void bump(Map<Long, Score> scores, long id, int score, String via, Gloss gloss) {
-        Score old = scores.get(id);
-        if (old == null || score > old.score()) scores.put(id, new Score(score, via, gloss));
+    /** 记下这个词从哪条路对上、多少分；同一条路（同一种 gloss）只留分高的 */
+    private static void bump(Map<Long, List<Score>> scores, long id, int score, String via, Gloss gloss) {
+        List<Score> list = scores.computeIfAbsent(id, k -> new ArrayList<>(2));
+        for (int i = 0; i < list.size(); i++) {
+            Score old = list.get(i);
+            if (old.gloss() == gloss) {
+                if (score > old.score()) list.set(i, new Score(score, via, gloss));
+                return;
+            }
+        }
+        list.add(new Score(score, via, gloss));
     }
 
     private static Array textArray(java.sql.Connection connection, List<String> values) throws SQLException {

@@ -32,6 +32,7 @@ import java.util.regex.Pattern;
  *       按「写法 + 读音」挂到 JMdict 的词条上，挂不上的丢掉。</li>
  *   <li>JLPT 词表（按 JMdict 序号列的 CSV）：N5～N1。</li>
  *   <li>OpenCC 的繁转简字表：维基词典的释义简繁混写，统一成简体。</li>
+ *   <li>OpenCC 的日本新字体表：和繁转简一起，把日文写法换成简体（経済 → 经济），打简体也查得到。</li>
  * </ul>
  */
 final class DictImport {
@@ -52,6 +53,8 @@ final class DictImport {
         final Set<String> keys;
         /** 所有读音（规范化过），对维基词典的读音用 */
         final Set<String> readings;
+        /** 带汉字的写法换成中文简体的样子（電車 → 电车），和原样一样的不记 */
+        final Set<String> hanzi = new LinkedHashSet<>();
         Integer level;
         final List<String> senses = new ArrayList<>();
         final List<Example> examples = new ArrayList<>();
@@ -96,6 +99,8 @@ final class DictImport {
 
     private final ObjectMapper json;
     private final Map<Integer, String> simplified = new HashMap<>();
+    /** 日本新字体 → 繁体（JPShinjitaiCharacters.txt）：経 → 經 */
+    private final Map<Integer, String> japaneseToTraditional = new HashMap<>();
     private final Map<Long, Word> words = new LinkedHashMap<>();
     /** 规范化的写法 → 有这个写法的词条 */
     private final Map<String, List<Word>> byForm = new HashMap<>();
@@ -131,6 +136,44 @@ final class DictImport {
         return DictText.toSimplified(text, simplified);
     }
 
+    /**
+     * JPShinjitaiCharacters.txt：一行「日本新字体<Tab>繁体 [别的写法…]」（学→學、経→經、図→圖）。
+     * 日文写法换简体时先换回繁体再繁转简：経 → 經 → 经。取第一个和新字体不一样的写法。
+     */
+    void readShinjitaiTable(Path file) {
+        for (String line : lines(file)) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            String[] parts = line.split("\t");
+            if (parts.length < 2) continue;
+            String shinjitai = parts[0].strip();
+            if (shinjitai.codePointCount(0, shinjitai.length()) != 1) continue;
+            for (String traditional : parts[1].strip().split("\\s+")) {
+                if (traditional.codePointCount(0, traditional.length()) == 1 && !traditional.equals(shinjitai)) {
+                    japaneseToTraditional.putIfAbsent(shinjitai.codePointAt(0), traditional);
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * 日文写法换成中文简体：電車 → 电车（繁转简直接有）、経済 → 经济（新字体先换回繁体）、
+     * 学校 → 学校（本来就一样）。两张表都没有的字照原样。
+     */
+    String hanziOf(String japanese) {
+        StringBuilder out = new StringBuilder(japanese.length());
+        japanese.codePoints().forEach(cp -> {
+            String s = simplified.get(cp);
+            if (s == null) {
+                String traditional = japaneseToTraditional.get(cp);
+                if (traditional != null) s = simplified.getOrDefault(traditional.codePointAt(0), traditional);
+            }
+            if (s != null) out.append(s);
+            else out.appendCodePoint(cp);
+        });
+        return out.toString();
+    }
+
     // ---- JMdict ---------------------------------------------------------------
 
     /** jmdict-simplified 的 JSON：{ ..., "words": [ {...}, ... ] }，词条一个个流式读，不整个读进内存 */
@@ -153,7 +196,14 @@ final class DictImport {
 
     private void add(Word word) {
         words.put(word.id, word);
-        for (String key : word.keys) byForm.computeIfAbsent(key, k -> new ArrayList<>(1)).add(word);
+        for (String key : word.keys) {
+            byForm.computeIfAbsent(key, k -> new ArrayList<>(1)).add(word);
+            // 带汉字的写法再记一份简体的样子，和原样不一样才记
+            if (DictText.hasCjk(key)) {
+                String hanzi = hanziOf(key);
+                if (!word.keys.contains(hanzi)) word.hanzi.add(hanzi);
+            }
+        }
     }
 
     static Word fromJmdict(JsonNode node) {
