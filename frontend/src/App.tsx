@@ -8,6 +8,7 @@ import {
   useLocation,
   useNavigate,
   useNavigationType,
+  useParams,
 } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -36,6 +37,10 @@ const AnalyzePage = lazyPage(() => import('./pages/AnalyzePage'))
 const TadokuPage = lazyPage(() => import('./pages/TadokuPage'))
 const TadokuArticlePage = lazyPage(() => import('./pages/TadokuArticlePage'))
 const BookPage = lazyPage(() => import('./pages/BookPage'))
+const ListenPage = lazyPage(() => import('./pages/ListenPage'))
+const RealPage = lazyPage(() => import('./pages/RealPage'))
+const WatchPage = lazyPage(() => import('./pages/WatchPage'))
+const BringPage = lazyPage(() => import('./pages/BringPage'))
 const DictPage = lazyPage(() => import('./pages/DictPage'))
 const ArticlesPage = lazyPage(() => import('./pages/ArticlesPage'))
 const ArticlePage = lazyPage(() => import('./pages/ArticlePage'))
@@ -203,7 +208,10 @@ function Kotoba() {
   }, [theme, papered, paper, dark])
 
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
-  const wide = /^\/(?:reading|exam|tadoku)\/[^/]+$|^\/tadoku\/books\/[^/]+$/.test(location.pathname)
+  const wide =
+    /^\/(?:reading|exam|tadoku)\/(?!bring$)[^/]+$|^\/(?:reading|tadoku)\/books\/[^/]+$|^\/tadoku\/(?:listen|real|watch)\/[^/]+$/.test(
+      location.pathname,
+    )
   // 登录页只有一块内容，没有导航在右边配重，靠左排会明显偏心 —— 单独收窄居中
   // 找回密码、邮件链接落地页同理；但已登录的人点开邮件链接时照常显示导航
   const centered = !user && SIGNED_OUT_PAGES.includes(location.pathname)
@@ -211,9 +219,11 @@ function Kotoba() {
   const landing = ready && !user && location.pathname === '/'
 
   // 资料页的卡片两列排，和展示页一样宽一些
-  const library = /^\/(?:library(?:\/[^/]+)?|tadoku)$/.test(location.pathname)
+  const library = /^\/(?:library(?:\/[^/]+)?|tadoku|tadoku\/bring|reading)$/.test(location.pathname)
 
   const width = centered ? 'max-w-sm' : wide ? 'max-w-6xl' : landing || library ? 'max-w-5xl' : 'max-w-3xl'
+  // 页头在所有登录后的页面都是同一个宽度（和多読一样）：点哪一块、打开哪篇，狐狸和导航都待在原地
+  const headerWidth = centered ? 'max-w-sm' : 'max-w-5xl'
 
   // 手机底下那排导航：读文章、做卷子、复习、拆解时收起来 —— 这几页底下有自己的东西
   // （拆解的弹层、题号条、打字框），而且读的时候屏幕越干净越好
@@ -233,9 +243,11 @@ function Kotoba() {
       >
         跳到正文
       </a>
-      <div className={`mx-auto px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'} ${width}`}>
+      <div className={`px-4 pt-8 sm:px-8 sm:py-16 ${tabBar ? 'pb-28' : 'pb-10'}`}>
+        {/* 页头的宽度不跟着正文变：正文窄的页面（阅读、卡片……）以前页头也跟着窄，
+            导航挤到狐狸下面一行，在几页之间切换时整排导航上下左右地跳 */}
         <header
-          className={`mb-9 flex flex-wrap items-end gap-x-8 gap-y-5 sm:mb-16 ${
+          className={`mx-auto mb-9 flex flex-wrap items-end gap-x-8 gap-y-5 sm:mb-16 ${headerWidth} ${
             centered ? 'justify-center text-center' : 'justify-between'
           }`}
         >
@@ -287,177 +299,213 @@ function Kotoba() {
           )}
         </header>
 
-        {user?.demo && <DemoBanner />}
+        <div className={`mx-auto ${width}`}>
+          {user?.demo && <DemoBanner />}
 
-        <main id="main" tabIndex={-1} className="outline-none">
-          {/* 某一页渲染出错时只换掉这一块，页头和导航还在，点去别页就恢复 */}
-          <ErrorBoundary resetKey={location.pathname}>
-            {/* 还没问出"我是谁"之前先别渲染路由，否则会闪一下登录页 */}
-            {!ready ? (
-              <Loading />
-            ) : (
-              <Suspense fallback={<Loading />}>
-                <Routes>
-                  <Route path="/login" element={<LoginRoute />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  {/* 这两个是邮件链接的落地页，登没登录都能打开 */}
-                  <Route path="/reset-password" element={<ResetPasswordPage />} />
-                  <Route path="/verify-email" element={<VerifyEmailPage />} />
-                  <Route
-                    path="/account"
-                    element={
-                      <RequireAuth>
-                        {/* 体验账号大家共用，账号设置一概不开放（后端也拦着） */}
-                        {user?.demo ? <DemoAccountNotice /> : <AccountPage />}
-                      </RequireAuth>
-                    }
-                  />
-                  {/* 没登录的人看到的首页是展示页，不再直接跳去登录 */}
-                  <Route path="/" element={user ? <HomePage /> : <LandingPage />} />
-                  <Route
-                    path="/review"
-                    element={
-                      <RequireAuth>
-                        <ReviewPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/reading"
-                    element={
-                      <RequireAuth>
-                        <ArticlesPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/reading/:id"
-                    element={
-                      <RequireAuth>
-                        <ArticlePage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/reading/:id/edit"
-                    element={
-                      <RequireAuth>
-                        <ArticleEditPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/exam"
-                    element={
-                      <RequireAuth>
-                        <ExamsPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/exam/:id"
-                    element={
-                      <RequireAuth>
-                        <ExamPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/tadoku"
-                    element={
-                      <RequireAuth>
-                        <TadokuPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/tadoku/:id"
-                    element={
-                      <RequireAuth>
-                        <TadokuArticlePage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/tadoku/books/:id"
-                    element={
-                      <RequireAuth>
-                        <BookPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/dict"
-                    element={
-                      <RequireAuth>
-                        <DictPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/dict/:id"
-                    element={
-                      <RequireAuth>
-                        <DictPage />
-                      </RequireAuth>
-                    }
-                  />
-                  {/* 拆解页不在导航里了（读的时候选中就能拆），旧链接还打得开 */}
-                  <Route
-                    path="/analyze"
-                    element={
-                      <RequireAuth>
-                        <AnalyzePage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/cards"
-                    element={
-                      <RequireAuth>
-                        <CardsPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/higan"
-                    element={
-                      <RequireAuth>
-                        <HiganPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/library"
-                    element={
-                      <RequireAuth>
-                        <LibraryPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path="/library/:slug"
-                    element={
-                      <RequireAuth>
-                        <PackPage />
-                      </RequireAuth>
-                    }
-                  />
-                  {/* 访问统计：导航里没有入口，主人自己敲地址进来；别人看到的是「这里什么也没有」 */}
-                  <Route
-                    path="/stats"
-                    element={
-                      <RequireAuth>
-                        <StatsPage notFound={<NotFound />} />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            )}
-          </ErrorBoundary>
-        </main>
+          <main id="main" tabIndex={-1} className="outline-none">
+            {/* 某一页渲染出错时只换掉这一块，页头和导航还在，点去别页就恢复 */}
+            <ErrorBoundary resetKey={location.pathname}>
+              {/* 还没问出"我是谁"之前先别渲染路由，否则会闪一下登录页 */}
+              {!ready ? (
+                <Loading />
+              ) : (
+                <Suspense fallback={<Loading />}>
+                  <Routes>
+                    <Route path="/login" element={<LoginRoute />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    {/* 这两个是邮件链接的落地页，登没登录都能打开 */}
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route path="/verify-email" element={<VerifyEmailPage />} />
+                    <Route
+                      path="/account"
+                      element={
+                        <RequireAuth>
+                          {/* 体验账号大家共用，账号设置一概不开放（后端也拦着） */}
+                          {user?.demo ? <DemoAccountNotice /> : <AccountPage />}
+                        </RequireAuth>
+                      }
+                    />
+                    {/* 没登录的人看到的首页是展示页，不再直接跳去登录 */}
+                    <Route path="/" element={user ? <HomePage /> : <LandingPage />} />
+                    <Route
+                      path="/review"
+                      element={
+                        <RequireAuth>
+                          <ReviewPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/reading"
+                      element={
+                        <RequireAuth>
+                          <ArticlesPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/reading/books/:id"
+                      element={
+                        <RequireAuth>
+                          <BookPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/reading/:id"
+                      element={
+                        <RequireAuth>
+                          <ArticlePage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/reading/:id/edit"
+                      element={
+                        <RequireAuth>
+                          <ArticleEditPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/exam"
+                      element={
+                        <RequireAuth>
+                          <ExamsPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/exam/:id"
+                      element={
+                        <RequireAuth>
+                          <ExamPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku"
+                      element={
+                        <RequireAuth>
+                          <TadokuPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku/:id"
+                      element={
+                        <RequireAuth>
+                          <TadokuArticlePage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku/bring"
+                      element={
+                        <RequireAuth>
+                          <BringPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku/listen/:slug"
+                      element={
+                        <RequireAuth>
+                          <ListenPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku/real/:slug"
+                      element={
+                        <RequireAuth>
+                          <RealPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/tadoku/watch/:id"
+                      element={
+                        <RequireAuth>
+                          <WatchPage />
+                        </RequireAuth>
+                      }
+                    />
+                    {/* 书以前放在多読里，旧链接、书签还能打开 */}
+                    <Route path="/tadoku/books/:id" element={<OldBookLink />} />
+                    <Route
+                      path="/dict"
+                      element={
+                        <RequireAuth>
+                          <DictPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/dict/:id"
+                      element={
+                        <RequireAuth>
+                          <DictPage />
+                        </RequireAuth>
+                      }
+                    />
+                    {/* 拆解页不在导航里了（读的时候选中就能拆），旧链接还打得开 */}
+                    <Route
+                      path="/analyze"
+                      element={
+                        <RequireAuth>
+                          <AnalyzePage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/cards"
+                      element={
+                        <RequireAuth>
+                          <CardsPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/higan"
+                      element={
+                        <RequireAuth>
+                          <HiganPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/library"
+                      element={
+                        <RequireAuth>
+                          <LibraryPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="/library/:slug"
+                      element={
+                        <RequireAuth>
+                          <PackPage />
+                        </RequireAuth>
+                      }
+                    />
+                    {/* 访问统计：导航里没有入口，主人自己敲地址进来；别人看到的是「这里什么也没有」 */}
+                    <Route
+                      path="/stats"
+                      element={
+                        <RequireAuth>
+                          <StatsPage notFound={<NotFound />} />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              )}
+            </ErrorBoundary>
+          </main>
+        </div>
       </div>
 
       {tabBar && <TabBar />}
@@ -678,4 +726,10 @@ function NotFound() {
       </NavLink>
     </div>
   )
+}
+
+/** /tadoku/books/:id → /reading/books/:id */
+function OldBookLink() {
+  const { id } = useParams()
+  return <Navigate to={`/reading/books/${id}`} replace />
 }

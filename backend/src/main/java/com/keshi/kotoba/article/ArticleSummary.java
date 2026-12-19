@@ -19,7 +19,7 @@ public record ArticleSummary(
         Instant createdAt
 ) {
 
-    private static final int EXCERPT_LENGTH = 60;
+    private static final int EXCERPT_LENGTH = 120;
 
     public static ArticleSummary from(Article article) {
         // 先剥注音再截断：方括号既占字数配额，又可能从注音中间被切断，

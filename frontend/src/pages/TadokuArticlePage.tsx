@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { copyTadoku, fetchTadokuArticle, markTadokuRead, setTadokuSaved } from '../api'
 import type { TadokuArticle } from '../api'
+import { useAuth } from '../auth-context'
 import AnalysisPanel from '../components/AnalysisPanel'
 import Furigana from '../components/Furigana'
 import SentenceBar from '../components/SentenceBar'
 import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
+import { genreOf, logInput } from '../media/log'
 import { useSelectionAnalysis } from '../selection'
 import { levelName, minutes, patchShelf } from '../tadoku/shelf'
 import Loading from '../components/Loading'
@@ -28,6 +30,8 @@ export default function TadokuArticlePage() {
   const { showPanel, close } = selection
   const [furigana, cycleFurigana] = useFuriganaMode('kotoba:tadoku-furigana', 'hard')
   const fin = useRef<HTMLParagraphElement>(null)
+  const { user } = useAuth()
+  const userId = user?.id
 
   useEffect(() => {
     if (!id) return
@@ -40,14 +44,15 @@ export default function TadokuArticlePage() {
       .catch((e) => setError(e instanceof Error ? e.message : '加载失败'))
   }, [id, close])
 
-  // 读到「終」才算读过
-  const unread = article !== null && !article.read
+  // 读到「終」才算读过。日本語の地図那边另记一笔（以前读过的，再读到底时补记上）
   useEffect(() => {
     const mark = fin.current
-    if (!unread || !mark || !article) return
+    if (!mark || !article) return
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return
       observer.disconnect()
+      logInput(userId, { key: `read:${article.id}`, medium: 'read', genre: genreOf(article.kind), amount: article.length })
+      if (article.read) return
       setArticle((now) => now && { ...now, read: true })
       patchShelf(article.id, { read: true })
       // 体验账号是只读的，记不上就算了
@@ -55,7 +60,7 @@ export default function TadokuArticlePage() {
     })
     observer.observe(mark)
     return () => observer.disconnect()
-  }, [unread, article])
+  }, [article, userId])
 
   if (error) return <p className="text-sm text-shu">{error}</p>
   if (!article) return <Loading />
@@ -88,7 +93,7 @@ export default function TadokuArticlePage() {
     <div className={showPanel ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start xl:gap-12' : ''}>
       {/* 弹层盖住底部时给正文留出余量。侧栏模式不需要 */}
       <div className={showPanel ? 'pb-[72vh] xl:pb-0' : ''}>
-        <Link to="/tadoku" className="text-xs text-hai transition hover:text-sumi">
+        <Link to="/tadoku" state={{ restore: true }} className="text-xs text-hai transition hover:text-sumi">
           ← 多読
         </Link>
 
@@ -149,7 +154,7 @@ export default function TadokuArticlePage() {
             >
               {article.saved ? '已在稍后读' : '稍后读'}
             </button>
-            <Link to="/tadoku" className="rounded-sm border border-usu px-4 py-2 text-hai transition hover:border-hai hover:text-sumi">
+            <Link to="/tadoku" state={{ restore: true }} className="rounded-sm border border-usu px-4 py-2 text-hai transition hover:border-hai hover:text-sumi">
               回到多読
             </Link>
           </div>

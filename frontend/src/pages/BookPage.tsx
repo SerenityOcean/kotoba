@@ -131,8 +131,8 @@ export default function BookPage() {
     return (
       <div className="py-20 text-center">
         <p className="font-mincho text-xl">{error}</p>
-        <Link to="/tadoku" className="mt-6 inline-block text-sm text-ai hover:underline">
-          回到多読
+        <Link to="/reading" className="mt-6 inline-block text-sm text-ai hover:underline">
+          回到阅读
         </Link>
       </div>
     )
@@ -152,7 +152,7 @@ export default function BookPage() {
     if (!book || userId === undefined) return
     if (!window.confirm(`从书架上拿掉「${book.title}」？\n这台设备上存的这本书会删掉，要读得重新导入。`)) return
     await deleteBook(userId, book.id)
-    navigate('/tadoku')
+    navigate('/reading')
   }
 
   const current = book.chapters[chapter]
@@ -167,8 +167,8 @@ export default function BookPage() {
       </div>
 
       <div className={showPanel ? 'pb-[72vh] xl:pb-0' : ''}>
-        <Link to="/tadoku" className="text-xs text-hai transition hover:text-sumi">
-          ← 多読
+        <Link to="/reading" className="text-xs text-hai transition hover:text-sumi">
+          ← 阅读
         </Link>
 
         <article className={`mx-auto mt-8 max-w-[40rem] ${FURIGANA_CLASS[furigana]}`}>

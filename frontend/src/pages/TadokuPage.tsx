@@ -1,23 +1,88 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { fetchTadoku, setTadokuSaved } from '../api'
 import type { TadokuCard } from '../api'
 import Furigana from '../components/Furigana'
+import { MEDIUM_LABEL } from '../media/log'
+import type { Medium } from '../media/log'
 import { useMasonry } from '../self/masonry'
-import Bookshelf from '../tadoku/Bookshelf'
+import InputBand from '../tadoku/InputBand'
+import { ListenShelf, RealShelf, WatchShelf } from '../tadoku/MediaShelves'
 import { cachedShelf, keepShelf, levelName, minutes, patchShelf } from '../tadoku/shelf'
 
 /** 难度一栏：全部，然后从易到难 */
 const LEVELS: (number | null)[] = [null, 5, 4, 3, 2, 1]
 
 /**
- * 多読：挑好的、大致读得懂的日语文章，三列瀑布往下翻，点开就读。
- * 可理解性输入靠的是量 —— 所以这里不做别的，只管让人一篇接一篇地读下去。
+ * 多読：大致看得懂的日语，一样接一样地碰下去。可理解性输入靠的是量，也靠广度 ——
+ * 所以不只文章：四种媒介各一栏，地址栏里 `?m=listen` 这样记着在哪一栏。
  *
- * 卡片三种样子（后端的 style）：带色块封面的、纯文字的、只有一段引文的。
+ * - 読む：挑好的文章，三列瀑布往下翻（ReadShelf）
+ * - 聴く：站里写的对话和广播，合成语音一句句读
+ * - 観る：自己带进来的视频、音频，配日文字幕
+ * - 生の日本語：告示、菜单、聊天记录这些课本外的日语
+ *
+ * 顶上的「日本語の地図」把碰过的体裁铺成格子，提醒去补没碰过的那几种。
+ */
+const MEDIA: Medium[] = ['read', 'listen', 'watch', 'real']
+
+/** 每种媒介在筛选条那一行的一句说明 */
+const MEDIUM_HINT: Record<Medium, string> = {
+  read: '挑好的日语文章',
+  listen: '对话和广播：先盲听，再看字，最后跟读',
+  watch: '自己带进来的视频、音频，配日文字幕',
+  real: '告示、菜单、聊天、说明书……街上的日语',
+}
+
+export default function TadokuPage() {
+  const [params, setParams] = useSearchParams()
+  const raw = params.get('m')
+  const medium: Medium = MEDIA.includes(raw as Medium) ? (raw as Medium) : 'read'
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h1 className="font-mincho text-2xl tracking-[0.08em]">今日の読みもの</h1>
+        <p className="text-xs text-hai">读、听、看、街上的字，什么都碰一点。看不懂的地方，选中它：拆解、翻译、提问。</p>
+      </div>
+
+      <InputBand />
+
+      <nav aria-label="媒介" className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-2 border-b border-usu">
+        {MEDIA.map((m) => (
+          <button
+            key={m}
+            onClick={() => setParams(m === 'read' ? {} : { m }, { replace: true })}
+            aria-current={medium === m ? 'page' : undefined}
+            className={`-mb-px border-b-2 pb-2.5 font-mincho text-[0.95rem] tracking-[0.12em] transition ${
+              medium === m ? 'border-shu text-sumi' : 'border-transparent text-hai hover:text-sumi'
+            }`}
+          >
+            {MEDIUM_LABEL[m]}
+          </button>
+        ))}
+        <span className="mb-2.5 hidden text-[11px] text-hai md:inline">{MEDIUM_HINT[medium]}</span>
+        <Link to="/tadoku/bring" className="mb-2 ml-auto rounded-full border border-usu px-3 py-1 text-xs text-hai transition hover:border-hai hover:text-sumi">
+          ＋ 带进来
+        </Link>
+      </nav>
+
+      {/* 至少留一屏高：换到只有几篇的筛选时页面不会骤然变矮，筛选条停在原处，不跳回顶上 */}
+      <div className="min-h-svh">
+        {medium === 'read' && <ReadShelf />}
+        {medium === 'listen' && <ListenShelf />}
+        {medium === 'watch' && <WatchShelf />}
+        {medium === 'real' && <RealShelf />}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 読む：挑好的文章。卡片三种样子（后端的 style）：带色块封面的、纯文字的、只有一段引文的。
  * 读完的变淡、标「読了」；右上角的书签存进「稍后读」。滚到底自动接下一页。
  */
-export default function TadokuPage() {
+function ReadShelf() {
   const navigate = useNavigate()
   const [level, setLevel] = useState<number | null>(null)
   const [kind, setKind] = useState<string | null>(null)
@@ -36,8 +101,12 @@ export default function TadokuPage() {
   const end = useRef<HTMLDivElement>(null)
   const grid = useMasonry<HTMLDivElement>([items])
 
-  // 读完回来：停在原来的位置
-  const restore = useRef(cached?.scrollY ?? null)
+  // 读完回来（浏览器后退，或文章页上的「← 多読」带着 restore）：停在原来的位置。
+  // 从导航、别的页面点进来是新来一趟，从顶上看起 —— 不然一打开就跳到上回翻到的地方
+  const navigationType = useNavigationType()
+  const state = useLocation().state as { restore?: boolean } | null
+  const back = navigationType === 'POP' || state?.restore === true
+  const restore = useRef(back ? (cached?.scrollY ?? null) : null)
   useEffect(() => {
     if (restore.current !== null) window.scrollTo(0, restore.current)
     restore.current = null
@@ -123,14 +192,7 @@ export default function TadokuPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h1 className="font-mincho text-2xl tracking-[0.08em]">今日の読みもの</h1>
-        <p className="text-xs text-hai">挑好的日语文章，点开就读。读到看不懂的，选中它：拆解、翻译、提问。</p>
-      </div>
-
-      <Bookshelf />
-
-      <div className="sticky top-0 z-10 -mx-4 mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-usu bg-washi/90 px-4 py-3 text-xs text-hai backdrop-blur-sm sm:-mx-8 sm:px-8">
+      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-usu bg-washi/90 px-4 py-3 text-xs text-hai backdrop-blur-sm sm:-mx-8 sm:px-8">
         <Group label="难度">
           {LEVELS.map((value) => (
             <Pill key={String(value)} on={level === value} onClick={() => setLevel(value)}>

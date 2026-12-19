@@ -6,8 +6,8 @@ import { listBooks, progressOf, saveBook } from '../books/store'
 import type { BookMeta } from '../books/store'
 
 /**
- * 多読最上面的一排：自己放进来的书。EPUB、PDF、TXT（青空文庫的注音也认），
- * 在这台设备上解析、存在这台设备上，读的时候和多読的文章一样能选中拆解、翻译、提问。
+ * 阅读页最上面的一排：自己放进来的书。EPUB、PDF、TXT（青空文庫的注音也认），
+ * 在这台设备上解析、存在这台设备上，读的时候和存下的文章一样能选中拆解、翻译、提问。
  *
  * 封面是按书名配的色块，书名竖着排，像书脊；下面一道细线是读到哪了。
  * 宽屏上也能把文件直接拖到这一排上。
@@ -136,7 +136,7 @@ function BookTile({ book }: { book: BookMeta }) {
   const status = book.finishedAt ? '読了' : book.openedAt === null ? '还没读' : `读到 ${percent}%`
 
   return (
-    <Link to={`/tadoku/books/${book.id}`} className="group block w-[7.25rem] outline-offset-4" title={book.title}>
+    <Link to={`/reading/books/${book.id}`} className="group block w-[7.25rem] outline-offset-4" title={book.title}>
       <div
         className={`tint-${book.tint} relative aspect-[3/4] overflow-hidden rounded-[6px] border border-[var(--edge)] bg-[var(--tint)] text-[var(--ink)] shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:shadow-[0_14px_26px_-14px_rgb(0_0_0/0.35)]`}
       >
