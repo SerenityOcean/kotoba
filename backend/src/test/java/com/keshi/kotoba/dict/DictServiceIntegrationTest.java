@@ -89,7 +89,9 @@ class DictServiceIntegrationTest {
     @Test
     @DisplayName("中文意思反查：可爱、可爱的、讨人喜欢都找到かわいい；英文整词也行")
     void byMeaning() {
-        assertEquals(62, hit(dict.search("可爱", List.of("可爱"), List.of()), "j9000000001").orElseThrow().score());
+        // 62 起，按考纲、常用、第一义项加分（N5 +4、常用 +2、第一义项 +3）
+        assertEquals(62 + 4 + 2 + 3,
+                hit(dict.search("可爱", List.of("可爱"), List.of()), "j9000000001").orElseThrow().score());
         assertTrue(hit(dict.search("可爱的", List.of("可爱的"), List.of()), "j9000000001").isPresent());
         assertTrue(hit(dict.search("讨人", List.of("讨人"), List.of()), "j9000000001").isPresent());
         assertTrue(hit(dict.search("meet", List.of("meet"), List.of()), "j9000000004").isPresent());
@@ -112,5 +114,51 @@ class DictServiceIntegrationTest {
     @DisplayName("LIKE 的通配符当普通字查，不会一把全拉出来")
     void likeEscaped() {
         assertTrue(dict.search("%", List.of("%"), List.of()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("加分：N5 常用词、第一义项对上的排前面；整个对上的加分够不着上一档")
+    void relevance() {
+        DictViews.Word kawaii = word(5, true, List.of("心爱的，心疼的", "可爱的，动人的"));
+        DictViews.Word aikyou = word(1, true, List.of("可爱；好感，亲切"));
+        DictViews.Word rare = word(null, false, List.of("可爱"));
+        var terms = java.util.Set.of("可爱", "可爱的");
+
+        assertEquals(4 + 2 + 2, DictService.relevance(kawaii, terms, true));
+        assertEquals(0 + 2 + 3, DictService.relevance(aikyou, terms, true));
+        assertEquals(3, DictService.relevance(rare, terms, true));
+        assertEquals(4 + 2, DictService.relevance(kawaii, terms, false));
+        assertTrue(62 + DictService.relevance(word(5, true, List.of("可爱")), terms, true) < 72);
+    }
+
+    private static DictViews.Word word(Integer level, boolean common, List<String> senses) {
+        return new DictViews.Word("word", "j1", "x", "x", null, null, null, level, senses, List.of(),
+                List.of(), List.of(), common, "jmdict");
+    }
+
+    @Test
+    @DisplayName("真词库（本机导过才跑）：常用词按中文意思查排第一，同形同义的不重复")
+    void realDictionaryRanking() {
+        Long words = jdbc.queryForObject("select count(*) from dict_word where id < 9000000000", Long.class);
+        org.junit.jupiter.api.Assumptions.assumeTrue(words != null && words > 100_000, "本机没导真词库");
+
+        assertEquals("かわいい", first("可爱"));
+        assertEquals("かわいい", first("可爱的"));
+        assertEquals("食べる", first("吃"));
+        assertEquals("学校", first("学校"));
+        assertEquals("こんにちは", first("你好"));
+        assertEquals("友達", first("朋友"));
+        assertEquals("食べる", first("eat"));
+        // 日语的「便宜」是方便的意思，原样对上排第一；中文的便宜（安い）紧跟着
+        assertTrue(dict.search("便宜", List.of("便宜"), List.of()).stream().limit(3)
+                .anyMatch(h -> h.entry().headword().equals("安い")));
+
+        List<DictViews.Hit> sweet = dict.search("甜蜜", List.of("甜蜜"), List.of());
+        assertEquals(sweet.stream().map(h -> h.entry().headword() + "|" + h.entry().reading() + "|"
+                + h.entry().senses()).distinct().count(), sweet.size());
+    }
+
+    private String first(String query) {
+        return dict.search(query, List.of(query), List.of()).getFirst().entry().headword();
     }
 }

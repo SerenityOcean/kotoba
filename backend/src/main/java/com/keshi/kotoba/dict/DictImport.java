@@ -433,9 +433,27 @@ final class DictImport {
         int newline = g.lastIndexOf('\n');
         if (newline >= 0) g = g.substring(newline + 1);
         g = BRACKETED_READING.matcher(g).replaceAll("").strip();
+        g = unwiki(g);
         while (g.endsWith("。") || g.endsWith("；") || g.endsWith(";")) g = g.substring(0, g.length() - 1).strip();
         return g;
     }
+
+    /**
+     * 维基词典的链接偶尔没转干净：「[[立刻]]」「地方政府|地方政府]]名」「廉价，[便宜]]」都只留字面。
+     * 「[接动词连体形下]」这种成对的方括号是用法说明，留着。
+     */
+    static String unwiki(String text) {
+        String g = WIKI_LINK.matcher(text).replaceAll("$1");
+        g = WIKI_LINK_TAIL.matcher(g).replaceAll("$1");
+        g = g.replace("[[", "").replace("]]", "");
+        if (g.chars().filter(c -> c == '[').count() != g.chars().filter(c -> c == ']').count()) {
+            g = g.replace("[", "").replace("]", "");
+        }
+        return g;
+    }
+
+    private static final Pattern WIKI_LINK = Pattern.compile("\\[\\[(?:[^\\]|]*\\|)?([^\\]]*)\\]\\]");
+    private static final Pattern WIKI_LINK_TAIL = Pattern.compile("[^\\s，,；;\\[\\]]*\\|([^\\]]*)\\]\\]");
 
     /** 带翻译的短例句才要；日文按注音写成站里的 漢字[かな] */
     Example example(JsonNode node) {
@@ -469,6 +487,7 @@ final class DictImport {
 
     // ---- 拆反查用的词 -------------------------------------------------------
 
+    private static final Pattern NOTES = Pattern.compile("〈[^〉]*〉|\\[[^\\]]*\\]");
     private static final Pattern PARENS = Pattern.compile("（[^）]*）|\\([^)]*\\)");
     private static final Pattern CHINESE_SPLIT = Pattern.compile("[，,；;、／/]");
     private static final Pattern QUOTES = Pattern.compile("[“”「」『』\"]");
@@ -476,7 +495,8 @@ final class DictImport {
     /** 「（尤指学生的）兼职工作；打工」→「兼职工作」「打工」 */
     static List<String> chineseTerms(String sense) {
         List<String> terms = new ArrayList<>();
-        String bare = QUOTES.matcher(PARENS.matcher(sense).replaceAll("")).replaceAll("");
+        // 「〈谑〉」「〈医〉」这种语体、领域标签和「[接动词连体形下]」这种用法说明，显示时留着，反查时不算
+        String bare = QUOTES.matcher(PARENS.matcher(NOTES.matcher(sense).replaceAll("")).replaceAll("")).replaceAll("");
         for (String part : CHINESE_SPLIT.split(bare)) {
             String term = DictText.glossKey(part);
             if (!term.isEmpty() && term.length() <= 20) terms.add(term);

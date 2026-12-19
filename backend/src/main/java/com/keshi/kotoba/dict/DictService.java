@@ -10,9 +10,11 @@ import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,12 @@ import java.util.regex.Pattern;
  * 倒推活用（諦めた → 諦める）在前端做（dict/search.ts），手写的样例条目也用同一套规则：
  * 前端把规范化过的查询词（{@code keys}）和倒推出来的原形（{@code inflected}，带着「た形」这样的说明）
  * 一起送来，这边只管对键。打分和前端一样：原样对上 100，倒推对上 92，前缀 72，按中文意思对上 62／前缀 50。
+ *
+ * <p>按意思反查时一个意思常对上一大串词（「可爱」有かわいい、愛嬌、可憐、愛おしい……），
+ * 所以这一档再按 {@link #relevance} 加 0～9 分：考纲越低、越常用、这个意思排得越靠前的越先出来。
+ * 加完也够不着上一档（62+9 &lt; 72），和前端手写条目合在一起排时不会乱。
+ *
+ * <p>打的全是汉字时（多半是中文），写法前缀和生僻词的写法往后放，见 {@link #hanziKeyScore}。
  */
 @Service
 public class DictService {
@@ -35,6 +43,11 @@ public class DictService {
     private static final int MAX_FORM_LENGTH = 40;
 
     private static final Pattern CJK = Pattern.compile("[\\u4e00-\\u9fff]");
+    private static final Pattern KANA = Pattern.compile("[\u3041-\u3096\u30a1-\u30fa\u30fc]");
+    /** rank 3：既不常用也不在考纲里 */
+    private static final int RARE = 3;
+    /** 100 → 58、前缀 60 → 18：都落到按意思整个对上（62 起）的下面 */
+    private static final int RARE_PENALTY = 42;
     private static final Pattern LATIN = Pattern.compile("^[a-z][a-z '\\-]*$");
     /** 「可爱的」「好看地」：中文义项里不带这些尾巴 */
     private static final Pattern CHINESE_TAIL = Pattern.compile("(的话|的|地|得|了|吗|呢)$");
@@ -54,8 +67,11 @@ public class DictService {
     record Inflected(String form, String via) {
     }
 
-    private record Score(int score, String via) {
+    /** gloss：是按意思对上的（exact = 整个对上），出结果前再按 {@link #relevance} 加分 */
+    private record Score(int score, String via, Gloss gloss) {
     }
+
+    private enum Gloss { NONE, EXACT, PREFIX }
 
     public List<DictViews.Hit> search(String query, List<String> keys, List<Inflected> inflected) {
         String raw = query == null ? "" : query.strip();
@@ -85,7 +101,8 @@ public class DictService {
                 (RowCallbackHandler) rs -> {
                     String key = rs.getString(1);
                     Inflected i = byForm.get(key);
-                    bump(scores, rs.getLong(2), direct.contains(key) ? 100 : 92, direct.contains(key) ? null : i.via());
+                    bump(scores, rs.getLong(2), direct.contains(key) ? 100 : 92, direct.contains(key) ? null : i.via(),
+                            Gloss.NONE);
                 });
 
         // 前缀：打「あざ」出「鮮やか」
@@ -95,23 +112,28 @@ public class DictService {
                             where k.key like ? escape '\\' and k.key <> ?
                             order by w.rank, length(k.key), w.id limit ?
                             """,
-                    (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), 72, null),
+                    (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), 72, null, Gloss.NONE),
                     escapeLike(key) + "%", key, PREFIX_LIMIT);
         }
 
         // 按意思：中文（可爱 → かわいい），或者整个英文词（cute）
         String gloss = DictText.glossKey(raw);
         boolean chinese = CJK.matcher(gloss).find();
+        Set<String> terms = new LinkedHashSet<>();
         if (chinese || LATIN.matcher(gloss).matches()) {
-            Set<String> terms = new LinkedHashSet<>();
             terms.add(gloss);
-            if (chinese) terms.add(CHINESE_TAIL.matcher(gloss).replaceFirst(""));
+            if (chinese) {
+                // 义项里常写成「可爱的」：打「可爱」也要整个对上它；打「可爱的」也对得上「可爱」
+                String bare = CHINESE_TAIL.matcher(gloss).replaceFirst("");
+                terms.add(bare);
+                if (!bare.isEmpty()) terms.add(bare + "的");
+            }
             terms.remove("");
             List<String> termList = List.copyOf(terms);
             int exactScore = chinese ? 62 : 48;
             jdbc.query("select word_id from dict_gloss where term = any(?)",
                     ps -> ps.setArray(1, textArray(ps.getConnection(), termList)),
-                    (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), exactScore, null));
+                    (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), exactScore, null, Gloss.EXACT));
             if (chinese) {
                 for (String term : termList) {
                     jdbc.query("""
@@ -119,7 +141,7 @@ public class DictService {
                                     where g.term like ? escape '\\' and g.term <> ?
                                     order by w.rank, length(g.term), w.id limit ?
                                     """,
-                            (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), 50, null),
+                            (RowCallbackHandler) rs -> bump(scores, rs.getLong(1), 50, null, Gloss.PREFIX),
                             escapeLike(term) + "%", term, PREFIX_LIMIT);
                 }
             }
@@ -127,15 +149,85 @@ public class DictService {
 
         if (scores.isEmpty()) return List.of();
         Map<Long, Row> rows = load(scores.keySet());
-        return scores.entrySet().stream()
-                .filter(e -> rows.containsKey(e.getKey()))
-                .sorted(Comparator.<Map.Entry<Long, Score>>comparingInt(e -> -e.getValue().score())
-                        .thenComparingInt(e -> rows.get(e.getKey()).rank)
-                        .thenComparingInt(e -> rows.get(e.getKey()).word.headword().length())
-                        .thenComparingLong(Map.Entry::getKey))
-                .limit(LIMIT)
-                .map(e -> new DictViews.Hit(rows.get(e.getKey()).word, e.getValue().score(), e.getValue().via()))
-                .toList();
+        // 打的全是汉字（多半是中文）：生僻词靠写法对上的往后放，让按意思对上的常用词先出来 ——
+        // 「吃」原样对上的是麻将的チー，想找的是食べる
+        boolean hanziOnly = chinese && !KANA.matcher(raw).find();
+        List<DictViews.Hit> hits = new ArrayList<>();
+        for (Map.Entry<Long, Score> e : scores.entrySet()) {
+            Row row = rows.get(e.getKey());
+            if (row == null) continue;
+            Score score = e.getValue();
+            int total = switch (score.gloss()) {
+                case NONE -> hanziOnly ? hanziKeyScore(score.score(), row.rank) : score.score();
+                case EXACT -> score.score() + relevance(row.word, terms, true);
+                case PREFIX -> score.score() + relevance(row.word, terms, false);
+            };
+            hits.add(new DictViews.Hit(row.word, total, score.via()));
+        }
+        hits.sort(Comparator.<DictViews.Hit>comparingInt(h -> -h.score())
+                .thenComparingInt(h -> rows.get(seq(h)).rank)
+                .thenComparingInt(h -> -levelOf(h.entry()))
+                .thenComparingInt(h -> h.entry().headword().length())
+                .thenComparingLong(DictService::seq));
+
+        // JMdict 里同形同读、意思也一样的两条（スイート：sweet 和 suite 配上了同一份中文）只留一条
+        Set<String> seen = new HashSet<>();
+        List<DictViews.Hit> out = new ArrayList<>();
+        for (DictViews.Hit hit : hits) {
+            DictViews.Word w = hit.entry();
+            String meaning = String.join("；", w.senses().isEmpty() ? w.english() : w.senses());
+            if (seen.add(w.headword() + "|" + w.reading() + "|" + meaning)) out.add(hit);
+            if (out.size() == LIMIT) break;
+        }
+        return out;
+    }
+
+    /**
+     * 全是汉字的查询，靠写法对上的怎么算：前缀（「吃」→ 吃驚）72 降到 60，排在按意思整个对上（62 起）的下面、
+     * 按意思前缀（50 起）的上面；生僻词再减 42。原样对上的常用词还是 100（打「学校」出学校）。
+     */
+    static int hanziKeyScore(int score, int rank) {
+        int base = score == 72 ? 60 : score;
+        return rank == RARE ? base - RARE_PENALTY : base;
+    }
+
+    /**
+     * 按意思对上的词再加几分（0～9）：考纲 N5 +4 … N2 +1；常用词 +2；
+     * 整个对上时，对上的是第一个义项 +3、第二个 +2、第三个 +1。
+     */
+    static int relevance(DictViews.Word word, Set<String> terms, boolean exact) {
+        int bonus = Math.max(0, levelOf(word) - 1) + (word.common() ? 2 : 0);
+        if (exact) {
+            List<String> senses = word.senses();
+            boolean latin = terms.stream().allMatch(t -> LATIN.matcher(t).matches());
+            for (int i = 0; !latin && i < Math.min(3, senses.size()); i++) {
+                if (DictImport.chineseTerms(senses.get(i)).stream().anyMatch(terms::contains)) {
+                    bonus += 3 - i;
+                    break;
+                }
+            }
+            if (latin) {
+                List<String> english = word.english();
+                for (int i = 0; i < Math.min(3, english.size()); i++) {
+                    // 一条英文义项是「cute; adorable」这样分号连起来的几个词
+                    if (Arrays.stream(english.get(i).split(";"))
+                            .flatMap(g -> DictImport.englishTerms(g.strip()).stream()).anyMatch(terms::contains)) {
+                        bonus += 3 - i;
+                        break;
+                    }
+                }
+            }
+        }
+        return bonus;
+    }
+
+    /** JLPT 级别的数字（5 = N5，越大越简单），没有考纲是 0 */
+    private static int levelOf(DictViews.Word word) {
+        return word.level() == null ? 0 : word.level();
+    }
+
+    private static long seq(DictViews.Hit hit) {
+        return Long.parseLong(hit.entry().id().substring(1));
     }
 
     /** 前端条目 id 是 'j' + JMdict 序号 */
@@ -195,9 +287,9 @@ public class DictService {
         return out;
     }
 
-    private static void bump(Map<Long, Score> scores, long id, int score, String via) {
+    private static void bump(Map<Long, Score> scores, long id, int score, String via, Gloss gloss) {
         Score old = scores.get(id);
-        if (old == null || score > old.score()) scores.put(id, new Score(score, via));
+        if (old == null || score > old.score()) scores.put(id, new Score(score, via, gloss));
     }
 
     private static Array textArray(java.sql.Connection connection, List<String> values) throws SQLException {

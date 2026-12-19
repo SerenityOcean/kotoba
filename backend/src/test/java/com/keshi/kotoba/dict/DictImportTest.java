@@ -122,4 +122,21 @@ class DictImportTest {
         assertEquals("あるばいと", DictText.normalize("アルバイト"));
         assertEquals("わけにはいかない", DictText.normalize("〜わけには いかない"));
     }
+
+    @Test
+    @DisplayName("维基链接的残留只留字面；成对方括号的用法说明留着")
+    void unwiki() {
+        assertEquals("廉价，便宜", DictImport.unwiki("廉价，[便宜]]"));
+        assertEquals("刚刚，立刻", DictImport.unwiki("刚刚，[[立刻]"));
+        assertEquals("立刻", DictImport.unwiki("[[立刻]]"));
+        assertEquals("东京都区部之一", DictImport.unwiki("23个东京都区部|东京都区部]]之一"));
+        assertEquals("[接动词连体形下]每当", DictImport.unwiki("[接动词连体形下]每当"));
+    }
+
+    @Test
+    @DisplayName("反查的词不带〈谑〉这种标签和 [用法说明]")
+    void chineseTermsDropNotes() {
+        assertEquals(java.util.List.of("亲密", "不寻常"), DictImport.chineseTerms("〈谑〉(男女间的关系)亲密，不寻常"));
+        assertEquals(java.util.List.of("每当", "每逢"), DictImport.chineseTerms("[接动词连体形下]每当，每逢"));
+    }
 }
