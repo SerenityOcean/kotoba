@@ -13,7 +13,7 @@ struct MediaShelf: View {
   @State var errorText = ""
   @State var loading = false
   @State var tick = 0
-  @State var selected: ReadingSource?
+  @Binding var selected: ReadingSource?
   static let audio: [ListenPiece] = resource("listening")
   static let real: [RealiaItem] = resource("realia")
   var options: [String] {
@@ -88,7 +88,7 @@ struct MediaShelf: View {
         }
       }
     }.task(id: filters) { await moreItems(0) }.message($errorText)
-      .navigationDestination(item: $selected) { Reader(source: $0) }
+
       .onAppear { tick += 1 }
     if mode == 0 {
       ForEach(list) { c in
@@ -108,8 +108,9 @@ struct MediaShelf: View {
             selected = .tadoku(c.id)
           } label: {
             VStack(alignment: .leading, spacing: 9) {
-              Text(c.title).font(.mincho(23))
-              Text(c.excerpt.plain).lineLimit(3).font(.mincho(15))
+              Text(c.title.plain).font(.mincho(23))
+              Text(c.excerpt.plain).lineLimit(3).lineSpacing(5).multilineTextAlignment(.leading)
+                .font(.mincho(15))
               Text((c.author ?? c.source) + " · \(c.length) 字").font(.caption).foregroundStyle(
                 Color.muted)
             }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
@@ -133,7 +134,7 @@ struct MediaShelf: View {
           row(
             a.title, a.kind, a.level, a.scene, a.slug,
             a.lines.allSatisfy { $0.audio != nil } ? "录音" : "合成语音")
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityIdentifier("audio-piece")
       }
     } else {
       ForEach(Self.real.filter { match($0.level, $0.kind) }, id: \.slug) { a in
@@ -141,7 +142,7 @@ struct MediaShelf: View {
           RealPage(item: a)
         } label: {
           row(a.title, a.kind, a.level, a.scene, a.slug, "")
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityIdentifier("realia-piece")
       }
     }
   }
@@ -156,7 +157,7 @@ struct MediaShelf: View {
         Text(note)
         if tick >= 0 && UserDefaults.standard.bool(forKey: state.scope + slug) { Mark(text: "済") }
       }.font(.caption)
-      Text(title).font(.mincho(21))
+      Text(title.plain).font(.mincho(21))
       Text(scene).font(.footnote).foregroundStyle(Color.muted)
     }.panel()
   }

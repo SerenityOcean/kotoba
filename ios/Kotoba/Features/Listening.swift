@@ -2,7 +2,29 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
+// Serialize potentially blocking AVAudioSession work off the UI thread on iOS 26 and 27.
+private actor AudioRoute {
+  static let shared = AudioRoute()
+  private var owner: UUID?
+  func activate(_ id: UUID, recording: Bool) throws {
+    try Task.checkCancellation()
+    let session = AVAudioSession.sharedInstance()
+    if recording {
+      try session.setCategory(.playAndRecord, options: .defaultToSpeaker)
+    } else {
+      try session.setCategory(.playback, mode: .spokenAudio)
+    }
+    try session.setActive(true)
+    owner = id
+  }
+  func close(_ id: UUID) {
+    guard owner == id else { return }
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    owner = nil
+  }
+}
 @MainActor @Observable final class ListeningSession {
+  private let routeID = UUID()
   let piece: ListenPiece
   let synth = AVSpeechSynthesizer()
   var player: AVPlayer?
@@ -37,7 +59,7 @@ import SwiftUI
     stop()
     if let clip { try? FileManager.default.removeItem(at: clip) }
     clip = nil
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    Task { [routeID] in await AudioRoute.shared.close(routeID) }
   }
   func record() {
     if recording {
@@ -53,9 +75,8 @@ import SwiftUI
       }
       guard !Task.isCancelled else { return }
       do {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, options: .defaultToSpeaker)
-        try session.setActive(true)
+        try await AudioRoute.shared.activate(routeID, recording: true)
+        guard !Task.isCancelled else { return }
         let url =
           clip
           ?? FileManager.default.temporaryDirectory.appendingPathComponent(
@@ -68,7 +89,7 @@ import SwiftUI
         guard recorder?.record() == true else { throw Problem("录音失败") }
         recording = true
         clip = url
-      } catch { errorText = error.localizedDescription }
+      } catch { if !Task.isCancelled { errorText = error.localizedDescription } }
     }
   }
   func listenBack() {
@@ -86,17 +107,16 @@ import SwiftUI
     playing = true
     run = Task {
       do {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .spokenAudio)
-        try session.setActive(true)
+        try await AudioRoute.shared.activate(routeID, recording: false)
         while !Task.isCancelled {
           let line = piece.lines[index]
           MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: piece.title,
+            MPMediaItemPropertyTitle: piece.title.plain,
             MPMediaItemPropertyArtist: "言葉　\(index+1) / \(piece.lines.count)",
             MPNowPlayingInfoPropertyPlaybackRate: 1.0,
           ]
           let recorded = try await audio(line)
+          try Task.checkCancellation()
           if !recorded {
             guard let voice = Voice.shared.japanese else { throw Problem("设备上没有可用的日语声音") }
             let u = AVSpeechUtterance(string: line.text.plain)
@@ -222,7 +242,7 @@ struct Listening: View {
         Spacer()
         Button("本句重放") { s.play(s.index, once: true) }
       }.padding(10).padding(.horizontal).glassEffect()
-    }.padding().paper().navigationTitle(piece.title).toolbar(.hidden, for: .tabBar).message(
+    }.padding().paper().navigationTitle(piece.title.plain).toolbar(.hidden, for: .tabBar).message(
       $s.errorText
     )
     .sheet(item: $highlight) { AnalysisSheet(item: $0) }

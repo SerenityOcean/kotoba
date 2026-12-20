@@ -1,6 +1,16 @@
 import AVFoundation
 import SwiftUI
 
+private final class AnswerField: UITextField {
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil {
+      Task { @MainActor [weak self] in
+        if self?.window != nil { self?.becomeFirstResponder() }
+      }
+    }
+  }
+}
 struct KanaInput: UIViewRepresentable {
   @Binding var value: String
   let hint: String
@@ -8,7 +18,7 @@ struct KanaInput: UIViewRepresentable {
   let submit: () -> Void
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   func makeUIView(context: Context) -> UITextField {
-    let field = UITextField()
+    let field = AnswerField()
     field.textAlignment = .center
     field.borderStyle = .roundedRect
     field.adjustsFontForContentSizeCategory = true
@@ -222,7 +232,7 @@ struct Review: View {
           }
         } else if typing && c.reading != nil {
           KanaInput(value: $input, hint: wrong ? "照着答案再打一遍" : "输入读音", sound: sound) { answer(c) }
-            .frame(height: 54)
+            .frame(minHeight: 54).fixedSize(horizontal: false, vertical: true)
           HStack {
             Text(wrong ? "打对之后这张记为「忘了」" : "罗马字会自动变成假名").font(.caption)
             Spacer()

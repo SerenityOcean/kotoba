@@ -6,7 +6,9 @@ import SwiftUI
   var offline = false
   var filter = "全部"
   var translate = false
+  var query = ""
   func find(_ q: String) async {
+    query = q
     loading = !q.isEmpty
     offline = false
     filter = "全部"
@@ -58,6 +60,7 @@ struct DictionaryPage: View {
   @Environment(AppState.self) var state
   @State var text = ""
   @State var model = Lookup()
+  @Environment(\.dynamicTypeSize) var typeSize
   @State var history = [String]()
   @State var selected: Entry?
   @State var summary: [String: Int] = [:]
@@ -87,7 +90,11 @@ struct DictionaryPage: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 16) {
         Header("辞書") { Fox(size: 43) }
-        if q.isEmpty { browse } else { results }
+        if q.isEmpty {
+          browse
+        } else if model.query == q {
+          VStack(alignment: .leading, spacing: 16) { results }.id(q)
+        }
       }.padding(.horizontal, 21).padding(.vertical, 12)
         .opacity(focused && q.isEmpty ? 0.35 : 1)
     }.scrollDismissesKeyboard(.interactively).refreshable { focused = true }
@@ -128,8 +135,15 @@ struct DictionaryPage: View {
       Button {
         selected = word
       } label: {
-        HStack(spacing: 15) {
+        let layout =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 15))
+        layout {
           VStack(alignment: .leading, spacing: 14) {
+            if typeSize.isAccessibilitySize {
+              Text(word.title).font(.mincho(26))
+              Text(word.reading ?? "").font(.caption)
+            }
             Badges(entry: word)
             Text(word.definitions.first ?? "").font(.mincho(20))
             if let example = word.examples.first {
@@ -137,13 +151,15 @@ struct DictionaryPage: View {
               Text(example.zh).font(.caption).foregroundStyle(Color.muted)
             }
           }
-          Spacer(minLength: 0)
-          Divider()
-          HStack(alignment: .top, spacing: 4) {
-            Text((word.reading ?? "").map(String.init).joined(separator: "\n")).font(.mincho(12))
-              .foregroundStyle(Color.muted)
-            Text(word.title.map(String.init).joined(separator: "\n")).font(.mincho(37))
-          }.fixedSize()
+          if !typeSize.isAccessibilitySize {
+            Spacer(minLength: 0)
+            Divider()
+            HStack(alignment: .top, spacing: 4) {
+              Text((word.reading ?? "").map(String.init).joined(separator: "\n")).font(.mincho(12))
+                .foregroundStyle(Color.muted)
+              Text(word.title.map(String.init).joined(separator: "\n")).font(.mincho(37))
+            }.fixedSize()
+          }
         }.padding(6).panel().overlay(
           RoundedRectangle(cornerRadius: 11).stroke(Color.rule).padding(7))
       }.buttonStyle(.plain)
@@ -153,10 +169,16 @@ struct DictionaryPage: View {
       Button {
         selected = e
       } label: {
-        HStack {
-          Text(e.title).font(.mincho(16))
-          Rectangle().fill(Color.rule).frame(minWidth: 12, maxHeight: 1)
-          Text(e.meaning ?? "").font(.caption).foregroundStyle(Color.muted)
+        let layout =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+          Text(e.title).font(.mincho(16)).layoutPriority(1)
+          if !typeSize.isAccessibilitySize {
+            Rectangle().fill(Color.rule).frame(minWidth: 12, maxHeight: 1)
+          }
+          Text(e.meaning ?? "").font(.caption).foregroundStyle(Color.muted).multilineTextAlignment(
+            .trailing)
         }
       }.buttonStyle(.plain)
     }
@@ -181,7 +203,7 @@ struct DictionaryPage: View {
     ).font(.caption).foregroundStyle(Color.muted)
   }
   @ViewBuilder var results: some View {
-    if model.translate { TranslationCard(query: q, pick: pick).id(q) }
+    if model.translate { TranslationCard(query: q, pick: pick).id("translation:" + q) }
     if model.loading { ProgressView() }
     if model.offline { Text("服务器上的词库没连上，只查了手写的精选条目。").font(.footnote) }
     if Set(model.hits.map { $0.entry.kind }).count > 1 {
@@ -218,7 +240,7 @@ struct DictionaryPage: View {
     if !model.loading && model.hits.isEmpty && !model.translate {
       Text("空").font(.mincho(48))
       Text("词库里没找到。可以先问问 AI。")
-      Ask(text: q, context: "", prompt: "请讲讲读音、词性、中文意思、用法和例句。").id(q)
+      Ask(text: q, context: "", prompt: "请讲讲读音、词性、中文意思、用法和例句。").id("question:" + q)
     }
   }
 }
@@ -226,8 +248,12 @@ let licenseText =
   "词条来自 JMdict（© EDRDG，CC BY-SA 4.0），中文释义和例句来自维基词典（CC BY-SA 4.0），JLPT 级别来自 Jonathan Waller 的词表（CC BY）。"
 struct Badges: View {
   let entry: Entry
+  @Environment(\.dynamicTypeSize) var typeSize
   var body: some View {
-    HStack {
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+    layout {
       Mark(text: entry.pos ?? "文型")
       if let t = entry.transitivity { Mark(text: t + "動詞") }
       if let n = entry.level { Mark(text: "N\(n)", level: true) }

@@ -9,7 +9,7 @@ import SwiftUI
   var goal: Goal?
   var stats: Stats?
   var revision = 0
-  var scope: String { "u\(user?.id ?? -1)." }
+  var scope: String { "\(api.base.absoluteString).u\(user?.id ?? -1)." }
   func start() async {
     api.expired = { [weak self] in self?.clear() }
     checking = true
@@ -62,16 +62,23 @@ extension Goal {
 struct Header<Actions: View>: View {
   @Environment(AppState.self) var state
   var title: String
+  @Environment(\.dynamicTypeSize) var typeSize
   @ViewBuilder var actions: Actions
   init(_ title: String, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
     self.title = title
     self.actions = actions()
   }
   var body: some View {
-    HStack(spacing: 12) {
-      if title == "辞書" { Seal("辞") }
-      Text(title).font(.mincho(33)).tracking(3).fixedSize()
-      Spacer(minLength: 0)
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+      : AnyLayout(HStackLayout(spacing: 12))
+    layout {
+      HStack(spacing: 12) {
+        if title == "辞書" { Seal("辞") }
+        Text(title).font(.mincho(33)).tracking(3)
+      }
+      if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
       if let g = state.goal, g.days >= 0 {
         NavigationLink {
           Shore()
@@ -82,11 +89,12 @@ struct Header<Actions: View>: View {
           }.font(.caption)
         }
       }
-      actions
+      HStack(spacing: 12) { actions }
     }.buttonStyle(.plain).padding(.vertical, 6)
   }
 }
 @main struct KotobaApp: App {
+  @UIApplicationDelegateAdaptor(ShortcutDelegate.self) var delegate
   @State var state = AppState()
   @AppStorage("appearance") var mode = 0
   @AppStorage("paper") var paper = 0
@@ -111,11 +119,20 @@ struct Header<Actions: View>: View {
 struct Home: View {
   @Environment(AppState.self) var state
   private let names = ["辞書", "读", "卡片", "应试", "我的"]
+  func openSearch() {
+    guard ShortcutScene.pending else { return }
+    ShortcutScene.pending = false
+    state.tab = 0
+    Task {
+      try? await Task.sleep(for: .milliseconds(300))
+      state.focus += 1
+    }
+  }
   static let icons = ["辞", "読", "札", "試", "我"].map { letter in
-    let renderer = ImageRenderer(
-      content: Text(letter).font(.mincho(21)).frame(width: 28, height: 26))
-    renderer.scale = 3
-    return (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysTemplate)
+    UIGraphicsImageRenderer(size: CGSize(width: 28, height: 26)).image { _ in
+      let font = UIFont(name: "HiraMinProN-W3", size: 21) ?? UIFont.systemFont(ofSize: 21)
+      (letter as NSString).draw(at: CGPoint(x: 3.5, y: 0), withAttributes: [.font: font])
+    }.withRenderingMode(.alwaysTemplate)
   }
   var body: some View {
     TabView(
@@ -155,72 +172,8 @@ struct Home: View {
         }.badge(i == 2 ? state.stats?.dueToday ?? 0 : 0)
       }
     }.tabBarMinimizeBehavior(.onScrollDown)
-  }
-}
-struct Login: View {
-  @Environment(AppState.self) var state
-  @State var name = ""
-  @State var password = ""
-  @State var email = ""
-  @State var message = ""
-  @State var registering = false
-  @State var busy = false
-  @State var reset = false
-  @State var features: AuthFeatures?
-  func submit(_ route: String) {
-    guard !busy else { return }
-    busy = true
-    Task {
-      defer { busy = false }
-      do {
-        if route == "reset" {
-          try await api.send("auth/password-reset/request", "POST", ["email": email.trim])
-          message = "请查看邮箱里的重置链接"
-          return
-        }
-        state.user = try await api.get(
-          "auth/" + route, "POST",
-          route == "demo" ? nil : ["username": name.trim, "password": password])
-      } catch { message = error.localizedDescription }
-    }
-  }
-  var body: some View {
-    ScrollView {
-      VStack(spacing: 20) {
-        Fox(size: 118)
-        Text("言葉").font(.mincho(42)).tracking(9)
-        Text("K O T O B A").font(.caption).foregroundStyle(Color.shu)
-        if !state.error.isEmpty {
-          Text(state.error).font(.footnote)
-          Button("重新连接") { Task { await state.start() } }
-        }
-        VStack(spacing: 16) {
-          TextField("用户名", text: $name).textContentType(.username).textInputAutocapitalization(
-            .never
-          ).autocorrectionDisabled()
-          Divider()
-          SecureField("密码", text: $password).textContentType(registering ? .newPassword : .password)
-            .onSubmit { submit(registering ? "register" : "login") }
-        }.panel()
-        Button {
-          submit(registering ? "register" : "login")
-        } label: {
-          Text(busy ? "请稍候…" : registering ? "注册" : "登录").actionLabel()
-        }.disabled(busy || name.trim.isEmpty || password.isEmpty)
-        HStack {
-          Button(registering ? "已有账号，登录" : "注册") { registering.toggle() }
-          Spacer()
-          if features?.email == true { Button("忘记密码") { reset = true } }
-        }.font(.subheadline)
-        if features?.demo != false {
-          Button("先随便看看") { submit("demo") }.buttonStyle(.glass).controlSize(.large)
-        }
-      }.padding(32).padding(.top, 38).disabled(busy)
-    }.paper().alert("忘记密码", isPresented: $reset) {
-      TextField("邮箱", text: $email).keyboardType(.emailAddress)
-      Button("发送链接") { submit("reset") }
-      Button("取消", role: .cancel) {}
-    }
-    .message($message).task { features = try? await api.get("auth/features") }
+      .onAppear { openSearch() }.onReceive(
+        NotificationCenter.default.publisher(for: .init("SearchShortcut"))
+      ) { _ in openSearch() }
   }
 }

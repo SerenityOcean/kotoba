@@ -103,8 +103,9 @@ struct Reader: View {
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 26) {
-            Text(title).font(.mincho(26))
-            RubyText(text: text, size: size, storageKey: key + ".marks") { selection = $0 }
+            Text(title.plain).font(.mincho(26))
+            RubyText(
+              text: text, size: size, storageKey: key + ".marks", onSelect: { selection = $0 })
           }.padding(24)
         }.scrollPosition($position)
           .onScrollGeometryChange(for: [CGFloat].self) { g in
@@ -114,7 +115,10 @@ struct Reader: View {
                 + g.contentInsets.bottom,
             ]
           } action: { _, v in
-            guard v[1] > 0 else { return }
+            guard v[1] > 0 else {
+              if !text.isEmpty { progress = 1 }
+              return
+            }
             if !restored {
               restored = true
               position.scrollTo(y: progress * v[1])
@@ -149,7 +153,7 @@ struct Reader: View {
         if case .book(let b, _) = source {
           Menu("目录") {
             ForEach(b.chapters.indices, id: \.self) { i in
-              Button(b.chapters[i].title) { go(.book(b, i)) }
+              Button(b.chapters[i].title.plain) { go(.book(b, i)) }
             }
           }
         }

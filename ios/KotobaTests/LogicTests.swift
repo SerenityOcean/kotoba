@@ -3,6 +3,39 @@ import XCTest
 @testable import Kotoba
 
 final class LogicTests: XCTestCase {
+  func testHighlights() {
+    let offsets = ExamOffsets("私（注1）は【5】📚です")
+    XCTAssertEqual(offsets.plain, "私は📚です")
+    let span = NSRange(location: 5, length: 6)
+    let web = offsets.web(span)
+    let old = HighlightRange.painting([], in: offsets.plain, range: web, color: 3)
+    XCTAssertEqual(old.first?.text, "は📚")
+    XCTAssertEqual(old.first.flatMap { offsets.local($0) }, span)
+    let mark = HighlightRange(start: 0, end: 6, text: "私は📚です", color: 1)
+    XCTAssertEqual(
+      HighlightRange.painting([mark], in: offsets.plain, range: web, color: 0).map(\.text),
+      ["私", "です"])
+  }
+  @MainActor func testRequest() throws {
+    let config = URLSessionConfiguration.ephemeral
+    let client = API(session: URLSession(configuration: config))
+    let jar = try XCTUnwrap(client.session.configuration.httpCookieStorage)
+    let cookie = try XCTUnwrap(
+      HTTPCookie(properties: [
+        .name: "XSRF-TOKEN", .value: "test%2Bvalue", .domain: client.base.host!, .path: "/",
+      ]))
+    jar.setCookie(cookie)
+    XCTAssertEqual(
+      try client.request("cards", "POST", ["front": "日"]).value(forHTTPHeaderField: "X-XSRF-TOKEN"),
+      "test+value")
+    XCTAssertNil(try client.request("cards").value(forHTTPHeaderField: "X-XSRF-TOKEN"))
+    var expired = false
+    client.expired = { expired = true }
+    let response = try XCTUnwrap(
+      HTTPURLResponse(url: client.base, statusCode: 401, httpVersion: nil, headerFields: nil))
+    XCTAssertThrowsError(try client.check(response, Data()))
+    XCTAssertTrue(expired)
+  }
   func testRuby() {
     XCTAssertEqual("これは諦[あきら]める、東京[とうきょう]。".plain, "これは諦める、東京。")
     XCTAssertTrue("今日".isEasy)

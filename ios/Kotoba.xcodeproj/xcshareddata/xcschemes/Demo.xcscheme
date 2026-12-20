@@ -41,7 +41,8 @@
       <Testables>
          <TestableReference
             skipped = "NO"
-            parallelizable = "NO">
+            parallelizable = "NO"
+            useTestSelectionWhitelist = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "567175A8004595294FB27AA8"
@@ -49,6 +50,11 @@
                BlueprintName = "KotobaUITests"
                ReferencedContainer = "container:Kotoba.xcodeproj">
             </BuildableReference>
+            <SelectedTests>
+               <Test
+                  Identifier = "DemoTests">
+               </Test>
+            </SelectedTests>
          </TestableReference>
       </Testables>
       <CommandLineArguments>

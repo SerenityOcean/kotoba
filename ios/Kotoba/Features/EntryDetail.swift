@@ -64,7 +64,7 @@ struct EntryDetail: View {
         }
         if let usage = entry.usage {
           Heading("使い方", "用法")
-          Text(usage.joined(separator: "\n")).font(.mincho())
+          Text(usage.joined(separator: "\n")).font(.mincho()).lineSpacing(7)
         }
         if let connection = entry.connection {
           Heading("接続", "接在什么后面")

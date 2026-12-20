@@ -196,6 +196,24 @@ struct ExamsPage: View {
 }
 @MainActor @Observable final class ExamSession {
   var exam: Exam?
+  var highlights = [String: [HighlightRange]]()
+  private var uploading = false
+  func paint(_ key: String, _ values: [HighlightRange]) {
+    highlights[key] = values.isEmpty ? nil : values
+    guard !demo, !uploading, let exam else { return }
+    uploading = true
+    Task {
+      defer { uploading = false }
+      do {
+        while true {
+          let snapshot = highlights
+          let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot))
+          try await api.send("exams/\(exam.id)/highlights", "PUT", ["highlights": json])
+          if snapshot == highlights { break }
+        }
+      } catch { message = "涂色还没有同步，" + error.localizedDescription }
+    }
+  }
   var answers = [String: Int]()
   var marks = [String: Int]()
   var explanations = [String: QuestionExplanation]()
@@ -223,6 +241,7 @@ struct ExamsPage: View {
       progress = result.progress
       answers = progress?.answers ?? [:]
       recorded = progress?.recordedAttemptId
+      highlights = result.highlights
       marks = result.marks
       explanations = result.explanations
       start = Date().addingTimeInterval(-Double(progress?.elapsedSeconds ?? 0))
@@ -249,6 +268,7 @@ struct ExamsPage: View {
         if complete && recorded == nil {
           let attempt: ExamAttempt = try await api.get(
             path + "/attempts", "POST", ["answers": answers, "elapsedSeconds": elapsed])
+          self.exam?.attempts.insert(attempt, at: 0)
           recorded = attempt.id
           try await put()
           message = "做完了 · 答对 \(attempt.correct) / \(attempt.graded)"
@@ -275,6 +295,22 @@ struct ExamsPage: View {
     }
   }
 }
+struct ExamLine: View {
+  let model: ExamSession
+  let anchor: String
+  let text: String
+  let study: Bool
+  var size: CGFloat = 18
+  @State var selected: Selection?
+  var body: some View {
+    RubyText(
+      text: text, size: size, examMarks: study ? model.highlights[anchor] ?? [] : nil,
+      saveExam: study ? { model.paint(anchor, $0) } : nil, examText: true,
+      onSelect: { selected = $0 }
+    )
+    .sheet(item: $selected) { AnalysisSheet(item: $0) }
+  }
+}
 struct ExamPage: View {
   let id: Int
   @State var model = ExamSession()
@@ -283,7 +319,6 @@ struct ExamPage: View {
   @State var study = false
   @State var current = 0
   @State var reset = false
-  @State var selection: Selection?
   @AppStorage("ruby") var ruby = 0
   var questions: [ExamQuestion] { model.questions }
   var body: some View {
@@ -293,6 +328,25 @@ struct ExamPage: View {
         LazyVStack(alignment: .leading, spacing: 22) {
           if let e = m.exam {
             Text(e.title).font(.mincho(22))
+            if let score = e.attempts.first(where: { $0.id == m.recorded }) {
+              VStack(alignment: .leading, spacing: 10) {
+                Text("这次答对了").font(.caption)
+                Text("\(score.correct) / \(score.graded)").font(.mincho(30)).foregroundStyle(
+                  Color.ai)
+                Text("用时 \(score.elapsedSeconds/60) 分 \(score.elapsedSeconds%60) 秒").font(.footnote)
+                if e.attempts.count > 1 {
+                  DisclosureGroup("历次成绩") {
+                    ForEach(e.attempts) { a in
+                      HStack {
+                        Text(a.submittedAt.instant?.formatted() ?? "")
+                        Spacer()
+                        Text("\(a.correct) / \(a.graded)")
+                      }
+                    }
+                  }
+                }
+              }.panel()
+            }
             if m.conflict { Button("载入最新进度") { Task { await m.load(id) } } }
             if !wrongOnly { ForEach(e.content.preface, id: \.self) { Text($0).font(.footnote) } }
             ForEach(e.content.sections.indices, id: \.self) { i in
@@ -304,13 +358,14 @@ struct ExamPage: View {
                   Heading(section.label + " " + section.name, passage.label)
                   ForEach(passage.blocks.indices, id: \.self) { k in
                     let block = passage.blocks[k]
-                    RubyText(
-                      text: (block.mark ?? "") + block.text,
-                      storageKey: study ? state.scope + "exam.\(id).\(i).\(j).\(k)" : "",
-                      onSelect: { selection = $0 })
+                    if let label = block.mark {
+                      Text(label).font(.caption).foregroundStyle(Color.muted)
+                    }
+                    ExamLine(model: m, anchor: "b.\(i).\(j).\(k)", text: block.text, study: study)
                   }
                   ForEach(qs, id: \.number) { q in
-                    ExamRow(question: q, model: m, selected: { current = q.number }).id(q.number)
+                    ExamRow(question: q, model: m, study: study, selected: { current = q.number })
+                      .id(q.number)
                   }
                 }
               }
@@ -349,6 +404,15 @@ struct ExamPage: View {
           }.font(.footnote)
         }.padding(13).glassEffect(.regular, in: .rect(cornerRadius: 24)).padding(.horizontal)
       }
+      .task {
+        m.demo = state.user?.demo == true
+        await m.load(id)
+        current = questions.first(where: { m.answers[String($0.number)] == nil })?.number ?? 0
+        if current > 0 && !m.answers.isEmpty {
+          try? await Task.sleep(for: .milliseconds(160))
+          proxy.scrollTo(current, anchor: .top)
+        }
+      }
     }.paper().toolbar(.hidden, for: .tabBar).toolbar {
       Menu {
         Picker("振り仮名", selection: $ruby) {
@@ -360,17 +424,13 @@ struct ExamPage: View {
         Button("重新记成绩") {
           m.recorded = nil
           m.persist()
-        }.disabled(!m.complete || m.saving)
-        Button("清掉答案重做", role: .destructive) { reset = true }.disabled(m.saving)
+        }.disabled(!m.complete || m.saving || m.conflict)
+        Button("清掉答案重做", role: .destructive) { reset = true }.disabled(m.saving || m.conflict)
       } label: {
         Image(systemName: "ellipsis")
       }
-    }.task {
-      m.demo = state.user?.demo == true
-      await m.load(id)
-      current = questions.first(where: { m.answers[String($0.number)] == nil })?.number ?? 0
     }
-    .sheet(item: $selection) { AnalysisSheet(item: $0) }.message($m.message)
+    .message($m.message)
     .alert("清掉答案重做？难度标记会留着", isPresented: $reset) {
       Button("重做", role: .destructive) {
         m.answers = [:]
@@ -386,6 +446,7 @@ struct ExamPage: View {
 struct ExamRow: View {
   let question: ExamQuestion
   var model: ExamSession
+  let study: Bool
   let selected: () -> Void
   @State var explaining = false
   @State var visible = false
@@ -410,13 +471,15 @@ struct ExamRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Mark(text: "問" + key)
-      RubyText(text: question.stem)
-      ForEach(question.extra, id: \.self) { RubyText(text: $0) }
+      ExamLine(model: model, anchor: "q.\(key).s", text: question.stem, study: study)
+      ForEach(question.extra.indices, id: \.self) { i in
+        ExamLine(model: model, anchor: "q.\(key).e.\(i)", text: question.extra[i], study: study)
+      }
       ForEach(question.choices.indices, id: \.self) { i in
         let chosen = model.answers[key] == i + 1
         let correct = model.answers[key] != nil && question.answer == i + 1
         Button {
-          guard !model.saving else { return }
+          guard !model.saving, model.answers[key] == nil || chosen else { return }
           selected()
           model.answers[key] = chosen ? nil : i + 1
           model.recorded = nil
@@ -424,7 +487,10 @@ struct ExamRow: View {
         } label: {
           HStack {
             Text("\(i+1)")
-            RubyText(text: question.choices[i], size: 16).allowsHitTesting(false)
+            ExamLine(
+              model: model, anchor: "q.\(key).c.\(i+1)", text: question.choices[i], study: study,
+              size: 16
+            ).allowsHitTesting(study).frame(maxWidth: .infinity, alignment: .leading)
             if correct {
               Text("正解").foregroundStyle(Color.ai)
             } else if chosen {
@@ -434,7 +500,8 @@ struct ExamRow: View {
           .padding(12).background(
             correct ? Color.ai.opacity(0.14) : chosen ? Color.shu.opacity(0.14) : Color.kami,
             in: .rect(cornerRadius: 12))
-        }.disabled(model.saving || model.conflict).buttonStyle(.plain)
+        }.accessibilityIdentifier("answer-\(key)-\(i+1)").disabled(model.saving || model.conflict)
+          .buttonStyle(.plain)
       }
       if model.answers[key] != nil && question.answer == nil { Text("这题讲义里没给答案") }
       Ribbon {
@@ -448,13 +515,19 @@ struct ExamRow: View {
         Button(explaining ? "生成中…" : visible ? "收起解析" : "解析") { explain() }.disabled(explaining)
       }
       if visible, let x = model.explanations[key] {
-        Text(x.point).bold()
-        Text(x.reason)
+        ExamLine(model: model, anchor: "x.\(key).p", text: x.point, study: study, size: 15)
+        ExamLine(model: model, anchor: "x.\(key).r", text: x.reason, study: study)
         ForEach(x.choices, id: \.number) { c in
-          Text("\(c.number)　" + c.meaning + "　" + c.verdict)
+          let anchor = "x.\(key).\(c.number)"
+          Mark(text: String(c.number))
+          ExamLine(model: model, anchor: anchor + ".m", text: c.meaning, study: study, size: 16)
+          ExamLine(model: model, anchor: anchor + ".v", text: c.verdict, study: study, size: 16)
           if let e = c.example {
-            RubyText(text: e)
-            Text(c.exampleTranslation ?? "").font(.caption)
+            ExamLine(model: model, anchor: anchor + ".e", text: e, study: study)
+            if let translation = c.exampleTranslation {
+              ExamLine(
+                model: model, anchor: anchor + ".t", text: translation, study: study, size: 15)
+            }
           }
         }
       }

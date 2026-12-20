@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReadingPage: View {
+  @State var reader: ReadingSource?
   @State var segment = 0
   @State var creating = false
   @State var refresh = 0
@@ -18,8 +19,8 @@ struct ReadingPage: View {
         }
         Section {
           switch segment {
-          case 0: Articles().id(refresh)
-          case 1: MediaShelf()
+          case 0: Articles(reader: $reader).id(refresh)
+          case 1: MediaShelf(selected: $reader)
           default: LibraryPage()
           }
         } header: {
@@ -30,7 +31,7 @@ struct ReadingPage: View {
           }.pickerStyle(.segmented).padding(.vertical, 6).background(.regularMaterial, in: .capsule)
         }
       }.padding(20)
-    }.paper().sheet(
+    }.paper().navigationDestination(item: $reader) { Reader(source: $0) }.sheet(
       isPresented: $creating,
       onDismiss: {
         refresh += 1
@@ -54,7 +55,7 @@ struct Articles: View {
   @State var resume: Article?
   @State var readCount = 0
   @State var working = false
-  @State var reader: ReadingSource?
+  @Binding var reader: ReadingSource?
   var key: String { state.scope + "lastArticle" }
   var params: String {
     "&q=" + search.trim.escaped + (folder.map { "&folder=\($0)" } ?? "")
@@ -110,8 +111,9 @@ struct Articles: View {
         } label: {
           VStack(alignment: .leading, spacing: 13) {
             Text(resume == nil ? "还没读" : "続きから").font(.caption).tracking(3)
-            Text(resume?.title ?? item?.title ?? "").font(.mincho(24)).multilineTextAlignment(
-              .leading)
+            Text((resume?.title ?? item?.title ?? "").plain).font(.mincho(24))
+              .multilineTextAlignment(
+                .leading)
             HStack {
               Text("\(Int(position(id)*100))%").font(.caption)
               Spacer()
@@ -129,7 +131,7 @@ struct Articles: View {
               reader = .book(b, b.position.chapter)
             } label: {
               VStack(alignment: .leading) {
-                Text(b.title).font(.mincho(17)).lineLimit(3)
+                Text(b.title.plain).font(.mincho(17)).lineLimit(3)
                 Spacer()
                 Text(b.finishedAt == nil ? "第 \(b.position.chapter+1) 章" : "読了").font(.caption)
               }
@@ -161,7 +163,7 @@ struct Articles: View {
     }
     .sheet(item: $editing, onDismiss: { Task { await refresh() } }) { a in ArticleEditor(article: a)
     }
-    .navigationDestination(item: $reader) { source in Reader(source: source) }
+
     .alert(
       "删除这篇文章？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
       presenting: deleting
@@ -180,11 +182,12 @@ struct Articles: View {
           VStack(alignment: .leading, spacing: 8) {
             HStack {
               if !a.read { Circle().fill(Color.shu).frame(width: 6, height: 6) }
-              Text(a.title).font(.mincho(19))
+              Text(a.title.plain).font(.mincho(19))
               Spacer()
               if a.read { Mark(text: "読了", level: true) }
             }
-            Text(a.excerpt.plain).font(.subheadline).foregroundStyle(Color.muted).lineLimit(2)
+            Text(a.excerpt.plain).lineSpacing(4).font(.subheadline).foregroundStyle(Color.muted)
+              .lineLimit(2)
             Text("\(a.length) 字").font(.caption)
             if position(a.id) > 0 { ProgressView(value: position(a.id)) }
           }.multilineTextAlignment(.leading).panel()

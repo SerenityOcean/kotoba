@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension Card {
   var fresh: Bool { repetitions == 0 && lapses == 0 }
@@ -122,7 +123,7 @@ struct CardsPage: View {
         VStack(alignment: .leading, spacing: 13) {
           Header("卡片") {
             Menu {
-              Button("管理包 / 粘贴导入") { managing = true }
+              Button("管理包 / 文本和 Anki 导入") { managing = true }
               Button("补读音") { fill() }
             } label: {
               Image(systemName: "ellipsis.circle").font(.title2)
@@ -345,23 +346,75 @@ struct DeckSheet: View {
   @State var selected: Deck?
   @State var deleting = false
   @State var busy = false
+  @State var choosing = false
+  @State var models = [Anki.NoteType]()
+  @State var noteType = 0
+  @State var front = 0
+  @State var back = 1
+  func readPackage(_ url: URL) {
+    busy = true
+    Task {
+      defer { busy = false }
+      do {
+        let values = try await Task.detached(priority: .userInitiated) { try Anki.load(url) }.value
+        front = 0
+        back = 1
+        noteType = 0
+        models = values
+      } catch { message = error.localizedDescription }
+    }
+  }
+  @ViewBuilder var package: some View {
+    Section("Anki 牌组") {
+      Button("选择 .apkg 文件") { choosing = true }
+      Text("请用「支持旧版 Anki」导出。只读取文字，每次最多 5000 条，不含录音和图片。").font(.footnote).foregroundStyle(
+        Color.muted)
+      if models.indices.contains(noteType) {
+        let model = models[noteType]
+        Picker("类型", selection: $noteType) {
+          ForEach(models.indices, id: \.self) { i in Text(models[i].name).tag(i) }
+        }.onChange(of: noteType) {
+          front = 0
+          back = 1
+        }
+        ForEach(["正面", "背面"], id: \.self) { label in
+          Picker(label, selection: label == "正面" ? $front : $back) {
+            ForEach(model.fields.indices, id: \.self) { i in Text(model.fields[i]).tag(i) }
+          }
+        }
+        if let row = model.rows.first, row.indices.contains(front), row.indices.contains(back) {
+          Text(Anki.plain(row[front])).font(.mincho(21))
+          Text(Anki.plain(row[back])).lineLimit(6)
+        }
+        Button("导入这组笔记（\(model.rows.count) 条）") { perform("anki") }.disabled(front == back)
+      }
+    }
+  }
   func perform(_ mode: String) {
     guard !busy else { return }
     busy = true
     Task {
       defer { busy = false }
       do {
-        if mode == "import" {
-          let cards = rows.split(separator: "\n").compactMap { line -> [String: String]? in
-            let parts = line.split(maxSplits: 1, whereSeparator: { $0 == "\t" || $0 == "," })
-            return parts.count == 2 ? ["front": String(parts[0]), "back": String(parts[1])] : nil
-          }
+        if mode == "import" || mode == "anki" {
+          let cards =
+            mode == "anki"
+            ? models[noteType].cards(front, back)
+            : rows.split(separator: "\n").compactMap { line -> [String: String]? in
+              let parts = line.split(maxSplits: 1, whereSeparator: { $0 == "\t" || $0 == "," })
+              return parts.count == 2 ? ["front": String(parts[0]), "back": String(parts[1])] : nil
+            }
           guard !cards.isEmpty else { throw Problem("一行一张，正反面用 Tab 或逗号分隔") }
+          guard cards.count <= 5000,
+            cards.allSatisfy({
+              ($0["front"]?.utf16.count ?? 0) <= 500 && ($0["back"]?.utf16.count ?? 0) <= 5000
+            })
+          else { throw Problem("一次最多导入 5000 张，正面最多 500 字，背面最多 5000 字。") }
           var payload: [String: Any] = ["cards": cards]
           if let selected { payload["deckName"] = selected.name }
           let r: ImportResult = try await api.get("cards/import", "POST", payload)
           message = "导入 \(r.imported) 张，跳过 \(r.skipped) 张"
-          rows = ""
+          if mode == "anki" { models = [] } else { rows = "" }
         } else {
           try await api.send(
             "decks" + (selected.map { "/\($0.id)" } ?? ""), mode,
@@ -385,11 +438,17 @@ struct DeckSheet: View {
             .disabled(name.trim.isEmpty)
           if selected != nil { Button("删除包", role: .destructive) { deleting = true } }
         }
+        package
         Section("粘贴导入 · 一行一张") {
           TextField("正面，背面（用英文逗号或 Tab）", text: $rows, axis: .vertical).lineLimit(4...12)
           Button("导入") { perform("import") }.disabled(rows.trim.isEmpty)
         }
       }.disabled(busy).paper().navigationTitle("包与导入").toolbar { Button("完成") { dismiss() } }
+        .fileImporter(
+          isPresented: $choosing, allowedContentTypes: [UTType(filenameExtension: "apkg") ?? .data]
+        ) { result in
+          do { readPackage(try result.get()) } catch { message = error.localizedDescription }
+        }
         .onAppear { selected = initial }.message($message).alert(
           "确认删除这个包和其中的卡片？", isPresented: $deleting
         ) {

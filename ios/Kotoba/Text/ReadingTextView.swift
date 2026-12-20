@@ -18,7 +18,7 @@ final class ReadingTextView: UITextView {
     layerView.frame = bounds
     layerView.isUserInteractionEnabled = false
     layerView.backgroundColor = .clear
-    layerView.labels = []
+    var notes: [(String, CGRect, CGFloat)] = []
     let lm = layoutManager
     lm.ensureLayout(for: textContainer)
     let key = NSAttributedString.Key(kCTRubyAnnotationAttributeName as String)
@@ -41,9 +41,10 @@ final class ReadingTextView: UITextView {
       let frame = CGRect(
         x: rect.minX + textContainerInset.left, y: line.minY + textContainerInset.top, width: width,
         height: fontSize * 0.64)
-      layerView.labels.append(
+      notes.append(
         (reading, frame, min(fontSize * 0.49, width / CGFloat(max(reading.count, 1)))))
     }
+    layerView.labels = notes
     layerView.setNeedsDisplay()
   }
 }

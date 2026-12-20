@@ -9,13 +9,23 @@ struct RubyText: UIViewRepresentable {
   let text: String
   var size: CGFloat = 18
   var storageKey: String = ""
+  var examMarks: [HighlightRange]?
+  var saveExam: (([HighlightRange]) -> Void)?
+  var examText = false
   var onSelect: ((Selection) -> Void)?
   @AppStorage("ruby") var ruby = 0
   @Environment(\.dynamicTypeSize) var typeSize
   @Environment(\.colorScheme) var scheme
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   func makeUIView(context: Context) -> UITextView {
-    let v = ReadingTextView(usingTextLayoutManager: false)
+    // Use the designated initializer so Swift also initializes the subclass.
+    let storage = NSTextStorage()
+    let manager = NSLayoutManager()
+    let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+    container.widthTracksTextView = true
+    storage.addLayoutManager(manager)
+    manager.addTextContainer(container)
+    let v = ReadingTextView(frame: .zero, textContainer: container)
     v.delegate = context.coordinator
     v.isEditable = false
     v.isScrollEnabled = false
@@ -27,9 +37,10 @@ struct RubyText: UIViewRepresentable {
   }
   func updateUIView(_ view: UITextView, context: Context) {
     let c = context.coordinator
+    let changed = examMarks != c.config.examMarks || (c.config.onSelect == nil) != (onSelect == nil)
     c.config = self
     let signature = "\(size):\(ruby):\(typeSize):\(scheme):\(storageKey)"
-    if signature != c.signature || c.source != text {
+    if changed || signature != c.signature || c.source != text {
       c.signature = signature
       c.source = text
       view.isSelectable = onSelect != nil
@@ -70,6 +81,17 @@ struct RubyText: UIViewRepresentable {
         start = NSMaxRange(m.range)
       }
       result.append(NSAttributedString(string: raw.substring(from: start)))
+      if config.examText {
+        let brackets = try! NSRegularExpression(pattern: "⟦([^⟧]*)⟧")
+        for match in brackets.matches(
+          in: result.string, range: NSRange(location: 0, length: result.length)
+        ).reversed() {
+          result.addAttribute(
+            .underlineStyle, value: NSUnderlineStyle.single.rawValue, range: match.range(at: 1))
+          result.deleteCharacters(in: NSRange(location: NSMaxRange(match.range) - 1, length: 1))
+          result.deleteCharacters(in: NSRange(location: match.range.location, length: 1))
+        }
+      }
       let fs = UIFontMetrics.default.scaledValue(
         for: config.size, compatibleWith: v.traitCollection)
       let paragraph = NSMutableParagraphStyle()
@@ -80,7 +102,10 @@ struct RubyText: UIViewRepresentable {
           .font: UIFont(name: "HiraMinProN-W3", size: fs) ?? UIFont.systemFont(ofSize: fs),
           .foregroundColor: UIColor(Color.ink), .paragraphStyle: paragraph,
         ], range: NSRange(location: 0, length: result.length))
-      if !config.storageKey.isEmpty,
+      let offsets = config.examText ? ExamOffsets(result.string as NSString) : nil
+      if let values = config.examMarks {
+        marks = values
+      } else if !config.storageKey.isEmpty,
         let data = UserDefaults.standard.data(forKey: config.storageKey)
       {
         marks = (try? JSONDecoder().decode([HighlightRange].self, from: data)) ?? []
@@ -93,9 +118,11 @@ struct RubyText: UIViewRepresentable {
         && (1...4).contains(mark.color)
       {
         let r = NSRange(location: mark.start, length: mark.end - mark.start)
-        if (result.string as NSString).substring(with: r) == mark.text {
+        let plain = offsets?.plain ?? (result.string as NSString)
+        if NSMaxRange(r) <= plain.length && plain.substring(with: r) == mark.text {
           result.addAttribute(
-            .backgroundColor, value: palette[mark.color - 1].withAlphaComponent(0.28), range: r)
+            .backgroundColor, value: palette[mark.color - 1].withAlphaComponent(0.28),
+            range: offsets?.local(mark) ?? r)
         }
       }
       v.attributedText = result
@@ -118,14 +145,17 @@ struct RubyText: UIViewRepresentable {
       if Voice.shared.japanese != nil {
         actions.append(UIAction(title: "朗读") { _ in Voice.shared.speak(s) })
       }
-      if !config.storageKey.isEmpty {
+      if !config.storageKey.isEmpty || config.saveExam != nil {
         let colors = ["擦", "黄", "绿", "粉", "蓝"].enumerated().map { i, title in
           UIAction(title: title) { _ in
-            self.marks.removeAll { $0.start < NSMaxRange(range) && $0.end > range.location }
-            if i > 0 {
-              self.marks.append(
-                HighlightRange(start: range.location, end: NSMaxRange(range), text: s, color: i))
+            if let save = self.config.saveExam {
+              let offsets = ExamOffsets(content)
+              save(
+                HighlightRange.painting(
+                  self.marks, in: offsets.plain, range: offsets.web(range), color: i))
+              return
             }
+            self.marks = HighlightRange.painting(self.marks, in: content, range: range, color: i)
             UserDefaults.standard.set(
               try? JSONEncoder().encode(self.marks), forKey: self.config.storageKey)
             self.render(v)

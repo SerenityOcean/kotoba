@@ -49,7 +49,17 @@ schemes:
       targets:
         Kotoba: all
     test:
-      targets: [KotobaUITests]
+      targets:
+        - name: KotobaUITests
+          selectedTests: [DemoTests]
+  Fixture:
+    build:
+      targets:
+        Kotoba: all
+    test:
+      targets:
+        - name: KotobaUITests
+          selectedTests: [FixtureTests]
   Kotoba:
     build:
       targets:
