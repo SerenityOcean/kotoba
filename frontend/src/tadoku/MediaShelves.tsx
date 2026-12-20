@@ -1,12 +1,11 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Furigana from '../components/Furigana'
-import { LISTENING, clock, secondsOf, spoken } from '../media/listening'
+import { LISTENING, clock, hasAudio, secondsOf, spoken } from '../media/listening'
 import type { ListenPiece } from '../media/listening'
 import { useInputLog } from '../media/log'
 import { REALIA, plainOf } from '../media/realia'
 import type { RealiaItem } from '../media/realia'
-import { cueStats, useWatchItems } from '../media/watch'
-import type { WatchItem } from '../media/watch'
 import { useMasonry } from '../self/masonry'
 import { levelName } from './shelf'
 
@@ -46,45 +45,101 @@ function useDone(prefix: string) {
   return new Set(entries.filter((e) => e.key.startsWith(prefix)).map((e) => e.key.slice(prefix.length)))
 }
 
-/** 聴く：站里的对话和广播 */
+/** 难度一栏：全部，然后从易到难 */
+const LEVELS: (number | null)[] = [null, 5, 4, 3, 2, 1]
+
+/** 体裁按出现多少排，多的在前 */
+const LISTEN_KINDS = [...LISTENING.reduce((m, p) => m.set(p.kind, (m.get(p.kind) ?? 0) + 1), new Map<string, number>())]
+  .sort((a, b) => b[1] - a[1])
+  .map(([kind]) => kind)
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-full border px-2.5 py-1 transition ${on ? 'border-sumi bg-sumi text-washi' : 'border-usu hover:border-hai hover:text-sumi'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** 聴く：站里的对话和广播，可以按难度、体裁筛 */
 export function ListenShelf() {
   const navigate = useNavigate()
-  const grid = useMasonry<HTMLDivElement>([])
+  const [level, setLevel] = useState<number | null>(null)
+  const [kind, setKind] = useState<string | null>(null)
+  const pieces = useMemo(
+    () => LISTENING.filter((p) => (level === null || p.level === level) && (kind === null || p.kind === kind)),
+    [level, kind],
+  )
+  const grid = useMasonry<HTMLDivElement>([pieces])
   const done = useDone('listen:')
   return (
-    <div ref={grid} className="tadoku-masonry mt-7">
-      {LISTENING.map((piece, i) => (
-        <div
-          key={piece.slug}
-          role="link"
-          tabIndex={0}
-          onClick={() => navigate(`/tadoku/listen/${piece.slug}`)}
-          onKeyDown={(e) => e.key === 'Enter' && navigate(`/tadoku/listen/${piece.slug}`)}
-          style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
-          className={`tadoku-card animate-rise cursor-pointer overflow-hidden rounded-[10px] border border-usu bg-kami px-5 pt-4 pb-4 focus-visible:outline-2 focus-visible:outline-ai ${
-            done.has(piece.slug) ? 'opacity-60' : ''
-          }`}
-        >
-          <span className="text-[11px] tracking-[0.3em] text-ai">聴く · {piece.kind}</span>
-          <h2 lang="ja" className="mt-2 font-mincho text-lg leading-relaxed tracking-[0.03em] [&_rt]:text-[0.45em]">
-            <Furigana text={piece.title} />
-          </h2>
-          <p className="mt-1 text-xs text-hai">{piece.scene}</p>
-          <div className="mt-3 flex items-center gap-3">
-            <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ai text-[10px] text-washi">
-              ▶
-            </span>
-            <Wave piece={piece} />
-          </div>
-          <Meta
-            level={piece.level}
-            size={`${clock(secondsOf(piece))} · ${piece.lines.length} 句`}
-            source="站内 · 合成语音"
-            done={done.has(piece.slug)}
-          />
+    <>
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-hai">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 tracking-widest">难度</span>
+          {LEVELS.map((l) => (
+            <Chip key={l ?? 'all'} on={level === l} onClick={() => setLevel(l)}>
+              {l === null ? '全部' : levelName(l)}
+            </Chip>
+          ))}
         </div>
-      ))}
-    </div>
+        {LISTEN_KINDS.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 tracking-widest">体裁</span>
+            <Chip on={kind === null} onClick={() => setKind(null)}>
+              全部
+            </Chip>
+            {LISTEN_KINDS.map((k) => (
+              <Chip key={k} on={kind === k} onClick={() => setKind(k)}>
+                {k}
+              </Chip>
+            ))}
+          </div>
+        )}
+        <span className="ml-auto tabular-nums">{pieces.length} 段</span>
+      </div>
+      {pieces.length === 0 && <p className="py-16 text-center text-sm text-hai">这一档还没有</p>}
+      <div ref={grid} className="tadoku-masonry mt-5">
+        {pieces.map((piece, i) => (
+          <div
+            key={piece.slug}
+            role="link"
+            tabIndex={0}
+            onClick={() => navigate(`/tadoku/listen/${piece.slug}`)}
+            onKeyDown={(e) => e.key === 'Enter' && navigate(`/tadoku/listen/${piece.slug}`)}
+            style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
+            className={`tadoku-card animate-rise cursor-pointer overflow-hidden rounded-[10px] border border-usu bg-kami px-5 pt-4 pb-4 focus-visible:outline-2 focus-visible:outline-ai ${
+              done.has(piece.slug) ? 'opacity-60' : ''
+            }`}
+          >
+            <span className="text-[11px] tracking-[0.3em] text-ai">聴く · {piece.kind}</span>
+            <h2 lang="ja" className="mt-2 font-mincho text-lg leading-relaxed tracking-[0.03em] [&_rt]:text-[0.45em]">
+              <Furigana text={piece.title} />
+            </h2>
+            <p className="mt-1 text-xs text-hai">
+              {piece.topic && <span className="mr-1.5 text-ai/80">#{piece.topic}</span>}
+              {piece.scene}
+            </p>
+            <div className="mt-3 flex items-center gap-3">
+              <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ai text-[10px] text-washi">
+                ▶
+              </span>
+              <Wave piece={piece} />
+            </div>
+            <Meta
+              level={piece.level}
+              size={`${clock(secondsOf(piece))} · ${piece.lines.length} 句`}
+              source={hasAudio(piece) ? '站内 · 录音' : '站内 · 合成语音'}
+              done={done.has(piece.slug)}
+            />
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -162,72 +217,6 @@ export function RealShelf() {
             <Meta level={item.level} size={`${item.notes.length} 个注释 · 1 道题`} source="站内编写" done={done.has(item.slug)} />
           </div>
         </div>
-      ))}
-    </div>
-  )
-}
-
-function WatchCard({ item }: { item: WatchItem }) {
-  const stats = cueStats(item.cues)
-  const percent = stats.seconds ? Math.min(100, Math.round((item.position / stats.seconds) * 100)) : 0
-  return (
-    <Link
-      to={`/tadoku/watch/${item.id}`}
-      className="tadoku-card block overflow-hidden rounded-[10px] border border-usu bg-kami focus-visible:outline-2 focus-visible:outline-ai"
-    >
-      <div className="relative flex h-32 items-end bg-gradient-to-br from-[#3a4a63] to-[#1c2633] px-4 py-3">
-        <span aria-hidden className="absolute inset-0 m-auto grid h-11 w-11 place-items-center rounded-full bg-white/85 text-sm text-sumi">
-          ▶
-        </span>
-        <span lang="ja" className="relative max-w-full truncate rounded-[3px] bg-black/60 px-2 py-0.5 font-mincho text-[13px] text-white">
-          {item.cues[Math.min(2, item.cues.length - 1)]?.text}
-        </span>
-        <span className="absolute top-2.5 right-2.5 rounded bg-black/55 px-1.5 text-[11px] text-white tabular-nums">
-          {clock(stats.seconds)}
-        </span>
-      </div>
-      <div className="h-0.5 bg-usu">
-        <div className="h-full bg-ai" style={{ width: `${percent}%` }} />
-      </div>
-      <div className="px-5 pt-3.5 pb-4">
-        <span className="text-[11px] tracking-[0.3em] text-shu">観る · 我的</span>
-        <h2 lang="ja" className="mt-1.5 font-mincho text-lg leading-relaxed">
-          {item.title}
-        </h2>
-        <Meta
-          size={`字幕 ${stats.chars.toLocaleString()} 字 · ${item.cues.length} 句`}
-          source={item.source.type === 'youtube' ? 'YouTube' : '本机文件'}
-          done={percent >= 95}
-        />
-      </div>
-    </Link>
-  )
-}
-
-/** 観る：自己带进来的视频、音频，配上日文字幕 */
-export function WatchShelf() {
-  const items = useWatchItems()
-  const grid = useMasonry<HTMLDivElement>([items])
-  return (
-    <div ref={grid} className="tadoku-masonry mt-7">
-      <Link
-        to="/tadoku/bring#watch"
-        className="grid min-h-[12rem] place-items-center rounded-[10px] border border-dashed border-hai/50 px-6 py-8 text-center text-hai transition hover:border-sumi hover:text-sumi"
-      >
-        <span>
-          <span aria-hidden className="block font-mincho text-3xl leading-none">
-            ＋
-          </span>
-          <span className="mt-3 block text-sm tracking-[0.2em]">带一部进来</span>
-          <span className="mt-2 block text-[11px] leading-relaxed">
-            本机的视频、音频文件，或 YouTube 链接，
-            <br />
-            配一份日文字幕（.srt / .vtt）
-          </span>
-        </span>
-      </Link>
-      {items.map((item) => (
-        <WatchCard key={item.id} item={item} />
       ))}
     </div>
   )

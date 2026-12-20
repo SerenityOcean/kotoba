@@ -5,7 +5,7 @@ import AnalysisPanel from '../components/AnalysisPanel'
 import Furigana from '../components/Furigana'
 import SentenceBar from '../components/SentenceBar'
 import { FURIGANA_CLASS, FURIGANA_LABEL, useFuriganaMode } from '../furigana'
-import { clock, findPiece, secondsOf, spoken } from '../media/listening'
+import { audioUrl, clock, findPiece, hasAudio, secondsOf, spoken } from '../media/listening'
 import type { ListenPiece } from '../media/listening'
 import { genreOf, hasLogged, logInput } from '../media/log'
 import { useSelectionAnalysis } from '../selection'
@@ -23,6 +23,8 @@ const MODE_TIP: Record<Mode, string> = {
   shadow: '每句放完停一下，留出时间跟着说一遍。开了录音，还能和原声并排听。',
 }
 const RATES = [0.75, 0.9, 1.1] as const
+/** 录音本来就是正常语速：中档原速，慢快各差一点（变速不变调） */
+const AUDIO_RATES = [0.8, 1, 1.15] as const
 const RATE_LABEL = ['慢', '中', '快']
 
 const canRecord = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices
@@ -58,9 +60,26 @@ function say(text: string, pitch: number, rate: number, voice: SpeechSynthesisVo
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** 放一句录音，放完（或被打断）时 resolve；取不到、放不了是 false，好退回合成语音 */
+function playClip(audio: HTMLAudioElement, url: string, rate: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      audio.onended = audio.onerror = audio.onpause = null
+      resolve(ok)
+    }
+    audio.onended = () => done(true)
+    audio.onerror = () => done(false)
+    // 被 stop() 暂停：当作这句结束，外面的循环看 run 计数自己退出
+    audio.onpause = () => !audio.ended && done(true)
+    audio.src = url
+    audio.playbackRate = rate
+    audio.play().catch(() => done(false))
+  })
+}
+
 /**
  * 听一段对话或广播。三档：先盲听（字盖着），再看字，最后跟读。
- * 用浏览器的日语声音一句一句读，每个人一个音高；听完一遍记进日本語の地図。
+ * 有录音放录音；没有就用浏览器的日语声音一句一句读，每个人一个音高。听完一遍记一笔。
  */
 export default function ListenPage() {
   const { slug } = useParams()
@@ -99,15 +118,19 @@ function Player({ piece }: { piece: ListenPiece }) {
   const { showPanel } = selection
   const [furigana, cycleFurigana] = useFuriganaMode('kotoba:listen-furigana', 'hard')
   const total = secondsOf(piece)
+  const recorded = hasAudio(piece)
+  const audio = useRef<HTMLAudioElement | null>(null)
 
   // 离开这一页：停声音、关麦克风、放掉录音
   // （两个 ref 存的是计数和麦克风的流，不是 DOM 节点：就是要读离开那一刻的值）
   useEffect(() => {
     const runs = run
     const mic = stream
+    const clip = audio
     return () => {
       runs.current++
       window.speechSynthesis?.cancel()
+      clip.current?.pause()
       mic.current?.getTracks().forEach((t) => t.stop())
     }
   }, [])
@@ -115,7 +138,8 @@ function Player({ piece }: { piece: ListenPiece }) {
 
   const stop = useCallback(() => {
     run.current++
-    window.speechSynthesis.cancel()
+    window.speechSynthesis?.cancel()
+    audio.current?.pause()
     setPlaying(false)
   }, [])
 
@@ -140,21 +164,33 @@ function Player({ piece }: { piece: ListenPiece }) {
     })
   }
 
-  async function playFrom(start: number, only = false) {
+  /** 读一句：有录音放录音，放不了（文件没传上去、浏览器不支持）退回合成语音 */
+  async function sayLine(i: number, voices: SpeechSynthesisVoice[]) {
+    const line = piece.lines[i]
+    const url = audioUrl(line)
+    if (url) {
+      audio.current ??= new Audio()
+      if (await playClip(audio.current, url, AUDIO_RATES[rate])) return
+    }
     if (!canSpeak) return
+    const speaker = piece.speakers[line.who]
+    const voice = voices.length > 1 ? voices[line.who % voices.length] : voices[0]
+    await say(spoken(line.text), speaker.pitch, RATES[rate], voice)
+  }
+
+  async function playFrom(start: number, only = false) {
+    if (!canSpeak && !recorded) return
     stopSpeaking()
+    audio.current?.pause()
     const token = ++run.current
-    window.speechSynthesis.cancel()
+    window.speechSynthesis?.cancel()
     setPlaying(true)
-    const voices = japaneseVoices()
+    const voices = canSpeak ? japaneseVoices() : []
     for (let i = start; i < piece.lines.length; i++) {
       if (run.current !== token) return
       setCurrent(i)
-      const line = piece.lines[i]
-      const speaker = piece.speakers[line.who]
-      const voice = voices.length > 1 ? voices[line.who % voices.length] : voices[0]
       const began = performance.now()
-      await say(spoken(line.text), speaker.pitch, RATES[rate], voice)
+      await sayLine(i, voices)
       if (run.current !== token) return
       const took = performance.now() - began
       // 一句话一眨眼就「读完」了：这个浏览器其实没出声（有的内嵌浏览器、没装日语声音的系统）
@@ -231,6 +267,7 @@ function Player({ piece }: { piece: ListenPiece }) {
                 <p className="mt-1.5 text-xs opacity-75">
                   {piece.scene} · 约 {clock(total)}
                 </p>
+                {piece.credit && <p className="mt-1 text-[10px] opacity-60">{piece.credit}</p>}
               </div>
             </div>
 
@@ -318,7 +355,7 @@ function Player({ piece }: { piece: ListenPiece }) {
                 </>
               )}
             </div>
-            {!canSpeak && <p className="mt-3 text-xs text-shu">这个浏览器不能朗读日语：换 Safari、Chrome 或 Edge 试试。</p>}
+            {!canSpeak && !recorded && <p className="mt-3 text-xs text-shu">这个浏览器不能朗读日语：换 Safari、Chrome 或 Edge 试试。</p>}
             {notice && <p className="mt-3 text-xs text-shu">{notice}</p>}
           </div>
 

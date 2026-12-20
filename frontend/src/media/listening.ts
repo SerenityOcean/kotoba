@@ -1,11 +1,15 @@
 import { stripFurigana } from '../reading'
 
 /**
- * 聴く的材料。都是站里自己写的短对话和广播稿，用浏览器的日语声音一句一句读出来：
- * 不花钱、不用存音频、版权干净。以后有真人录音，给每句加上音频地址就行，播放器不用改。
+ * 聴く的材料。都是站里自己写的短对话和广播稿，一句一句放。
+ *
+ * 两个来源：
+ * - 下面 BUILT_IN 里写死的几段，没有录音，用浏览器的日语声音读；
+ * - `listening/*.json`，一个文件一段，格式见 docs/listening-content-spec.md。
+ *   每句带 `audio`（frontend/public/audio/ 下的路径）就放录音，取不到再退回浏览器朗读。
  *
  * 文字用站里的方括号注音记法：`温[あたた]める`。读的时候把注音去掉。
- * 说话的人各有一个音高，免得两个人听起来是同一个人。
+ * 说话的人各有一个音高（合成语音用），免得两个人听起来是同一个人。
  */
 
 export interface Speaker {
@@ -20,21 +24,29 @@ export interface Line {
   text: string
   /** 这一句的中文，看字那一档点开才显示 */
   zh: string
+  /** 录音，相对 frontend/public/audio/，如 `listen/kissaten/01.mp3`；没有就用合成语音 */
+  audio?: string
+  /** 录音有几秒，估总时长用 */
+  seconds?: number
 }
 
 export interface ListenPiece {
   slug: string
   title: string
-  /** 自己的题材，归进地图时见 log.ts genreOf */
-  kind: '会話' | '放送' | '天気'
+  /** 体裁：会話、電話、放送、案内、天気、ニュース、スピーチ……（列表上按它筛选） */
+  kind: string
   level: number
   /** 一句话说明在哪、谁和谁 */
   scene: string
   speakers: Speaker[]
   lines: Line[]
+  /** 话题：吃饭、交通、看病……（列表卡片上显示，没有就不显示） */
+  topic?: string
+  /** 录音用的声音要求署名时写在这里（如「VOICEVOX:四国めたん」），播放页上显示 */
+  credit?: string
 }
 
-export const LISTENING: ListenPiece[] = [
+const BUILT_IN: ListenPiece[] = [
   {
     slug: 'konbini',
     title: 'コンビニで温[あたた]めますか',
@@ -147,6 +159,26 @@ export const LISTENING: ListenPiece[] = [
   },
 ]
 
+/** listening/*.json，按文件名排（用 `001-kissaten.json` 这样带序号的名字排好） */
+const FILES = import.meta.glob<ListenPiece>('./listening/*.json', { eager: true, import: 'default' })
+
+const fromFiles = Object.keys(FILES)
+  .sort()
+  .map((path) => FILES[path])
+
+/** 文件里的同 slug 覆盖写死的那段（给老的六段配上录音时不用改这里） */
+export const LISTENING: ListenPiece[] = [...BUILT_IN.filter((piece) => !fromFiles.some((f) => f.slug === piece.slug)), ...fromFiles]
+
+/** 每句都有录音 */
+export function hasAudio(piece: ListenPiece): boolean {
+  return piece.lines.every((line) => !!line.audio)
+}
+
+/** 录音的完整地址 */
+export function audioUrl(line: Line): string | undefined {
+  return line.audio ? `/audio/${line.audio.replace(/^\/+/, '')}` : undefined
+}
+
 export function findPiece(slug: string): ListenPiece | undefined {
   return LISTENING.find((piece) => piece.slug === slug)
 }
@@ -154,10 +186,10 @@ export function findPiece(slug: string): ListenPiece | undefined {
 /** 去掉注音，给语音合成读 */
 export const spoken = stripFurigana
 
-/** 大概几秒：放慢一点的日语朗读一秒五个字上下，句子之间停一下 */
+/** 大概几秒：有录音时长就加起来，没有按放慢一点的朗读一秒五个字上下算；句子之间停一下 */
 export function secondsOf(piece: ListenPiece): number {
-  const chars = piece.lines.reduce((n, line) => n + spoken(line.text).length, 0)
-  return Math.round(chars / 5 + piece.lines.length * 0.8)
+  const talk = piece.lines.reduce((n, line) => n + (line.seconds ?? spoken(line.text).length / 5), 0)
+  return Math.round(talk + piece.lines.length * (hasAudio(piece) ? 0.35 : 0.8))
 }
 
 export function clock(seconds: number): string {

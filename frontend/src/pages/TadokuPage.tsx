@@ -6,8 +6,7 @@ import Furigana from '../components/Furigana'
 import { MEDIUM_LABEL } from '../media/log'
 import type { Medium } from '../media/log'
 import { useMasonry } from '../self/masonry'
-import InputBand from '../tadoku/InputBand'
-import { ListenShelf, RealShelf, WatchShelf } from '../tadoku/MediaShelves'
+import { ListenShelf, RealShelf } from '../tadoku/MediaShelves'
 import { cachedShelf, keepShelf, levelName, minutes, patchShelf } from '../tadoku/shelf'
 
 /** 难度一栏：全部，然后从易到难 */
@@ -15,22 +14,18 @@ const LEVELS: (number | null)[] = [null, 5, 4, 3, 2, 1]
 
 /**
  * 多読：大致看得懂的日语，一样接一样地碰下去。可理解性输入靠的是量，也靠广度 ——
- * 所以不只文章：四种媒介各一栏，地址栏里 `?m=listen` 这样记着在哪一栏。
+ * 所以不只文章：三种媒介各一栏，地址栏里 `?m=listen` 这样记着在哪一栏。
  *
  * - 読む：挑好的文章，三列瀑布往下翻（ReadShelf）
- * - 聴く：站里写的对话和广播，合成语音一句句读
- * - 観る：自己带进来的视频、音频，配日文字幕
+ * - 聴く：站里写的对话和广播，一句一句放
  * - 生の日本語：告示、菜单、聊天记录这些课本外的日语
- *
- * 顶上的「日本語の地図」把碰过的体裁铺成格子，提醒去补没碰过的那几种。
  */
-const MEDIA: Medium[] = ['read', 'listen', 'watch', 'real']
+const MEDIA: Medium[] = ['read', 'listen', 'real']
 
 /** 每种媒介在筛选条那一行的一句说明 */
-const MEDIUM_HINT: Record<Medium, string> = {
+const MEDIUM_HINT: Partial<Record<Medium, string>> = {
   read: '挑好的日语文章',
   listen: '对话和广播：先盲听，再看字，最后跟读',
-  watch: '自己带进来的视频、音频，配日文字幕',
   real: '告示、菜单、聊天、说明书……街上的日语',
 }
 
@@ -41,14 +36,8 @@ export default function TadokuPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h1 className="font-mincho text-2xl tracking-[0.08em]">今日の読みもの</h1>
-        <p className="text-xs text-hai">读、听、看、街上的字，什么都碰一点。看不懂的地方，选中它：拆解、翻译、提问。</p>
-      </div>
-
-      <InputBand />
-
-      <nav aria-label="媒介" className="mt-7 flex flex-wrap items-end gap-x-7 gap-y-2 border-b border-usu">
+      <h1 className="sr-only">多読</h1>
+      <nav aria-label="媒介" className="flex flex-wrap items-end gap-x-7 gap-y-2 border-b border-usu">
         {MEDIA.map((m) => (
           <button
             key={m}
@@ -71,7 +60,6 @@ export default function TadokuPage() {
       <div className="min-h-svh">
         {medium === 'read' && <ReadShelf />}
         {medium === 'listen' && <ListenShelf />}
-        {medium === 'watch' && <WatchShelf />}
         {medium === 'real' && <RealShelf />}
       </div>
     </div>

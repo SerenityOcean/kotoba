@@ -38,7 +38,6 @@ const TadokuArticlePage = lazyPage(() => import('./pages/TadokuArticlePage'))
 const BookPage = lazyPage(() => import('./pages/BookPage'))
 const ListenPage = lazyPage(() => import('./pages/ListenPage'))
 const RealPage = lazyPage(() => import('./pages/RealPage'))
-const WatchPage = lazyPage(() => import('./pages/WatchPage'))
 const BringPage = lazyPage(() => import('./pages/BringPage'))
 const DictPage = lazyPage(() => import('./pages/DictPage'))
 const ArticlesPage = lazyPage(() => import('./pages/ArticlesPage'))
@@ -208,7 +207,7 @@ function Kotoba() {
 
   // 读文章、做卷子时给宽屏留出第二栏放拆解面板；其余页面维持易读的窄栏宽度
   const wide =
-    /^\/(?:reading|exam|tadoku)\/(?!bring$)[^/]+$|^\/(?:reading|tadoku)\/books\/[^/]+$|^\/tadoku\/(?:listen|real|watch)\/[^/]+$/.test(
+    /^\/(?:reading|exam|tadoku)\/(?!bring$)[^/]+$|^\/(?:reading|tadoku)\/books\/[^/]+$|^\/tadoku\/(?:listen|real)\/[^/]+$/.test(
       location.pathname,
     )
   // 登录页只有一块内容，没有导航在右边配重，靠左排会明显偏心 —— 单独收窄居中
@@ -422,14 +421,6 @@ function Kotoba() {
                       element={
                         <RequireAuth>
                           <RealPage />
-                        </RequireAuth>
-                      }
-                    />
-                    <Route
-                      path="/tadoku/watch/:id"
-                      element={
-                        <RequireAuth>
-                          <WatchPage />
                         </RequireAuth>
                       }
                     />
