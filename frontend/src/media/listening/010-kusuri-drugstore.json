@@ -1,0 +1,104 @@
+{
+  "slug": "kusuri-drugstore",
+  "title": "眠[ねむ]くならない薬[くすり]は？",
+  "kind": "会話",
+  "level": 4,
+  "scene": "药妆店柜台·药剂师和顾客",
+  "topic": "购物",
+  "speakers": [
+    {
+      "name": "薬剤師",
+      "pitch": 1.1
+    },
+    {
+      "name": "客",
+      "pitch": 0.85
+    }
+  ],
+  "lines": [
+    {
+      "who": 1,
+      "text": "すみません、眠[ねむ]くなりにくい風邪薬[かぜぐすり]を探[さが]してるんですが。",
+      "zh": "您好，我想找一款吃了不太容易犯困的感冒药。",
+      "audio": "listen/kusuri-drugstore/01.mp3",
+      "seconds": 4.1
+    },
+    {
+      "who": 0,
+      "text": "お探[さが]ししますね、今[いま]、どこが一番[いちばん]つらいですか。",
+      "zh": "我帮您找找，您现在哪儿最难受？",
+      "audio": "listen/kusuri-drugstore/02.mp3",
+      "seconds": 4.2
+    },
+    {
+      "who": 1,
+      "text": "昨日[きのう]の夜[よる]から、鼻水[はなみず]が止[と]まらないんです。",
+      "zh": "从昨晚开始，我就一直流鼻涕。",
+      "audio": "listen/kusuri-drugstore/03.mp3",
+      "seconds": 3.2
+    },
+    {
+      "who": 0,
+      "text": "熱[ねつ]があったり、のどが痛[いた]かったりしますか。",
+      "zh": "有没有发烧或者嗓子疼？",
+      "audio": "listen/kusuri-drugstore/04.mp3",
+      "seconds": 3.3
+    },
+    {
+      "who": 1,
+      "text": "いいえ、鼻[はな]だけなんですが、午後[ごご]から仕事[しごと]で。",
+      "zh": "没有，就是流鼻涕，可我下午还得上班。",
+      "audio": "listen/kusuri-drugstore/05.mp3",
+      "seconds": 4.2
+    },
+    {
+      "who": 1,
+      "text": "前[まえ]に風邪薬[かぜぐすり]を飲[の]んだとき、すごく眠[ねむ]くなったんです。",
+      "zh": "我上次吃完感冒药，困得特别厉害。",
+      "audio": "listen/kusuri-drugstore/06.mp3",
+      "seconds": 3.9
+    },
+    {
+      "who": 0,
+      "text": "そのときのお薬[くすり]の名前[なまえ]は覚[おぼ]えていますか。",
+      "zh": "您还记得当时吃的药叫什么吗？",
+      "audio": "listen/kusuri-drugstore/07.mp3",
+      "seconds": 3.2
+    },
+    {
+      "who": 1,
+      "text": "覚[おぼ]えていませんが、薬[くすり]の箱[はこ]をスマホで撮[と]りました。",
+      "zh": "不记得了，不过我用手机拍了药盒。",
+      "audio": "listen/kusuri-drugstore/08.mp3",
+      "seconds": 4.0
+    },
+    {
+      "who": 0,
+      "text": "できれば、箱[はこ]の裏側[うらがわ]も見[み]せていただけますか。",
+      "zh": "方便的话，能让我看看药盒背面吗？",
+      "audio": "listen/kusuri-drugstore/09.mp3",
+      "seconds": 3.8
+    },
+    {
+      "who": 1,
+      "text": "ええと、字[じ]が小[ちい]さいので、少[すこ]し大[おお]きくしますね。",
+      "zh": "稍等，字有点小，我把照片放大些。",
+      "audio": "listen/kusuri-drugstore/10.mp3",
+      "seconds": 4.0
+    },
+    {
+      "who": 0,
+      "text": "では、眠[ねむ]くなりにくいタイプをお持[も]ちしますね。",
+      "zh": "那我拿款不太容易让人犯困的给您看看。",
+      "audio": "listen/kusuri-drugstore/11.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 1,
+      "text": "どうも、今度[こんど]も薬[くすり]の箱[はこ]を撮[と]っておきます。",
+      "zh": "谢谢，这回我也把药盒拍下来。",
+      "audio": "listen/kusuri-drugstore/12.mp3",
+      "seconds": 3.3
+    }
+  ]
+}

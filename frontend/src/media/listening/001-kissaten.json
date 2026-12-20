@@ -1,0 +1,90 @@
+{
+  "slug": "kissaten",
+  "title": "カフェインのないコーヒー",
+  "kind": "会話",
+  "level": 5,
+  "scene": "咖啡店柜台·店员和客人",
+  "topic": "吃饭",
+  "speakers": [
+    {
+      "name": "店員",
+      "pitch": 1.2
+    },
+    {
+      "name": "客",
+      "pitch": 0.85
+    }
+  ],
+  "lines": [
+    {
+      "who": 0,
+      "text": "いらっしゃいませ、ご注文[ちゅうもん]は何[なに]にしますか。",
+      "zh": "欢迎光临，您想点什么？",
+      "audio": "listen/kissaten/01.mp3",
+      "seconds": 4.4
+    },
+    {
+      "who": 1,
+      "text": "カフェインのないコーヒーはありますか。",
+      "zh": "请问，有不含咖啡因的咖啡吗？",
+      "audio": "listen/kissaten/02.mp3",
+      "seconds": 2.7
+    },
+    {
+      "who": 0,
+      "text": "はい、ホットも、アイスもありますよ。",
+      "zh": "有的，热的冰的都有。",
+      "audio": "listen/kissaten/03.mp3",
+      "seconds": 4.4
+    },
+    {
+      "who": 1,
+      "text": "じゃあ、ホットを一[ひと]つお願[ねが]いします。",
+      "zh": "那麻烦给我一杯热的。",
+      "audio": "listen/kissaten/04.mp3",
+      "seconds": 3.5
+    },
+    {
+      "who": 0,
+      "text": "サイズは、大[おお]きいほうでいいですか。",
+      "zh": "您要大杯吗？",
+      "audio": "listen/kissaten/05.mp3",
+      "seconds": 3.4
+    },
+    {
+      "who": 1,
+      "text": "いえ、小[ちい]さいほうで、ミルクもください。",
+      "zh": "小杯就好，再给我点牛奶。",
+      "audio": "listen/kissaten/06.mp3",
+      "seconds": 4.4
+    },
+    {
+      "who": 0,
+      "text": "お飲[の]み物[もの]は、お持[も]ち帰[かえ]りですか。",
+      "zh": "饮料需要打包吗？",
+      "audio": "listen/kissaten/07.mp3",
+      "seconds": 3.5
+    },
+    {
+      "who": 1,
+      "text": "ここで飲[の]みます、奥[おく]の席[せき]はいいですか。",
+      "zh": "我在这儿喝，可以坐里面吗？",
+      "audio": "listen/kissaten/08.mp3",
+      "seconds": 3.5
+    },
+    {
+      "who": 0,
+      "text": "はい、窓[まど]のそばの席[せき]が空[あ]いていますよ。",
+      "zh": "可以，靠窗的位子还空着。",
+      "audio": "listen/kissaten/09.mp3",
+      "seconds": 4.0
+    },
+    {
+      "who": 1,
+      "text": "じゃあ、あの窓[まど]のそばに座[すわ]りますね。",
+      "zh": "那我就坐那边窗户旁了。",
+      "audio": "listen/kissaten/10.mp3",
+      "seconds": 3.7
+    }
+  ]
+}

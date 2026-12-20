@@ -1,0 +1,104 @@
+{
+  "slug": "kaitenzushi",
+  "title": "お皿[さら]はそのまま？",
+  "kind": "会話",
+  "level": 4,
+  "scene": "回转寿司店·两个朋友",
+  "topic": "吃饭",
+  "speakers": [
+    {
+      "name": "みき",
+      "pitch": 1.2
+    },
+    {
+      "name": "けん",
+      "pitch": 0.85
+    }
+  ],
+  "lines": [
+    {
+      "who": 0,
+      "text": "あれ、ここのおすし、全然[ぜんぜん]回[まわ]ってないね。",
+      "zh": "咦，这家的寿司怎么一个都没在转？",
+      "audio": "listen/kaitenzushi/01.mp3",
+      "seconds": 3.0
+    },
+    {
+      "who": 1,
+      "text": "うん、このタブレットで食[た]べたいものを選[えら]ぶんだよ。",
+      "zh": "嗯，在这台平板上选想吃的就行。",
+      "audio": "listen/kaitenzushi/02.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 0,
+      "text": "じゃあ、まぐろとえびを一皿[ひとさら]ずつにしようかな。",
+      "zh": "那我要一盘金枪鱼，再来一盘虾吧。",
+      "audio": "listen/kaitenzushi/03.mp3",
+      "seconds": 3.5
+    },
+    {
+      "who": 1,
+      "text": "ちょっと待[ま]って、ぼくの分[ぶん]も一緒[いっしょ]に頼[たの]んでいい？",
+      "zh": "等一下，我的也一起点好吗？",
+      "audio": "listen/kaitenzushi/04.mp3",
+      "seconds": 3.3
+    },
+    {
+      "who": 0,
+      "text": "いいよ、さっきから何[なに]を探[さが]してるの？",
+      "zh": "好啊，你刚才一直在找什么呢？",
+      "audio": "listen/kaitenzushi/05.mp3",
+      "seconds": 2.9
+    },
+    {
+      "who": 1,
+      "text": "卵[たまご]なんだけど、どこを押[お]しても出[で]てこないんだ。",
+      "zh": "我想点玉子烧，可怎么点都找不到。",
+      "audio": "listen/kaitenzushi/06.mp3",
+      "seconds": 3.3
+    },
+    {
+      "who": 0,
+      "text": "あ、こっちの写真[しゃしん]を横[よこ]に動[うご]かすと、ほら！",
+      "zh": "啊，把这边的图片往旁边一滑，你看！",
+      "audio": "listen/kaitenzushi/07.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 1,
+      "text": "あった、じゃあこれで注文[ちゅうもん]しておくね。",
+      "zh": "找到了，那我就下单啦。",
+      "audio": "listen/kaitenzushi/08.mp3",
+      "seconds": 2.8
+    },
+    {
+      "who": 0,
+      "text": "ねえ、食[た]べ終[お]わったお皿[さら]はどこに入[い]れるの？",
+      "zh": "对了，吃完的盘子要放哪儿？",
+      "audio": "listen/kaitenzushi/09.mp3",
+      "seconds": 3.5
+    },
+    {
+      "who": 1,
+      "text": "ここはお皿[さら]の数[かず]でお金[かね]を払[はら]うから、そのままでいいよ。",
+      "zh": "这家按盘数结账，放着就好。",
+      "audio": "listen/kaitenzushi/10.mp3",
+      "seconds": 3.9
+    },
+    {
+      "who": 0,
+      "text": "じゃあ、お会計[かいけい]のときにお店[みせ]の人[ひと]を呼[よ]ぶの？",
+      "zh": "那结账时要叫店员过来吗？",
+      "audio": "listen/kaitenzushi/11.mp3",
+      "seconds": 3.3
+    },
+    {
+      "who": 1,
+      "text": "そう、この黄色[きいろ]いボタンを押[お]すと、数[かぞ]えに来[き]てくれるよ。",
+      "zh": "对，按这个黄色按钮，店员就会过来数盘子。",
+      "audio": "listen/kaitenzushi/12.mp3",
+      "seconds": 3.9
+    }
+  ]
+}

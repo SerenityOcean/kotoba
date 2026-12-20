@@ -1,0 +1,90 @@
+{
+  "slug": "supa-reji",
+  "title": "セルフレジで困[こま]った！",
+  "kind": "会話",
+  "level": 5,
+  "scene": "超市自助收银区·店员和顾客",
+  "topic": "购物",
+  "speakers": [
+    {
+      "name": "店員",
+      "pitch": 1.28
+    },
+    {
+      "name": "客",
+      "pitch": 0.85
+    }
+  ],
+  "lines": [
+    {
+      "who": 1,
+      "text": "すみません、レジが動[うご]かないんです。",
+      "zh": "不好意思，这台收银机没反应了。",
+      "audio": "listen/supa-reji/01.mp3",
+      "seconds": 3.8
+    },
+    {
+      "who": 0,
+      "text": "お客様[きゃくさま]、ポイントカードはお持[も]ちですか。",
+      "zh": "请问您有积分卡吗？",
+      "audio": "listen/supa-reji/02.mp3",
+      "seconds": 4.1
+    },
+    {
+      "who": 1,
+      "text": "いいえ、ポイントカードは持[も]っていません。",
+      "zh": "没有，我没办卡。",
+      "audio": "listen/supa-reji/03.mp3",
+      "seconds": 4.0
+    },
+    {
+      "who": 0,
+      "text": "では、ここで「なし」を押[お]してください。",
+      "zh": "那请在这里按一下“无”。",
+      "audio": "listen/supa-reji/04.mp3",
+      "seconds": 3.8
+    },
+    {
+      "who": 1,
+      "text": "あ、今度[こんど]は袋[ふくろ]の絵[え]が出[で]ましたよ。",
+      "zh": "啊，现在出来一张袋子的图了。",
+      "audio": "listen/supa-reji/05.mp3",
+      "seconds": 4.1
+    },
+    {
+      "who": 0,
+      "text": "レジ袋[ぶくろ]は、どちらも一枚五円[いちまいごえん]です。",
+      "zh": "两种购物袋都是一个五日元。",
+      "audio": "listen/supa-reji/06.mp3",
+      "seconds": 4.3
+    },
+    {
+      "who": 1,
+      "text": "大[おお]きいほうの袋[ふくろ]を二枚[にまい]、買[か]いたいです。",
+      "zh": "我想买两个大袋子。",
+      "audio": "listen/supa-reji/07.mp3",
+      "seconds": 4.2
+    },
+    {
+      "who": 0,
+      "text": "では、大[おお]きい袋[ふくろ]の絵[え]を二回[にかい]押[お]します。",
+      "zh": "那就点两下大袋子的图。",
+      "audio": "listen/supa-reji/08.mp3",
+      "seconds": 4.2
+    },
+    {
+      "who": 1,
+      "text": "ええと、これで、全部[ぜんぶ]で千二十円[せんにじゅうえん]ですね。",
+      "zh": "嗯，这样一共是一千零二十日元，对吧？",
+      "audio": "listen/supa-reji/09.mp3",
+      "seconds": 5.4
+    },
+    {
+      "who": 0,
+      "text": "はい、最後[さいご]に、お金[かね]を入[い]れてください。",
+      "zh": "对，最后请把钱放进去。",
+      "audio": "listen/supa-reji/10.mp3",
+      "seconds": 4.5
+    }
+  ]
+}

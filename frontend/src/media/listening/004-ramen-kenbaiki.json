@@ -1,0 +1,104 @@
+{
+  "slug": "ramen-kenbaiki",
+  "title": "食券[しょっけん]を間違[まちが]えた！",
+  "kind": "会話",
+  "level": 4,
+  "scene": "拉面店·店员和客人",
+  "topic": "吃饭",
+  "speakers": [
+    {
+      "name": "店員",
+      "pitch": 0.85
+    },
+    {
+      "name": "客",
+      "pitch": 1.2
+    }
+  ],
+  "lines": [
+    {
+      "who": 1,
+      "text": "すみません、さっきあの機械[きかい]で食券[しょっけん]を買[か]ったんですが。",
+      "zh": "不好意思，我刚在那台机器上买了张餐券。",
+      "audio": "listen/ramen-kenbaiki/01.mp3",
+      "seconds": 3.9
+    },
+    {
+      "who": 0,
+      "text": "はい、食券[しょっけん]はこちらでお預[あず]かりしますよ。",
+      "zh": "好的，餐券交给我就行。",
+      "audio": "listen/ramen-kenbaiki/02.mp3",
+      "seconds": 3.0
+    },
+    {
+      "who": 1,
+      "text": "あの、間違[まちが]えて、みそのボタンを押[お]しちゃったんです。",
+      "zh": "那个，我不小心按成味噌味的了。",
+      "audio": "listen/ramen-kenbaiki/03.mp3",
+      "seconds": 3.3
+    },
+    {
+      "who": 1,
+      "text": "今[いま]からでも、しょうゆラーメンに変[か]えてもらえませんか。",
+      "zh": "现在还能帮我换成酱油拉面吗？",
+      "audio": "listen/ramen-kenbaiki/04.mp3",
+      "seconds": 3.4
+    },
+    {
+      "who": 0,
+      "text": "同[おな]じ値段[ねだん]ですから、その券[けん]のままで大丈夫[だいじょうぶ]です。",
+      "zh": "两种价格一样，用这张券就行。",
+      "audio": "listen/ramen-kenbaiki/05.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 0,
+      "text": "それで、麺[めん]の硬[かた]さはどうなさいますか。",
+      "zh": "那您想要面条煮得软点还是硬点？",
+      "audio": "listen/ramen-kenbaiki/06.mp3",
+      "seconds": 2.9
+    },
+    {
+      "who": 1,
+      "text": "いつもより少[すこ]し硬[かた]めでお願[ねが]いします。",
+      "zh": "麻烦比平常煮得稍微硬一点。",
+      "audio": "listen/ramen-kenbaiki/07.mp3",
+      "seconds": 2.5
+    },
+    {
+      "who": 0,
+      "text": "あと、お昼[ひる]は無料[むりょう]で麺[めん]を大盛[おおも]りにできますよ。",
+      "zh": "另外，午餐时段可以免费加面。",
+      "audio": "listen/ramen-kenbaiki/08.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 1,
+      "text": "大盛[おおも]りだと、どのくらい多[おお]くなるんですか？",
+      "zh": "大份会多多少面呀？",
+      "audio": "listen/ramen-kenbaiki/09.mp3",
+      "seconds": 3.0
+    },
+    {
+      "who": 0,
+      "text": "普通[ふつう]の一杯[いっぱい]に、半分[はんぶん]くらい足[た]した量[りょう]ですね。",
+      "zh": "大概是普通一碗再加半碗的量。",
+      "audio": "listen/ramen-kenbaiki/10.mp3",
+      "seconds": 3.6
+    },
+    {
+      "who": 1,
+      "text": "うーん、そんなに食[た]べられないので、普通[ふつう]でいいです。",
+      "zh": "嗯，我吃不了这么多，普通份就好。",
+      "audio": "listen/ramen-kenbaiki/11.mp3",
+      "seconds": 4.0
+    },
+    {
+      "who": 0,
+      "text": "では、しょうゆの普通盛[ふつうも]りで、麺[めん]は少[すこ]し硬[かた]めですね。",
+      "zh": "好的，酱油拉面普通份，面煮硬一点。",
+      "audio": "listen/ramen-kenbaiki/12.mp3",
+      "seconds": 4.4
+    }
+  ]
+}
