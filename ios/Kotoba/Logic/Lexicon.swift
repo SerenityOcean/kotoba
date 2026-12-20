@@ -164,7 +164,7 @@ enum Lexicon {
       suffix = "だ ではない だった ではなかった で な に"
     default: return []
     }
-    let parts = zip(labels.components(separatedBy:" "), suffix.components(separatedBy:" "))
+    let parts = zip(labels.components(separatedBy: " "), suffix.components(separatedBy: " "))
     return parts.map { key, value in (key, reading == "ある" && key == "ない形" ? "ない" : base + value) }
   }
 }
