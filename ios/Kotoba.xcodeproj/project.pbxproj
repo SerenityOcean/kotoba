@@ -7,11 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		06C46B6906E121CE72112C7E /* ReadingTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14142F3346BB4CE8515549EA /* ReadingTextView.swift */; };
+		07C91F363870759308D3E8B9 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4144002E214B33D0695BDAA9 /* Library.swift */; };
 		0C6CFE9BB329AC35790E444F /* entries.json in Resources */ = {isa = PBXBuildFile; fileRef = A5FB24435075AEC48A6698FB /* entries.json */; };
 		17213A0266AF61F0C56D31CF /* easy.json in Resources */ = {isa = PBXBuildFile; fileRef = 511031717561454D8DB1FA01 /* easy.json */; };
 		21BBF13BEB59DDAF77EE8629 /* EntryDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */; };
 		24E370EB72AAEE5AB4CCB6A7 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7EC21FA6AD90021C9917B2 /* Reading.swift */; };
 		2571F1C9A1701DFAE6ED6CA6 /* rules.json in Resources */ = {isa = PBXBuildFile; fileRef = 7569881B704E1B2803D378A0 /* rules.json */; };
+		26E90429F4C82FC08E952815 /* Listening.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916778DBA9B070DB836309EE /* Listening.swift */; };
 		4A79F71FC69AF62A6F1C88CB /* listening.json in Resources */ = {isa = PBXBuildFile; fileRef = DA45FF17125F39115037E47E /* listening.json */; };
 		4E4815BC1707BE68EE0DDDAA /* RubyText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */; };
 		56E86E17C2305DE01183A26A /* Ruby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62609090E25761E04D53A160 /* Ruby.swift */; };
@@ -24,6 +27,7 @@
 		9FE05E62ADA9A1637478F4A7 /* LogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F907E6D0EE7CFD884CA7E5F1 /* LogicTests.swift */; };
 		B60F1DF0AE3A73D076072071 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EE2511BD828115B52E3DEA19 /* Assets.xcassets */; };
 		B6A3F8F2188747821A61FF86 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EC5086770CB72406B656F7 /* Review.swift */; };
+		BBE3C15806B98EF528BA1335 /* MediaShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */; };
 		C4317C50E5913CFDEE5B052C /* realia.json in Resources */ = {isa = PBXBuildFile; fileRef = 79F283CB4F69BA2FDBC2E51D /* realia.json */; };
 		C4C3D5E37A93BA51BDE1521D /* SceneBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2ABA26E0F5ED67AC891F38 /* SceneBody.swift */; };
 		C848636C34027F2DAD4366BB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72349AA311C7C11B21C17DA /* Models.swift */; };
@@ -54,10 +58,12 @@
 
 /* Begin PBXFileReference section */
 		1365C7156FD23BEE17772492 /* Lexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lexicon.swift; sourceTree = "<group>"; };
+		14142F3346BB4CE8515549EA /* ReadingTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTextView.swift; sourceTree = "<group>"; };
 		1717261CD51A77E033C88495 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		33AE10709E825D54DA7CA8F0 /* Reader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reader.swift; sourceTree = "<group>"; };
 		347E31838160452DB48E5DE7 /* Kana.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kana.swift; sourceTree = "<group>"; };
 		3DDFF70EA87B9E8A7B0C92AC /* DemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoTests.swift; sourceTree = "<group>"; };
+		4144002E214B33D0695BDAA9 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryPage.swift; sourceTree = "<group>"; };
 		511031717561454D8DB1FA01 /* easy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = easy.json; sourceTree = "<group>"; };
 		62609090E25761E04D53A160 /* Ruby.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ruby.swift; sourceTree = "<group>"; };
@@ -65,8 +71,10 @@
 		6E2ABA26E0F5ED67AC891F38 /* SceneBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneBody.swift; sourceTree = "<group>"; };
 		7569881B704E1B2803D378A0 /* rules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rules.json; sourceTree = "<group>"; };
 		79F283CB4F69BA2FDBC2E51D /* realia.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = realia.json; sourceTree = "<group>"; };
+		7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaShelf.swift; sourceTree = "<group>"; };
 		7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RubyText.swift; sourceTree = "<group>"; };
 		8DF504C0366DB5DA4657EE20 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cards.swift; sourceTree = "<group>"; };
+		916778DBA9B070DB836309EE /* Listening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Listening.swift; sourceTree = "<group>"; };
 		96606E1F76669EE5E563EC2C /* Stages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stages.swift; sourceTree = "<group>"; };
 		99282533838A284B576573F8 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		9B3BDCD3C6765EDE5EE6D7F4 /* KotobaUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KotobaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -137,6 +145,7 @@
 		6C471F51F7A1F45851CD8998 /* Text */ = {
 			isa = PBXGroup;
 			children = (
+				14142F3346BB4CE8515549EA /* ReadingTextView.swift */,
 				62609090E25761E04D53A160 /* Ruby.swift */,
 				7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */,
 			);
@@ -209,6 +218,9 @@
 				8DF504C0366DB5DA4657EE20 /* Cards.swift */,
 				4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */,
 				BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */,
+				4144002E214B33D0695BDAA9 /* Library.swift */,
+				916778DBA9B070DB836309EE /* Listening.swift */,
+				7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */,
 				33AE10709E825D54DA7CA8F0 /* Reader.swift */,
 				FD7EC21FA6AD90021C9917B2 /* Reading.swift */,
 				E1EC5086770CB72406B656F7 /* Review.swift */,
@@ -354,9 +366,13 @@
 				21BBF13BEB59DDAF77EE8629 /* EntryDetail.swift in Sources */,
 				D56C15FD95E0E90D4AABA388 /* Kana.swift in Sources */,
 				5999662AB55B04FD048D2CA5 /* Lexicon.swift in Sources */,
+				07C91F363870759308D3E8B9 /* Library.swift in Sources */,
+				26E90429F4C82FC08E952815 /* Listening.swift in Sources */,
+				BBE3C15806B98EF528BA1335 /* MediaShelf.swift in Sources */,
 				C848636C34027F2DAD4366BB /* Models.swift in Sources */,
 				CBA81E6DD55F4F26A144C5F4 /* Reader.swift in Sources */,
 				24E370EB72AAEE5AB4CCB6A7 /* Reading.swift in Sources */,
+				06C46B6906E121CE72112C7E /* ReadingTextView.swift in Sources */,
 				B6A3F8F2188747821A61FF86 /* Review.swift in Sources */,
 				56E86E17C2305DE01183A26A /* Ruby.swift in Sources */,
 				4E4815BC1707BE68EE0DDDAA /* RubyText.swift in Sources */,

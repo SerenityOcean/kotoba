@@ -15,7 +15,7 @@ struct RubyText: UIViewRepresentable {
   @Environment(\.colorScheme) var scheme
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   func makeUIView(context: Context) -> UITextView {
-    let v = UITextView(usingTextLayoutManager: false)
+    let v = ReadingTextView(usingTextLayoutManager: false)
     v.delegate = context.coordinator
     v.isEditable = false
     v.isScrollEnabled = false
@@ -99,6 +99,7 @@ struct RubyText: UIViewRepresentable {
         }
       }
       v.attributedText = result
+      (v as? ReadingTextView)?.invalidateNotes()
     }
     func textView(
       _ v: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]

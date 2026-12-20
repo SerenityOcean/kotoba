@@ -13,5 +13,3 @@ struct Profile: View {
     }
   }
 }
-struct MediaShelf: View { var body: some View { Text("多読") } }
-struct LibraryPage: View { var body: some View { Text("资料") } }
