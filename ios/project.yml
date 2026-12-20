@@ -35,7 +35,21 @@ targets:
       - target: Kotoba
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: work.kotoba.reader.tests
+  KotobaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [KotobaUITests]
+    dependencies:
+      - target: Kotoba
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: work.kotoba.reader.uitests
 schemes:
+  Demo:
+    build:
+      targets:
+        Kotoba: all
+    test:
+      targets: [KotobaUITests]
   Kotoba:
     build:
       targets:

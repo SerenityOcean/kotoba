@@ -1,6 +1,5 @@
 import SwiftUI
 
-struct ReadingPage: View { var body: some View { Header("读") } }
 struct ExamsPage: View { var body: some View { Header("应试") } }
 struct Shore: View { var body: some View { Text("彼岸") } }
 struct Profile: View {
@@ -14,3 +13,5 @@ struct Profile: View {
     }
   }
 }
+struct MediaShelf: View { var body: some View { Text("多読") } }
+struct LibraryPage: View { var body: some View { Text("资料") } }
