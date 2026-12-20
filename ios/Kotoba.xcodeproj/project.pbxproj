@@ -32,6 +32,7 @@
 		C4C3D5E37A93BA51BDE1521D /* SceneBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2ABA26E0F5ED67AC891F38 /* SceneBody.swift */; };
 		C848636C34027F2DAD4366BB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72349AA311C7C11B21C17DA /* Models.swift */; };
 		C9071D31C95A14D48FD2D362 /* DemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDFF70EA87B9E8A7B0C92AC /* DemoTests.swift */; };
+		C97FD162378F95DFECFD9AA7 /* Exams.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A68AE207AEB73CE1AF5570 /* Exams.swift */; };
 		CAF2C0422120E623C4F9D0EC /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = D80CB447D07D7B345D59B883 /* Analysis.swift */; };
 		CBA81E6DD55F4F26A144C5F4 /* Reader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AE10709E825D54DA7CA8F0 /* Reader.swift */; };
 		D4F42AF04045218C3033961C /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1717261CD51A77E033C88495 /* App.swift */; };
@@ -82,6 +83,7 @@
 		A72349AA311C7C11B21C17DA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		B3DCD69E8608EF9EF63C6060 /* Kotoba.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kotoba.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetail.swift; sourceTree = "<group>"; };
+		C0A68AE207AEB73CE1AF5570 /* Exams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exams.swift; sourceTree = "<group>"; };
 		D80CB447D07D7B345D59B883 /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
 		DA45FF17125F39115037E47E /* listening.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = listening.json; sourceTree = "<group>"; };
 		DF36BB20E67644D16667A4BD /* KotobaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KotobaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -218,6 +220,7 @@
 				8DF504C0366DB5DA4657EE20 /* Cards.swift */,
 				4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */,
 				BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */,
+				C0A68AE207AEB73CE1AF5570 /* Exams.swift */,
 				4144002E214B33D0695BDAA9 /* Library.swift */,
 				916778DBA9B070DB836309EE /* Listening.swift */,
 				7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */,
@@ -364,6 +367,7 @@
 				9806B8DFEB37380828724B7B /* Cards.swift in Sources */,
 				6F38286B31F60D2A65531C44 /* DictionaryPage.swift in Sources */,
 				21BBF13BEB59DDAF77EE8629 /* EntryDetail.swift in Sources */,
+				C97FD162378F95DFECFD9AA7 /* Exams.swift in Sources */,
 				D56C15FD95E0E90D4AABA388 /* Kana.swift in Sources */,
 				5999662AB55B04FD048D2CA5 /* Lexicon.swift in Sources */,
 				07C91F363870759308D3E8B9 /* Library.swift in Sources */,

@@ -1,6 +1,5 @@
 import SwiftUI
 
-struct ExamsPage: View { var body: some View { Header("应试") } }
 struct Shore: View { var body: some View { Text("彼岸") } }
 struct Profile: View {
   @Environment(AppState.self) var state
