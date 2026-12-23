@@ -14,7 +14,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Types;
@@ -41,6 +43,7 @@ import java.util.stream.Stream;
  *   <li>{@code TSCharacters.txt}：OpenCC 的繁转简字表，Apache 2.0；没有就不转</li>
  *   <li>{@code JPShinjitaiCharacters.txt}：OpenCC 的日本新字体表，Apache 2.0；和上面那张一起把日文写法换成简体（dict_hanzi）</li>
  * </ul>
+ * 另外还读仓库里的 {@code resources/dict/basic-zh.tsv}：基础词的中文释义，由 AI 撰写。
  *
  * 四张表整个换掉，在一个事务里：导入途中查词照常用旧的，提交之后一下子换成新的。
  */
@@ -50,6 +53,7 @@ class DictImportRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DictImportRunner.class);
     private static final int BATCH = 2000;
+    private static final String BASIC = "/dict/basic-zh.tsv";
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -107,11 +111,22 @@ class DictImportRunner implements ApplicationRunner {
                 data.readWiktionary(f);
             }
         }
+        log.info("基础词的中文释义换了 {} 个", data.readBasic(basicLines()));
         long withChinese = data.words().values().stream().filter(w -> !w.senses.isEmpty()).count();
         long withLevel = data.words().values().stream().filter(w -> w.level != null).count();
         log.info("维基词典挂上 {} 条、没对上 {} 条；有中文释义的词 {}，有 JLPT 级别的 {}",
                 data.wiktionaryMatched, data.wiktionarySkipped, withChinese, withLevel);
         return data;
+    }
+
+    /** 跟着代码走的那份基础词释义，不在导入目录里 */
+    static List<String> basicLines() {
+        try (InputStream in = DictImportRunner.class.getResourceAsStream(BASIC)) {
+            if (in == null) throw new IllegalStateException("找不到 " + BASIC);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     void write(DictImport data) {

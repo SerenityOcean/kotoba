@@ -774,7 +774,7 @@ function WordView({ entry }: { entry: WordEntry }) {
             </li>
           ))}
         </ol>
-        {/* 中文释义是维基词典的，常常只有一两条（掌握：控制）；JMdict 的英文义项更全，收在下面补一眼 */}
+        {/* 中文释义多半是维基词典的，常常只有一两条（掌握：控制）；JMdict 的英文义项更全，收在下面补一眼 */}
         {!meaning.english && entry.english && entry.english.length > 0 && (
           <details className="group mt-5 text-sm text-hai">
             <summary className="cursor-pointer list-none text-xs tracking-wider transition hover:text-sumi [&::-webkit-details-marker]:hidden">
@@ -829,7 +829,7 @@ function WordView({ entry }: { entry: WordEntry }) {
 
       {entry.source === 'jmdict' && (
         <p className="mt-12 text-[11px] leading-relaxed tracking-wider text-hai">
-          词条来自 JMdict（© EDRDG，CC BY-SA 4.0）；中文释义和例句来自维基词典（CC BY-SA 4.0）；JLPT 级别来自
+          词条来自 JMdict（© EDRDG，CC BY-SA 4.0）；中文释义和例句来自维基词典（CC BY-SA 4.0），部分基础词的释义由 AI 撰写；JLPT 级别来自
           Jonathan Waller 的词表（CC BY）。
         </p>
       )}
@@ -989,7 +989,7 @@ function DictFooter() {
       {summary && summary.words > 0 ? (
         <>
           词库 {wan(summary.words)} 语，其中 {wan(summary.withChinese)} 有中文释义 · 精选 {WORDS.length} 语 ·{' '}
-          {GRAMMAR.length} 文型。词条来自 JMdict（© EDRDG，CC BY-SA 4.0），中文释义来自维基词典，JLPT
+          {GRAMMAR.length} 文型。词条来自 JMdict（© EDRDG，CC BY-SA 4.0），中文释义来自维基词典，部分基础词由 AI 撰写，JLPT
           级别来自 Jonathan Waller 的词表。查不到的问 AI。
         </>
       ) : (

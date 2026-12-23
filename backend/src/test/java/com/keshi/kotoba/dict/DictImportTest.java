@@ -145,6 +145,34 @@ class DictImportTest {
     }
 
     @Test
+    @DisplayName("基础词的释义盖掉维基词典的，例句只在标了「去例句」时去掉；词库里没有的序号跳过")
+    void basicMeanings() throws URISyntaxException {
+        Path dir = Path.of(DictImportTest.class.getResource("/dict/n5.csv").toURI()).getParent();
+        DictImport fresh = DictImportRunner.read(dir, new ObjectMapper());
+        assertEquals(3, fresh.readBasic(List.of("# 说明", "", "9000000005\t时间／时候", "9000000008\t不均匀\t去例句",
+                "9000000009\t眼睛", "1\t没有这个词")));
+
+        assertEquals(List.of("时间", "时候"), fresh.words().get(9000000005L).senses);
+        assertTrue(fresh.words().get(9000000005L).glossTerms().contains("时候"));
+        assertEquals(List.of("不均匀"), fresh.words().get(9000000008L).senses);
+        assertEquals(List.of(), fresh.words().get(9000000008L).examples);
+        assertEquals(List.of("眼睛"), fresh.words().get(9000000009L).senses);
+        assertEquals(1, fresh.words().get(9000000009L).examples.size());
+    }
+
+    @Test
+    @DisplayName("basic-zh.tsv 每行格式对、序号不重复")
+    void basicFile() {
+        Set<String> ids = new java.util.HashSet<>();
+        for (String line : DictImportRunner.basicLines()) {
+            if (line.startsWith("#")) continue;
+            assertTrue(line.matches("\\d{7}\\t[^\\t]*[^\\t／](\\t去例句)?"), line);
+            assertTrue(ids.add(line.substring(0, 7)), "重复：" + line);
+        }
+        assertTrue(ids.size() > 300);
+    }
+
+    @Test
     @DisplayName("例句的注音写成站里的 漢字[かな]，翻译转简体")
     void examples() {
         assertEquals(List.of(new DictImport.Example("この猫[ねこ]は可愛[かわい]いです。", "这只猫很可爱。")),

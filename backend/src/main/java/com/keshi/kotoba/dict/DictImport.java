@@ -30,6 +30,7 @@ import java.util.regex.Pattern;
  *   <li>JMdict（jmdict-simplified 的 JSON 版）：词条的骨架 —— 写法、读音、词性、英文义项。</li>
  *   <li>中文维基词典的日语词条（kaikki.org 抽出来的 JSONL）：中文义项和带翻译的例句，
  *       按「写法 + 读音」挂到 JMdict 的词条上，挂不上、分不清是哪个同音词的丢掉。</li>
+ *   <li>basic-zh.tsv（在仓库里）：几百个基础词的中文释义，由 AI 撰写，盖掉维基词典的。</li>
  *   <li>JLPT 词表（按 JMdict 序号列的 CSV）：N5～N1。</li>
  *   <li>OpenCC 的繁转简字表：维基词典的释义简繁混写，统一成简体。</li>
  *   <li>OpenCC 的日本新字体表：和繁转简一起，把日文写法换成简体（経済 → 经济），打简体也查得到。</li>
@@ -628,6 +629,27 @@ final class DictImport {
         }
         out.append(text.substring(cursor));
         return out.toString();
+    }
+
+    // ---- 基础词的中文释义 ---------------------------------------------------
+
+    /**
+     * basic-zh.tsv：「序号<Tab>释义／释义[<Tab>去例句]」。要在维基词典之后读：整个换掉它的释义，
+     * 标了「去例句」的连例句也去掉。返回换了几个词。
+     */
+    int readBasic(List<String> lines) {
+        int replaced = 0;
+        for (String line : lines) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            String[] parts = line.split("\t");
+            Word word = words.get(Long.parseLong(parts[0].strip()));
+            if (word == null) continue;
+            word.senses.clear();
+            word.senses.addAll(List.of(parts[1].strip().split("／")));
+            if (parts.length > 2 && parts[2].strip().equals("去例句")) word.examples.clear();
+            replaced++;
+        }
+        return replaced;
     }
 
     // ---- 拆反查用的词 -------------------------------------------------------
