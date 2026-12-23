@@ -7,46 +7,132 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0598613E092EA119BD03181D /* Passage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228BA42C95DB7714B4799E3A /* Passage.swift */; };
 		06C46B6906E121CE72112C7E /* ReadingTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14142F3346BB4CE8515549EA /* ReadingTextView.swift */; };
 		07C91F363870759308D3E8B9 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4144002E214B33D0695BDAA9 /* Library.swift */; };
+		0888C23A74A091C2481F8543 /* kin-no-kubikazari.txt in Resources */ = {isa = PBXBuildFile; fileRef = ADE5C0F5A3A0876C94450D8F /* kin-no-kubikazari.txt */; };
+		09AC027C631FD575EC20498E /* kyonen-no-ki.txt in Resources */ = {isa = PBXBuildFile; fileRef = EC2E9B37CC447EDC7DE2C5CA /* kyonen-no-ki.txt */; };
+		0A819D3DA79EC52FEC92F4F4 /* umi-wa-doushite-aoi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8D493966B155ED61C969B06F /* umi-wa-doushite-aoi.txt */; };
 		0C6CFE9BB329AC35790E444F /* entries.json in Resources */ = {isa = PBXBuildFile; fileRef = A5FB24435075AEC48A6698FB /* entries.json */; };
+		1470ABCA57A00841DF6586BB /* ashi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0D57A67C88878EA673E23CEE /* ashi.txt */; };
+		15383631FB5DC1D14FFDC4F5 /* AllBooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62D8F4840D687A2A00003F7 /* AllBooks.swift */; };
+		158C91DDC961E1736E091990 /* chiisai-taro-no-kanashimi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 431C3CB5522474F0BFAFAD4B /* chiisai-taro-no-kanashimi.txt */; };
 		17213A0266AF61F0C56D31CF /* easy.json in Resources */ = {isa = PBXBuildFile; fileRef = 511031717561454D8DB1FA01 /* easy.json */; };
+		1F89E7C2CC34038C83B6220B /* urareteitta-kutsu.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7551F4AD9FF604DF410AF6FA /* urareteitta-kutsu.txt */; };
+		1FF2973EEBC102AF8CBC337A /* Bookshelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCF982E60FD19BAF3E040B5 /* Bookshelf.swift */; };
 		21BBF13BEB59DDAF77EE8629 /* EntryDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */; };
+		22B328DA977771B1CE35D2DE /* inu-no-hana.txt in Resources */ = {isa = PBXBuildFile; fileRef = 638A92AD4547BD23BE027CA1 /* inu-no-hana.txt */; };
 		24E370EB72AAEE5AB4CCB6A7 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7EC21FA6AD90021C9917B2 /* Reading.swift */; };
 		2571F1C9A1701DFAE6ED6CA6 /* rules.json in Resources */ = {isa = PBXBuildFile; fileRef = 7569881B704E1B2803D378A0 /* rules.json */; };
 		26E90429F4C82FC08E952815 /* Listening.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916778DBA9B070DB836309EE /* Listening.swift */; };
+		2AE9DE616052B47F0BF6CF6E /* chawan-no-yu.txt in Resources */ = {isa = PBXBuildFile; fileRef = 22E219EA1413C736CB8D3097 /* chawan-no-yu.txt */; };
+		2E6BD2B12818C51105A598B3 /* Wordmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7197953A50BF2F14C1528C /* Wordmark.swift */; };
 		2EA04BBE47D7959AC6B62911 /* Anki.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9008340102FED26460F97E98 /* Anki.swift */; };
+		2ECD77847052AF4C5F51B465 /* yoru-no-erebeetaa.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3B57FC09594C2C2FC997EE9C /* yoru-no-erebeetaa.txt */; };
+		2FDD285F25659341B93F824F /* hitotsu-no-hi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 934D92E467D9FB91BE20BDDA /* hitotsu-no-hi.txt */; };
+		32AF03982F9A1D0CF307F70B /* stories.json in Resources */ = {isa = PBXBuildFile; fileRef = 66C4EA4513F1991C74821635 /* stories.json */; };
+		34C55E6AA65CC757F3998EDA /* kitsune.txt in Resources */ = {isa = PBXBuildFile; fileRef = FE4940B8180D061AD77ED500 /* kitsune.txt */; };
+		359DA4C94E96FCCFC966BFE7 /* urashima-taro.txt in Resources */ = {isa = PBXBuildFile; fileRef = BB830F55332FAC78DC33C653 /* urashima-taro.txt */; };
+		36FEEEAB4F87FAC5618AA649 /* hananoki-mura.txt in Resources */ = {isa = PBXBuildFile; fileRef = BB5E0208D277B4BD4C4C7CEC /* hananoki-mura.txt */; };
+		373152F0F189D54D09F63632 /* kodomo-no-sukina-kamisama.txt in Resources */ = {isa = PBXBuildFile; fileRef = 684514D99B80074EA9FE25E5 /* kodomo-no-sukina-kamisama.txt */; };
+		3B352DF7890D757C6972D0CA /* Sunrise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A291232716AA303E78AA90 /* Sunrise.swift */; };
+		3CCD1F74ED19E657CEC97582 /* kozousan-no-okyou.txt in Resources */ = {isa = PBXBuildFile; fileRef = 518655125A739B60EFB0AF3C /* kozousan-no-okyou.txt */; };
+		3CDB061507DFF993F7E31B26 /* saru-kani-gassen.txt in Resources */ = {isa = PBXBuildFile; fileRef = 62FDFB7DB1090EFF6D8DEF20 /* saru-kani-gassen.txt */; };
+		40BA62B123F1E97E37850CA8 /* Guest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88877079B8D87C5903BFCBAF /* Guest.swift */; };
+		42D8A50E8B0658E6C39BA24F /* StoryCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5A83019630F15DF75A7BD6 /* StoryCover.swift */; };
+		482F69D64DD0E06D28C058E7 /* kintaro.txt in Resources */ = {isa = PBXBuildFile; fileRef = B4AF2A629E0E7557615ADA5B /* kintaro.txt */; };
 		4A79F71FC69AF62A6F1C88CB /* listening.json in Resources */ = {isa = PBXBuildFile; fileRef = DA45FF17125F39115037E47E /* listening.json */; };
+		4A9980A0178A6595E4F77563 /* kin-no-wa.txt in Resources */ = {isa = PBXBuildFile; fileRef = 571BF78F61AF69D13AF8E72D /* kin-no-wa.txt */; };
 		4E4815BC1707BE68EE0DDDAA /* RubyText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */; };
 		4F52EC462F9C52BCC6FDE55E /* VerticalEssay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 775A269DCEE31710B70984BA /* VerticalEssay.swift */; };
+		51C61B3CF926E7084E64E5DC /* momotaro.txt in Resources */ = {isa = PBXBuildFile; fileRef = 30FA031CFC1B772A84095E3D /* momotaro.txt */; };
 		56E86E17C2305DE01183A26A /* Ruby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62609090E25761E04D53A160 /* Ruby.swift */; };
 		5999662AB55B04FD048D2CA5 /* Lexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1365C7156FD23BEE17772492 /* Lexicon.swift */; };
+		5A07AD74C2066E1012342CE3 /* ousama-to-kutsuya.txt in Resources */ = {isa = PBXBuildFile; fileRef = DAAB174715C9831CC9BCFAAE /* ousama-to-kutsuya.txt */; };
+		5D96F0FBB6B60240FF7E0EF7 /* oootoko-no-hanashi.txt in Resources */ = {isa = PBXBuildFile; fileRef = BFA8A0B2BC3FFF5CCFE3C79E /* oootoko-no-hanashi.txt */; };
+		5E8AEE86DE556B553AB1E34F /* icho-no-mi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 860F017E1D472B6B2FE3516C /* icho-no-mi.txt */; };
+		617D03966A63817DE9CAB436 /* PocketDict.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3580C17467F6F7208C88E3E9 /* PocketDict.swift */; };
 		666C0FC6B1AF87E37EC726EB /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBFF0AC93F65D299CDD5FA55 /* API.swift */; };
+		66C4CFA386E8CF7EE590DDA4 /* bunbuku-chagama.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5542B603B5DFB636A9F6789A /* bunbuku-chagama.txt */; };
+		6BB32D0E6979650942A0DD17 /* yukikosan-no-dorobouyoke.txt in Resources */ = {isa = PBXBuildFile; fileRef = DEB0DA1D9D72191DC632E022 /* yukikosan-no-dorobouyoke.txt */; };
 		6F38286B31F60D2A65531C44 /* DictionaryPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */; };
+		7074A33E3E58F89F0DC3FBB4 /* otousan-no-karee.txt in Resources */ = {isa = PBXBuildFile; fileRef = 045F48E8F21096E9426093A0 /* otousan-no-karee.txt */; };
+		7183501DF79B3A4BF170A19C /* masabou-to-kuro.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0399033327E0C39B0624F8BD /* masabou-to-kuro.txt */; };
 		72A0FC9911B6D967ADD2A869 /* Login.swift in Sources */ = {isa = PBXBuildFile; fileRef = B59CB32759B227D5EAA071AE /* Login.swift */; };
+		73FF5CDE25231464A8735E67 /* tako-no-shinzou.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8820F82F56C6C5C3FE113EA3 /* tako-no-shinzou.txt */; };
 		7D7B6A164483C9686773141A /* LanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B39195EAE28D5905949140 /* LanguageTests.swift */; };
+		7DC70AE5E5EEE890997D0BE3 /* saigo-no-hitori.txt in Resources */ = {isa = PBXBuildFile; fileRef = A373954BDA14EC82B89B2C56 /* saigo-no-hitori.txt */; };
+		80A67654BF30EB48C88BFE12 /* akai-rousoku-to-ningyo.txt in Resources */ = {isa = PBXBuildFile; fileRef = 31E5D8F2B82BFAC6A8A9A30D /* akai-rousoku-to-ningyo.txt */; };
+		8184D2B5EEC76821C841B1B8 /* ame-no-hi-no-kasa.txt in Resources */ = {isa = PBXBuildFile; fileRef = DA46FF1B56D0A2812B11CE44 /* ame-no-hi-no-kasa.txt */; };
+		84001C8DA65ECFDDBC06F72B /* tebukuro-wo-kaini.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1E1AC3299303C84F7A2DFC60 /* tebukuro-wo-kaini.txt */; };
+		849012415E4CB07142596CC8 /* nekoyama-eki.txt in Resources */ = {isa = PBXBuildFile; fileRef = CA98E34C650587ADA6064AFA /* nekoyama-eki.txt */; };
+		86007C498B88B559830794A5 /* PaperLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34E9433EFDFC8C92B076B6A /* PaperLayer.swift */; };
+		8806BA8745B3BA28966EC7C7 /* bakana-kisha.txt in Resources */ = {isa = PBXBuildFile; fileRef = DA9ECD2426580E8D0DC270E0 /* bakana-kisha.txt */; };
+		8812F51A72ADD8C9EF52BAB8 /* takenoko.txt in Resources */ = {isa = PBXBuildFile; fileRef = AE2008E7D33833A5CD451825 /* takenoko.txt */; };
+		8863815DF9527181A3C16793 /* hanasaka-jijii.txt in Resources */ = {isa = PBXBuildFile; fileRef = 734816785D8D1DF5AAF461A9 /* hanasaka-jijii.txt */; };
+		8B34D6A43FE092891F1863E2 /* nihiki-no-kaeru.txt in Resources */ = {isa = PBXBuildFile; fileRef = FF1EF587E36E13B9DF92906F /* nihiki-no-kaeru.txt */; };
+		93AC815ADAF7B223FBD4D6C3 /* koufuku.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6015339419DAA48A43631E84 /* koufuku.txt */; };
+		93FA13E9CCC1F0C1DE98E7F0 /* ki-no-matsuri.txt in Resources */ = {isa = PBXBuildFile; fileRef = 61D93A4CC48409545DCE56F9 /* ki-no-matsuri.txt */; };
 		94D3F1E71700EF9E99664AEB /* Shortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D620B85663D1544A948F4F /* Shortcut.swift */; };
+		95B363049618471AF2B35118 /* audio in Resources */ = {isa = PBXBuildFile; fileRef = 4A20C2604A0CF6D8845DFEE0 /* audio */; };
 		9806B8DFEB37380828724B7B /* Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DF504C0366DB5DA4657EE20 /* Cards.swift */; };
 		9A8A9AD499523159FE7B9071 /* AnkiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FACDFD6A08AEC55AAE5C10 /* AnkiTests.swift */; };
+		9B63907FDD485B55258723E5 /* nobara.txt in Resources */ = {isa = PBXBuildFile; fileRef = 155B5A255BEEF0A8FB9ACAB2 /* nobara.txt */; };
+		9B96B774CE7075345DE5FD55 /* sato-no-haru-yama-no-haru.txt in Resources */ = {isa = PBXBuildFile; fileRef = 14E3277F96283DEB4163EA47 /* sato-no-haru-yama-no-haru.txt */; };
+		9CE8B36C35B6572369A2CC2E /* kaichuu-dokei.txt in Resources */ = {isa = PBXBuildFile; fileRef = 88C85224006EAD5FF70D42CF /* kaichuu-dokei.txt */; };
+		9EE9CAB0F3ABF451AE628B75 /* donguri-to-yamaneko.txt in Resources */ = {isa = PBXBuildFile; fileRef = B32901E47DEC77303B31A59A /* donguri-to-yamaneko.txt */; };
 		9FE05E62ADA9A1637478F4A7 /* LogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F907E6D0EE7CFD884CA7E5F1 /* LogicTests.swift */; };
+		A1E214D979CCB57E39137271 /* shitakiri-suzume.txt in Resources */ = {isa = PBXBuildFile; fileRef = DF9C139F874958F6CBB29BF2 /* shitakiri-suzume.txt */; };
+		A5C65E35529A7A9E419B32B9 /* WordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2EE2DBF2B9BB048175B41D /* WordField.swift */; };
+		A870EA18871108D875988F94 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8556927DFC58DB73D5E8BA7B /* Motion.swift */; };
+		AC0C53F5068ACA19358927B8 /* hajimete-no-sentou.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2A6F301D973E8E8E689920B6 /* hajimete-no-sentou.txt */; };
 		AE94A60C5E9164A594AEDD3D /* Highlights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97520982DDBD0D1619DF0080 /* Highlights.swift */; };
+		B1477A98C58D1D41B6673BFD /* otoshita-issendouka.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4165B35C12D6ED2CB075C64B /* otoshita-issendouka.txt */; };
 		B60F1DF0AE3A73D076072071 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EE2511BD828115B52E3DEA19 /* Assets.xcassets */; };
+		B6833256A5660CA9B96543DB /* shelf.json in Resources */ = {isa = PBXBuildFile; fileRef = EEC1666D7A24690361959F2F /* shelf.json */; };
+		B69FB537C21E2A88ADA01B13 /* oshousan-to-kozou.txt in Resources */ = {isa = PBXBuildFile; fileRef = D9469DA307FAA5A17F25993D /* oshousan-to-kozou.txt */; };
 		B6A3F8F2188747821A61FF86 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EC5086770CB72406B656F7 /* Review.swift */; };
+		B827B7113DC5241AE8610E7C /* yamanashi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 49B66BB779C60E252283AD15 /* yamanashi.txt */; };
+		B9D2581CE68F1307654C6548 /* zashiki-bokko.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9A3843AC4CB46D7BE684407D /* zashiki-bokko.txt */; };
+		BAF154559B9DF2A1D00119A2 /* yukiwatari.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6E58468B31C2FDD1944F440D /* yukiwatari.txt */; };
 		BB56FE1415480A9509FFA281 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7524604CE01E2E79A88EA33 /* Profile.swift */; };
 		BBE3C15806B98EF528BA1335 /* MediaShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */; };
 		C02E3F6E64DA54E92213C09E /* Shore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47DA8437A8497DA77718ED09 /* Shore.swift */; };
+		C02E459260479AC9C6F7FF4E /* enpitsu-no-shin.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6AAC7CFACA7318BC31B9BE9F /* enpitsu-no-shin.txt */; };
+		C0FFFA83362620B1E01110F1 /* kieta-purin.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0DE12333626E63A0B3D06C3C /* kieta-purin.txt */; };
+		C32AAC275F4070ABD11F49CA /* issun-boshi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1AEB6F0D16CB9712EC5D88C4 /* issun-boshi.txt */; };
 		C4317C50E5913CFDEE5B052C /* realia.json in Resources */ = {isa = PBXBuildFile; fileRef = 79F283CB4F69BA2FDBC2E51D /* realia.json */; };
+		C458214A43B68C92A1A4FEA9 /* akai-rousoku.txt in Resources */ = {isa = PBXBuildFile; fileRef = BB87F8E54304AAC0A026BEC9 /* akai-rousoku.txt */; };
 		C4C3D5E37A93BA51BDE1521D /* SceneBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2ABA26E0F5ED67AC891F38 /* SceneBody.swift */; };
 		C848636C34027F2DAD4366BB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72349AA311C7C11B21C17DA /* Models.swift */; };
 		C9071D31C95A14D48FD2D362 /* DemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDFF70EA87B9E8A7B0C92AC /* DemoTests.swift */; };
 		C97FD162378F95DFECFD9AA7 /* Exams.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A68AE207AEB73CE1AF5570 /* Exams.swift */; };
 		CAF2C0422120E623C4F9D0EC /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = D80CB447D07D7B345D59B883 /* Analysis.swift */; };
 		CBA81E6DD55F4F26A144C5F4 /* Reader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AE10709E825D54DA7CA8F0 /* Reader.swift */; };
+		CEF692DDF39D4E8EC455A6C4 /* ShelfTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F30BB9C1291F06EA629FB9C /* ShelfTests.swift */; };
+		CF5BDEB9EF90CF09BCC44691 /* StoryDeck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A6B4010EAC78FD4BFD75B06 /* StoryDeck.swift */; };
 		D4F42AF04045218C3033961C /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1717261CD51A77E033C88495 /* App.swift */; };
 		D56C15FD95E0E90D4AABA388 /* Kana.swift in Sources */ = {isa = PBXBuildFile; fileRef = 347E31838160452DB48E5DE7 /* Kana.swift */; };
+		D6429C10826A4320AF74F1A4 /* ojiisan-no-ranpu.txt in Resources */ = {isa = PBXBuildFile; fileRef = 68A04B87AEA2DD362D88971E /* ojiisan-no-ranpu.txt */; };
+		D6D18C13C5ED679C54534AFD /* kitsune-no-tsukai.txt in Resources */ = {isa = PBXBuildFile; fileRef = DAD6AE994AEA51E4E5FFB4DB /* kitsune-no-tsukai.txt */; };
+		D802E410AD5DE54769EE511D /* dict.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 9BC72B67D440029EEA90E6C2 /* dict.sqlite */; };
+		D8ACE14E855F29860A595166 /* amedama.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C76267DD981E93BBEB693A5 /* amedama.txt */; };
+		D90B12F3E66A03419D889BD7 /* gongitsune.txt in Resources */ = {isa = PBXBuildFile; fileRef = 515F5895038163487E2C3AED /* gongitsune.txt */; };
+		DEBE50DFFEA7D84FF7EB6B66 /* WordCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1DA06805E70387493B418E8 /* WordCard.swift */; };
+		DFF42FB16F062F65B87A08BD /* nezumi-no-yomeiri.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1F0292C993A9D19D8C1B33EA /* nezumi-no-yomeiri.txt */; };
+		E0555C23868DE6CFFDEE26BE /* kachikachi-yama.txt in Resources */ = {isa = PBXBuildFile; fileRef = 80A177EDE7912BC50BF9BD41 /* kachikachi-yama.txt */; };
 		E1E2570D646E4EF374C630D0 /* FixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58002297EF7D6C31813F2626 /* FixtureTests.swift */; };
+		E2D1B48C4AA94FF31995CDE1 /* ichinensei-tachi-to-hiyome.txt in Resources */ = {isa = PBXBuildFile; fileRef = ACEA7F24298641531E85D920 /* ichinensei-tachi-to-hiyome.txt */; };
+		E6CD5BB7F2F2E613AB6E1BB1 /* sanbai-no-ocha.txt in Resources */ = {isa = PBXBuildFile; fileRef = 68C815524F758D72E0F1E296 /* sanbai-no-ocha.txt */; };
 		F29EFC8A2534E5113AAA0430 /* Frontispiece.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CA319F5503D349AF9A9D3CC /* Frontispiece.swift */; };
 		F3D5664472DF026C189C6D35 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99282533838A284B576573F8 /* Theme.swift */; };
+		F3E0084CBC5FA58C2E06779E /* gachou-no-tanjoubi.txt in Resources */ = {isa = PBXBuildFile; fileRef = B943684B996C87950479B154 /* gachou-no-tanjoubi.txt */; };
+		F413A213274624FC0CF0CE54 /* yodaka-no-hoshi.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4A05E9D84081EE4CFEDB1E38 /* yodaka-no-hoshi.txt */; };
+		F4A773E31AF591ADB2CFF28A /* tsukiyo-to-megane.txt in Resources */ = {isa = PBXBuildFile; fileRef = B54191B754082AA46F043956 /* tsukiyo-to-megane.txt */; };
+		F60B9E57E8A8460C49191E80 /* kani-no-shoubai.txt in Resources */ = {isa = PBXBuildFile; fileRef = AD78954CED4E81A0ECDADB67 /* kani-no-shoubai.txt */; };
+		FC2E7ABE2360A6FF7A62AC1D /* Koyomi.swift in Sources */ = {isa = PBXBuildFile; fileRef = B955373FB9A8847D6F672B65 /* Koyomi.swift */; };
+		FD24523ED84575A63DFCEA2C /* robotto-no-namida.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9DD70CF9DD59BF0C61738479 /* robotto-no-namida.txt */; };
+		FFC745500DA799B1782ED538 /* hajimete-no-natto.txt in Resources */ = {isa = PBXBuildFile; fileRef = 298F554B7DB7E8BA95EB359C /* hajimete-no-natto.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -67,49 +153,135 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0399033327E0C39B0624F8BD /* masabou-to-kuro.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "masabou-to-kuro.txt"; sourceTree = "<group>"; };
+		045F48E8F21096E9426093A0 /* otousan-no-karee.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "otousan-no-karee.txt"; sourceTree = "<group>"; };
 		06FACDFD6A08AEC55AAE5C10 /* AnkiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkiTests.swift; sourceTree = "<group>"; };
+		0D57A67C88878EA673E23CEE /* ashi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ashi.txt; sourceTree = "<group>"; };
+		0DE12333626E63A0B3D06C3C /* kieta-purin.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kieta-purin.txt"; sourceTree = "<group>"; };
 		1365C7156FD23BEE17772492 /* Lexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lexicon.swift; sourceTree = "<group>"; };
 		14142F3346BB4CE8515549EA /* ReadingTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTextView.swift; sourceTree = "<group>"; };
+		14E3277F96283DEB4163EA47 /* sato-no-haru-yama-no-haru.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "sato-no-haru-yama-no-haru.txt"; sourceTree = "<group>"; };
+		155B5A255BEEF0A8FB9ACAB2 /* nobara.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = nobara.txt; sourceTree = "<group>"; };
 		1717261CD51A77E033C88495 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		1AEB6F0D16CB9712EC5D88C4 /* issun-boshi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "issun-boshi.txt"; sourceTree = "<group>"; };
 		1CA319F5503D349AF9A9D3CC /* Frontispiece.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Frontispiece.swift; sourceTree = "<group>"; };
+		1E1AC3299303C84F7A2DFC60 /* tebukuro-wo-kaini.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tebukuro-wo-kaini.txt"; sourceTree = "<group>"; };
+		1F0292C993A9D19D8C1B33EA /* nezumi-no-yomeiri.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "nezumi-no-yomeiri.txt"; sourceTree = "<group>"; };
+		228BA42C95DB7714B4799E3A /* Passage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Passage.swift; sourceTree = "<group>"; };
+		22E219EA1413C736CB8D3097 /* chawan-no-yu.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "chawan-no-yu.txt"; sourceTree = "<group>"; };
+		298F554B7DB7E8BA95EB359C /* hajimete-no-natto.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "hajimete-no-natto.txt"; sourceTree = "<group>"; };
+		2A6F301D973E8E8E689920B6 /* hajimete-no-sentou.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "hajimete-no-sentou.txt"; sourceTree = "<group>"; };
+		30FA031CFC1B772A84095E3D /* momotaro.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = momotaro.txt; sourceTree = "<group>"; };
+		31E5D8F2B82BFAC6A8A9A30D /* akai-rousoku-to-ningyo.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "akai-rousoku-to-ningyo.txt"; sourceTree = "<group>"; };
 		33AE10709E825D54DA7CA8F0 /* Reader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reader.swift; sourceTree = "<group>"; };
 		347E31838160452DB48E5DE7 /* Kana.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kana.swift; sourceTree = "<group>"; };
+		3580C17467F6F7208C88E3E9 /* PocketDict.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketDict.swift; sourceTree = "<group>"; };
+		3A6B4010EAC78FD4BFD75B06 /* StoryDeck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryDeck.swift; sourceTree = "<group>"; };
+		3B57FC09594C2C2FC997EE9C /* yoru-no-erebeetaa.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "yoru-no-erebeetaa.txt"; sourceTree = "<group>"; };
 		3DDFF70EA87B9E8A7B0C92AC /* DemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoTests.swift; sourceTree = "<group>"; };
 		4144002E214B33D0695BDAA9 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		4165B35C12D6ED2CB075C64B /* otoshita-issendouka.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "otoshita-issendouka.txt"; sourceTree = "<group>"; };
+		431C3CB5522474F0BFAFAD4B /* chiisai-taro-no-kanashimi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "chiisai-taro-no-kanashimi.txt"; sourceTree = "<group>"; };
 		47DA8437A8497DA77718ED09 /* Shore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shore.swift; sourceTree = "<group>"; };
+		49B66BB779C60E252283AD15 /* yamanashi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = yamanashi.txt; sourceTree = "<group>"; };
+		4A05E9D84081EE4CFEDB1E38 /* yodaka-no-hoshi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "yodaka-no-hoshi.txt"; sourceTree = "<group>"; };
+		4A20C2604A0CF6D8845DFEE0 /* audio */ = {isa = PBXFileReference; lastKnownFileType = folder; name = audio; path = ../frontend/public/audio; sourceTree = SOURCE_ROOT; };
 		4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryPage.swift; sourceTree = "<group>"; };
 		511031717561454D8DB1FA01 /* easy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = easy.json; sourceTree = "<group>"; };
+		515F5895038163487E2C3AED /* gongitsune.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = gongitsune.txt; sourceTree = "<group>"; };
+		518655125A739B60EFB0AF3C /* kozousan-no-okyou.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kozousan-no-okyou.txt"; sourceTree = "<group>"; };
+		5542B603B5DFB636A9F6789A /* bunbuku-chagama.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "bunbuku-chagama.txt"; sourceTree = "<group>"; };
+		571BF78F61AF69D13AF8E72D /* kin-no-wa.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kin-no-wa.txt"; sourceTree = "<group>"; };
 		58002297EF7D6C31813F2626 /* FixtureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureTests.swift; sourceTree = "<group>"; };
+		6015339419DAA48A43631E84 /* koufuku.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = koufuku.txt; sourceTree = "<group>"; };
 		60D620B85663D1544A948F4F /* Shortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcut.swift; sourceTree = "<group>"; };
+		61D93A4CC48409545DCE56F9 /* ki-no-matsuri.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ki-no-matsuri.txt"; sourceTree = "<group>"; };
 		62609090E25761E04D53A160 /* Ruby.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ruby.swift; sourceTree = "<group>"; };
+		62FDFB7DB1090EFF6D8DEF20 /* saru-kani-gassen.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "saru-kani-gassen.txt"; sourceTree = "<group>"; };
+		638A92AD4547BD23BE027CA1 /* inu-no-hana.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "inu-no-hana.txt"; sourceTree = "<group>"; };
+		66C4EA4513F1991C74821635 /* stories.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = stories.json; sourceTree = "<group>"; };
+		684514D99B80074EA9FE25E5 /* kodomo-no-sukina-kamisama.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kodomo-no-sukina-kamisama.txt"; sourceTree = "<group>"; };
+		68A04B87AEA2DD362D88971E /* ojiisan-no-ranpu.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ojiisan-no-ranpu.txt"; sourceTree = "<group>"; };
+		68C815524F758D72E0F1E296 /* sanbai-no-ocha.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "sanbai-no-ocha.txt"; sourceTree = "<group>"; };
 		69B39195EAE28D5905949140 /* LanguageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageTests.swift; sourceTree = "<group>"; };
+		6AAC7CFACA7318BC31B9BE9F /* enpitsu-no-shin.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "enpitsu-no-shin.txt"; sourceTree = "<group>"; };
+		6C76267DD981E93BBEB693A5 /* amedama.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = amedama.txt; sourceTree = "<group>"; };
+		6CCF982E60FD19BAF3E040B5 /* Bookshelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookshelf.swift; sourceTree = "<group>"; };
 		6E2ABA26E0F5ED67AC891F38 /* SceneBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneBody.swift; sourceTree = "<group>"; };
+		6E58468B31C2FDD1944F440D /* yukiwatari.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = yukiwatari.txt; sourceTree = "<group>"; };
+		734816785D8D1DF5AAF461A9 /* hanasaka-jijii.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "hanasaka-jijii.txt"; sourceTree = "<group>"; };
+		7551F4AD9FF604DF410AF6FA /* urareteitta-kutsu.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "urareteitta-kutsu.txt"; sourceTree = "<group>"; };
 		7569881B704E1B2803D378A0 /* rules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rules.json; sourceTree = "<group>"; };
 		775A269DCEE31710B70984BA /* VerticalEssay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticalEssay.swift; sourceTree = "<group>"; };
 		79F283CB4F69BA2FDBC2E51D /* realia.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = realia.json; sourceTree = "<group>"; };
 		7AAF30ABE435DACB5A5A4551 /* MediaShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaShelf.swift; sourceTree = "<group>"; };
 		7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RubyText.swift; sourceTree = "<group>"; };
+		80A177EDE7912BC50BF9BD41 /* kachikachi-yama.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kachikachi-yama.txt"; sourceTree = "<group>"; };
+		8556927DFC58DB73D5E8BA7B /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		860F017E1D472B6B2FE3516C /* icho-no-mi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "icho-no-mi.txt"; sourceTree = "<group>"; };
+		8820F82F56C6C5C3FE113EA3 /* tako-no-shinzou.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tako-no-shinzou.txt"; sourceTree = "<group>"; };
+		88877079B8D87C5903BFCBAF /* Guest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guest.swift; sourceTree = "<group>"; };
+		88C85224006EAD5FF70D42CF /* kaichuu-dokei.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kaichuu-dokei.txt"; sourceTree = "<group>"; };
+		8D493966B155ED61C969B06F /* umi-wa-doushite-aoi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "umi-wa-doushite-aoi.txt"; sourceTree = "<group>"; };
 		8DF504C0366DB5DA4657EE20 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cards.swift; sourceTree = "<group>"; };
 		9008340102FED26460F97E98 /* Anki.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anki.swift; sourceTree = "<group>"; };
 		916778DBA9B070DB836309EE /* Listening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Listening.swift; sourceTree = "<group>"; };
+		934D92E467D9FB91BE20BDDA /* hitotsu-no-hi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "hitotsu-no-hi.txt"; sourceTree = "<group>"; };
 		97520982DDBD0D1619DF0080 /* Highlights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Highlights.swift; sourceTree = "<group>"; };
+		98A291232716AA303E78AA90 /* Sunrise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sunrise.swift; sourceTree = "<group>"; };
 		99282533838A284B576573F8 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		9A3843AC4CB46D7BE684407D /* zashiki-bokko.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "zashiki-bokko.txt"; sourceTree = "<group>"; };
 		9B3BDCD3C6765EDE5EE6D7F4 /* KotobaUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KotobaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9BC72B67D440029EEA90E6C2 /* dict.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = dict.sqlite; sourceTree = "<group>"; };
+		9DD70CF9DD59BF0C61738479 /* robotto-no-namida.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "robotto-no-namida.txt"; sourceTree = "<group>"; };
+		9F30BB9C1291F06EA629FB9C /* ShelfTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfTests.swift; sourceTree = "<group>"; };
+		A373954BDA14EC82B89B2C56 /* saigo-no-hitori.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "saigo-no-hitori.txt"; sourceTree = "<group>"; };
 		A5FB24435075AEC48A6698FB /* entries.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = entries.json; sourceTree = "<group>"; };
 		A72349AA311C7C11B21C17DA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		ACEA7F24298641531E85D920 /* ichinensei-tachi-to-hiyome.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ichinensei-tachi-to-hiyome.txt"; sourceTree = "<group>"; };
+		AD78954CED4E81A0ECDADB67 /* kani-no-shoubai.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kani-no-shoubai.txt"; sourceTree = "<group>"; };
+		ADE5C0F5A3A0876C94450D8F /* kin-no-kubikazari.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kin-no-kubikazari.txt"; sourceTree = "<group>"; };
+		AE2008E7D33833A5CD451825 /* takenoko.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = takenoko.txt; sourceTree = "<group>"; };
+		AF5A83019630F15DF75A7BD6 /* StoryCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryCover.swift; sourceTree = "<group>"; };
+		B32901E47DEC77303B31A59A /* donguri-to-yamaneko.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "donguri-to-yamaneko.txt"; sourceTree = "<group>"; };
 		B3DCD69E8608EF9EF63C6060 /* Kotoba.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kotoba.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B4AF2A629E0E7557615ADA5B /* kintaro.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = kintaro.txt; sourceTree = "<group>"; };
+		B54191B754082AA46F043956 /* tsukiyo-to-megane.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tsukiyo-to-megane.txt"; sourceTree = "<group>"; };
 		B59CB32759B227D5EAA071AE /* Login.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Login.swift; sourceTree = "<group>"; };
 		B7524604CE01E2E79A88EA33 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
+		B943684B996C87950479B154 /* gachou-no-tanjoubi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gachou-no-tanjoubi.txt"; sourceTree = "<group>"; };
+		B955373FB9A8847D6F672B65 /* Koyomi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Koyomi.swift; sourceTree = "<group>"; };
+		BB5E0208D277B4BD4C4C7CEC /* hananoki-mura.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "hananoki-mura.txt"; sourceTree = "<group>"; };
+		BB830F55332FAC78DC33C653 /* urashima-taro.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "urashima-taro.txt"; sourceTree = "<group>"; };
+		BB87F8E54304AAC0A026BEC9 /* akai-rousoku.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "akai-rousoku.txt"; sourceTree = "<group>"; };
+		BC2EE2DBF2B9BB048175B41D /* WordField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordField.swift; sourceTree = "<group>"; };
 		BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetail.swift; sourceTree = "<group>"; };
+		BFA8A0B2BC3FFF5CCFE3C79E /* oootoko-no-hanashi.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "oootoko-no-hanashi.txt"; sourceTree = "<group>"; };
 		C0A68AE207AEB73CE1AF5570 /* Exams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exams.swift; sourceTree = "<group>"; };
+		C34E9433EFDFC8C92B076B6A /* PaperLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperLayer.swift; sourceTree = "<group>"; };
+		C62D8F4840D687A2A00003F7 /* AllBooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllBooks.swift; sourceTree = "<group>"; };
+		CA98E34C650587ADA6064AFA /* nekoyama-eki.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "nekoyama-eki.txt"; sourceTree = "<group>"; };
 		D80CB447D07D7B345D59B883 /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
+		D9469DA307FAA5A17F25993D /* oshousan-to-kozou.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "oshousan-to-kozou.txt"; sourceTree = "<group>"; };
 		DA45FF17125F39115037E47E /* listening.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = listening.json; sourceTree = "<group>"; };
+		DA46FF1B56D0A2812B11CE44 /* ame-no-hi-no-kasa.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ame-no-hi-no-kasa.txt"; sourceTree = "<group>"; };
+		DA9ECD2426580E8D0DC270E0 /* bakana-kisha.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "bakana-kisha.txt"; sourceTree = "<group>"; };
+		DAAB174715C9831CC9BCFAAE /* ousama-to-kutsuya.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "ousama-to-kutsuya.txt"; sourceTree = "<group>"; };
+		DAD6AE994AEA51E4E5FFB4DB /* kitsune-no-tsukai.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kitsune-no-tsukai.txt"; sourceTree = "<group>"; };
+		DEB0DA1D9D72191DC632E022 /* yukikosan-no-dorobouyoke.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "yukikosan-no-dorobouyoke.txt"; sourceTree = "<group>"; };
 		DF36BB20E67644D16667A4BD /* KotobaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KotobaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF9C139F874958F6CBB29BF2 /* shitakiri-suzume.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "shitakiri-suzume.txt"; sourceTree = "<group>"; };
 		E1EC5086770CB72406B656F7 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
+		EC2E9B37CC447EDC7DE2C5CA /* kyonen-no-ki.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "kyonen-no-ki.txt"; sourceTree = "<group>"; };
 		EE2511BD828115B52E3DEA19 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EEC1666D7A24690361959F2F /* shelf.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = shelf.json; sourceTree = "<group>"; };
+		F1DA06805E70387493B418E8 /* WordCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCard.swift; sourceTree = "<group>"; };
 		F907E6D0EE7CFD884CA7E5F1 /* LogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicTests.swift; sourceTree = "<group>"; };
 		FBFF0AC93F65D299CDD5FA55 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		FC7197953A50BF2F14C1528C /* Wordmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wordmark.swift; sourceTree = "<group>"; };
 		FD7EC21FA6AD90021C9917B2 /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
+		FE4940B8180D061AD77ED500 /* kitsune.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = kitsune.txt; sourceTree = "<group>"; };
+		FF1EF587E36E13B9DF92906F /* nihiki-no-kaeru.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "nihiki-no-kaeru.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -117,8 +289,12 @@
 			isa = PBXGroup;
 			children = (
 				9008340102FED26460F97E98 /* Anki.swift */,
+				6CCF982E60FD19BAF3E040B5 /* Bookshelf.swift */,
 				347E31838160452DB48E5DE7 /* Kana.swift */,
+				B955373FB9A8847D6F672B65 /* Koyomi.swift */,
 				1365C7156FD23BEE17772492 /* Lexicon.swift */,
+				228BA42C95DB7714B4799E3A /* Passage.swift */,
+				3580C17467F6F7208C88E3E9 /* PocketDict.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -159,9 +335,88 @@
 			isa = PBXGroup;
 			children = (
 				1CA319F5503D349AF9A9D3CC /* Frontispiece.swift */,
+				8556927DFC58DB73D5E8BA7B /* Motion.swift */,
+				C34E9433EFDFC8C92B076B6A /* PaperLayer.swift */,
+				98A291232716AA303E78AA90 /* Sunrise.swift */,
 				99282533838A284B576573F8 /* Theme.swift */,
+				BC2EE2DBF2B9BB048175B41D /* WordField.swift */,
+				FC7197953A50BF2F14C1528C /* Wordmark.swift */,
 			);
 			path = Design;
+			sourceTree = "<group>";
+		};
+		65F3F70FF95016200C8C3DCF /* Shelf */ = {
+			isa = PBXGroup;
+			children = (
+				31E5D8F2B82BFAC6A8A9A30D /* akai-rousoku-to-ningyo.txt */,
+				BB87F8E54304AAC0A026BEC9 /* akai-rousoku.txt */,
+				DA46FF1B56D0A2812B11CE44 /* ame-no-hi-no-kasa.txt */,
+				6C76267DD981E93BBEB693A5 /* amedama.txt */,
+				0D57A67C88878EA673E23CEE /* ashi.txt */,
+				DA9ECD2426580E8D0DC270E0 /* bakana-kisha.txt */,
+				5542B603B5DFB636A9F6789A /* bunbuku-chagama.txt */,
+				22E219EA1413C736CB8D3097 /* chawan-no-yu.txt */,
+				431C3CB5522474F0BFAFAD4B /* chiisai-taro-no-kanashimi.txt */,
+				B32901E47DEC77303B31A59A /* donguri-to-yamaneko.txt */,
+				6AAC7CFACA7318BC31B9BE9F /* enpitsu-no-shin.txt */,
+				B943684B996C87950479B154 /* gachou-no-tanjoubi.txt */,
+				515F5895038163487E2C3AED /* gongitsune.txt */,
+				298F554B7DB7E8BA95EB359C /* hajimete-no-natto.txt */,
+				2A6F301D973E8E8E689920B6 /* hajimete-no-sentou.txt */,
+				BB5E0208D277B4BD4C4C7CEC /* hananoki-mura.txt */,
+				734816785D8D1DF5AAF461A9 /* hanasaka-jijii.txt */,
+				934D92E467D9FB91BE20BDDA /* hitotsu-no-hi.txt */,
+				ACEA7F24298641531E85D920 /* ichinensei-tachi-to-hiyome.txt */,
+				860F017E1D472B6B2FE3516C /* icho-no-mi.txt */,
+				638A92AD4547BD23BE027CA1 /* inu-no-hana.txt */,
+				1AEB6F0D16CB9712EC5D88C4 /* issun-boshi.txt */,
+				80A177EDE7912BC50BF9BD41 /* kachikachi-yama.txt */,
+				88C85224006EAD5FF70D42CF /* kaichuu-dokei.txt */,
+				AD78954CED4E81A0ECDADB67 /* kani-no-shoubai.txt */,
+				61D93A4CC48409545DCE56F9 /* ki-no-matsuri.txt */,
+				0DE12333626E63A0B3D06C3C /* kieta-purin.txt */,
+				ADE5C0F5A3A0876C94450D8F /* kin-no-kubikazari.txt */,
+				571BF78F61AF69D13AF8E72D /* kin-no-wa.txt */,
+				B4AF2A629E0E7557615ADA5B /* kintaro.txt */,
+				DAD6AE994AEA51E4E5FFB4DB /* kitsune-no-tsukai.txt */,
+				FE4940B8180D061AD77ED500 /* kitsune.txt */,
+				684514D99B80074EA9FE25E5 /* kodomo-no-sukina-kamisama.txt */,
+				6015339419DAA48A43631E84 /* koufuku.txt */,
+				518655125A739B60EFB0AF3C /* kozousan-no-okyou.txt */,
+				EC2E9B37CC447EDC7DE2C5CA /* kyonen-no-ki.txt */,
+				0399033327E0C39B0624F8BD /* masabou-to-kuro.txt */,
+				30FA031CFC1B772A84095E3D /* momotaro.txt */,
+				CA98E34C650587ADA6064AFA /* nekoyama-eki.txt */,
+				1F0292C993A9D19D8C1B33EA /* nezumi-no-yomeiri.txt */,
+				FF1EF587E36E13B9DF92906F /* nihiki-no-kaeru.txt */,
+				155B5A255BEEF0A8FB9ACAB2 /* nobara.txt */,
+				68A04B87AEA2DD362D88971E /* ojiisan-no-ranpu.txt */,
+				BFA8A0B2BC3FFF5CCFE3C79E /* oootoko-no-hanashi.txt */,
+				D9469DA307FAA5A17F25993D /* oshousan-to-kozou.txt */,
+				4165B35C12D6ED2CB075C64B /* otoshita-issendouka.txt */,
+				045F48E8F21096E9426093A0 /* otousan-no-karee.txt */,
+				DAAB174715C9831CC9BCFAAE /* ousama-to-kutsuya.txt */,
+				9DD70CF9DD59BF0C61738479 /* robotto-no-namida.txt */,
+				A373954BDA14EC82B89B2C56 /* saigo-no-hitori.txt */,
+				68C815524F758D72E0F1E296 /* sanbai-no-ocha.txt */,
+				62FDFB7DB1090EFF6D8DEF20 /* saru-kani-gassen.txt */,
+				14E3277F96283DEB4163EA47 /* sato-no-haru-yama-no-haru.txt */,
+				DF9C139F874958F6CBB29BF2 /* shitakiri-suzume.txt */,
+				AE2008E7D33833A5CD451825 /* takenoko.txt */,
+				8820F82F56C6C5C3FE113EA3 /* tako-no-shinzou.txt */,
+				1E1AC3299303C84F7A2DFC60 /* tebukuro-wo-kaini.txt */,
+				B54191B754082AA46F043956 /* tsukiyo-to-megane.txt */,
+				8D493966B155ED61C969B06F /* umi-wa-doushite-aoi.txt */,
+				7551F4AD9FF604DF410AF6FA /* urareteitta-kutsu.txt */,
+				BB830F55332FAC78DC33C653 /* urashima-taro.txt */,
+				49B66BB779C60E252283AD15 /* yamanashi.txt */,
+				4A05E9D84081EE4CFEDB1E38 /* yodaka-no-hoshi.txt */,
+				3B57FC09594C2C2FC997EE9C /* yoru-no-erebeetaa.txt */,
+				DEB0DA1D9D72191DC632E022 /* yukikosan-no-dorobouyoke.txt */,
+				6E58468B31C2FDD1944F440D /* yukiwatari.txt */,
+				9A3843AC4CB46D7BE684407D /* zashiki-bokko.txt */,
+			);
+			path = Shelf;
 			sourceTree = "<group>";
 		};
 		6C471F51F7A1F45851CD8998 /* Text */ = {
@@ -180,11 +435,15 @@
 			isa = PBXGroup;
 			children = (
 				EE2511BD828115B52E3DEA19 /* Assets.xcassets */,
+				9BC72B67D440029EEA90E6C2 /* dict.sqlite */,
 				511031717561454D8DB1FA01 /* easy.json */,
 				A5FB24435075AEC48A6698FB /* entries.json */,
 				DA45FF17125F39115037E47E /* listening.json */,
 				79F283CB4F69BA2FDBC2E51D /* realia.json */,
 				7569881B704E1B2803D378A0 /* rules.json */,
+				EEC1666D7A24690361959F2F /* shelf.json */,
+				66C4EA4513F1991C74821635 /* stories.json */,
+				65F3F70FF95016200C8C3DCF /* Shelf */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -204,6 +463,7 @@
 				06FACDFD6A08AEC55AAE5C10 /* AnkiTests.swift */,
 				69B39195EAE28D5905949140 /* LanguageTests.swift */,
 				F907E6D0EE7CFD884CA7E5F1 /* LogicTests.swift */,
+				9F30BB9C1291F06EA629FB9C /* ShelfTests.swift */,
 			);
 			path = KotobaTests;
 			sourceTree = "<group>";
@@ -211,6 +471,7 @@
 		9D14345709CE28F761668DDF = {
 			isa = PBXGroup;
 			children = (
+				4A20C2604A0CF6D8845DFEE0 /* audio */,
 				2CF35C4E85A473437A956399 /* Kotoba */,
 				932FFE763F7476550ED15153 /* KotobaTests */,
 				D2080C97A8113104EC28332E /* KotobaUITests */,
@@ -240,11 +501,13 @@
 		D91BD270007A15B3C3A0146E /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				C62D8F4840D687A2A00003F7 /* AllBooks.swift */,
 				D80CB447D07D7B345D59B883 /* Analysis.swift */,
 				8DF504C0366DB5DA4657EE20 /* Cards.swift */,
 				4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */,
 				BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */,
 				C0A68AE207AEB73CE1AF5570 /* Exams.swift */,
+				88877079B8D87C5903BFCBAF /* Guest.swift */,
 				4144002E214B33D0695BDAA9 /* Library.swift */,
 				916778DBA9B070DB836309EE /* Listening.swift */,
 				B59CB32759B227D5EAA071AE /* Login.swift */,
@@ -254,6 +517,9 @@
 				FD7EC21FA6AD90021C9917B2 /* Reading.swift */,
 				E1EC5086770CB72406B656F7 /* Review.swift */,
 				47DA8437A8497DA77718ED09 /* Shore.swift */,
+				AF5A83019630F15DF75A7BD6 /* StoryCover.swift */,
+				3A6B4010EAC78FD4BFD75B06 /* StoryDeck.swift */,
+				F1DA06805E70387493B418E8 /* WordCard.swift */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -356,11 +622,82 @@
 			buildActionMask = 2147483647;
 			files = (
 				B60F1DF0AE3A73D076072071 /* Assets.xcassets in Resources */,
+				80A67654BF30EB48C88BFE12 /* akai-rousoku-to-ningyo.txt in Resources */,
+				C458214A43B68C92A1A4FEA9 /* akai-rousoku.txt in Resources */,
+				8184D2B5EEC76821C841B1B8 /* ame-no-hi-no-kasa.txt in Resources */,
+				D8ACE14E855F29860A595166 /* amedama.txt in Resources */,
+				1470ABCA57A00841DF6586BB /* ashi.txt in Resources */,
+				95B363049618471AF2B35118 /* audio in Resources */,
+				8806BA8745B3BA28966EC7C7 /* bakana-kisha.txt in Resources */,
+				66C4CFA386E8CF7EE590DDA4 /* bunbuku-chagama.txt in Resources */,
+				2AE9DE616052B47F0BF6CF6E /* chawan-no-yu.txt in Resources */,
+				158C91DDC961E1736E091990 /* chiisai-taro-no-kanashimi.txt in Resources */,
+				D802E410AD5DE54769EE511D /* dict.sqlite in Resources */,
+				9EE9CAB0F3ABF451AE628B75 /* donguri-to-yamaneko.txt in Resources */,
 				17213A0266AF61F0C56D31CF /* easy.json in Resources */,
+				C02E459260479AC9C6F7FF4E /* enpitsu-no-shin.txt in Resources */,
 				0C6CFE9BB329AC35790E444F /* entries.json in Resources */,
+				F3E0084CBC5FA58C2E06779E /* gachou-no-tanjoubi.txt in Resources */,
+				D90B12F3E66A03419D889BD7 /* gongitsune.txt in Resources */,
+				FFC745500DA799B1782ED538 /* hajimete-no-natto.txt in Resources */,
+				AC0C53F5068ACA19358927B8 /* hajimete-no-sentou.txt in Resources */,
+				36FEEEAB4F87FAC5618AA649 /* hananoki-mura.txt in Resources */,
+				8863815DF9527181A3C16793 /* hanasaka-jijii.txt in Resources */,
+				2FDD285F25659341B93F824F /* hitotsu-no-hi.txt in Resources */,
+				E2D1B48C4AA94FF31995CDE1 /* ichinensei-tachi-to-hiyome.txt in Resources */,
+				5E8AEE86DE556B553AB1E34F /* icho-no-mi.txt in Resources */,
+				22B328DA977771B1CE35D2DE /* inu-no-hana.txt in Resources */,
+				C32AAC275F4070ABD11F49CA /* issun-boshi.txt in Resources */,
+				E0555C23868DE6CFFDEE26BE /* kachikachi-yama.txt in Resources */,
+				9CE8B36C35B6572369A2CC2E /* kaichuu-dokei.txt in Resources */,
+				F60B9E57E8A8460C49191E80 /* kani-no-shoubai.txt in Resources */,
+				93FA13E9CCC1F0C1DE98E7F0 /* ki-no-matsuri.txt in Resources */,
+				C0FFFA83362620B1E01110F1 /* kieta-purin.txt in Resources */,
+				0888C23A74A091C2481F8543 /* kin-no-kubikazari.txt in Resources */,
+				4A9980A0178A6595E4F77563 /* kin-no-wa.txt in Resources */,
+				482F69D64DD0E06D28C058E7 /* kintaro.txt in Resources */,
+				D6D18C13C5ED679C54534AFD /* kitsune-no-tsukai.txt in Resources */,
+				34C55E6AA65CC757F3998EDA /* kitsune.txt in Resources */,
+				373152F0F189D54D09F63632 /* kodomo-no-sukina-kamisama.txt in Resources */,
+				93AC815ADAF7B223FBD4D6C3 /* koufuku.txt in Resources */,
+				3CCD1F74ED19E657CEC97582 /* kozousan-no-okyou.txt in Resources */,
+				09AC027C631FD575EC20498E /* kyonen-no-ki.txt in Resources */,
 				4A79F71FC69AF62A6F1C88CB /* listening.json in Resources */,
+				7183501DF79B3A4BF170A19C /* masabou-to-kuro.txt in Resources */,
+				51C61B3CF926E7084E64E5DC /* momotaro.txt in Resources */,
+				849012415E4CB07142596CC8 /* nekoyama-eki.txt in Resources */,
+				DFF42FB16F062F65B87A08BD /* nezumi-no-yomeiri.txt in Resources */,
+				8B34D6A43FE092891F1863E2 /* nihiki-no-kaeru.txt in Resources */,
+				9B63907FDD485B55258723E5 /* nobara.txt in Resources */,
+				D6429C10826A4320AF74F1A4 /* ojiisan-no-ranpu.txt in Resources */,
+				5D96F0FBB6B60240FF7E0EF7 /* oootoko-no-hanashi.txt in Resources */,
+				B69FB537C21E2A88ADA01B13 /* oshousan-to-kozou.txt in Resources */,
+				B1477A98C58D1D41B6673BFD /* otoshita-issendouka.txt in Resources */,
+				7074A33E3E58F89F0DC3FBB4 /* otousan-no-karee.txt in Resources */,
+				5A07AD74C2066E1012342CE3 /* ousama-to-kutsuya.txt in Resources */,
 				C4317C50E5913CFDEE5B052C /* realia.json in Resources */,
+				FD24523ED84575A63DFCEA2C /* robotto-no-namida.txt in Resources */,
 				2571F1C9A1701DFAE6ED6CA6 /* rules.json in Resources */,
+				7DC70AE5E5EEE890997D0BE3 /* saigo-no-hitori.txt in Resources */,
+				E6CD5BB7F2F2E613AB6E1BB1 /* sanbai-no-ocha.txt in Resources */,
+				3CDB061507DFF993F7E31B26 /* saru-kani-gassen.txt in Resources */,
+				9B96B774CE7075345DE5FD55 /* sato-no-haru-yama-no-haru.txt in Resources */,
+				B6833256A5660CA9B96543DB /* shelf.json in Resources */,
+				A1E214D979CCB57E39137271 /* shitakiri-suzume.txt in Resources */,
+				32AF03982F9A1D0CF307F70B /* stories.json in Resources */,
+				8812F51A72ADD8C9EF52BAB8 /* takenoko.txt in Resources */,
+				73FF5CDE25231464A8735E67 /* tako-no-shinzou.txt in Resources */,
+				84001C8DA65ECFDDBC06F72B /* tebukuro-wo-kaini.txt in Resources */,
+				F4A773E31AF591ADB2CFF28A /* tsukiyo-to-megane.txt in Resources */,
+				0A819D3DA79EC52FEC92F4F4 /* umi-wa-doushite-aoi.txt in Resources */,
+				1F89E7C2CC34038C83B6220B /* urareteitta-kutsu.txt in Resources */,
+				359DA4C94E96FCCFC966BFE7 /* urashima-taro.txt in Resources */,
+				B827B7113DC5241AE8610E7C /* yamanashi.txt in Resources */,
+				F413A213274624FC0CF0CE54 /* yodaka-no-hoshi.txt in Resources */,
+				2ECD77847052AF4C5F51B465 /* yoru-no-erebeetaa.txt in Resources */,
+				6BB32D0E6979650942A0DD17 /* yukikosan-no-dorobouyoke.txt in Resources */,
+				BAF154559B9DF2A1D00119A2 /* yukiwatari.txt in Resources */,
+				B9D2581CE68F1307654C6548 /* zashiki-bokko.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,6 +711,7 @@
 				9A8A9AD499523159FE7B9071 /* AnkiTests.swift in Sources */,
 				7D7B6A164483C9686773141A /* LanguageTests.swift in Sources */,
 				9FE05E62ADA9A1637478F4A7 /* LogicTests.swift in Sources */,
+				CEF692DDF39D4E8EC455A6C4 /* ShelfTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,22 +729,30 @@
 			buildActionMask = 2147483647;
 			files = (
 				666C0FC6B1AF87E37EC726EB /* API.swift in Sources */,
+				15383631FB5DC1D14FFDC4F5 /* AllBooks.swift in Sources */,
 				CAF2C0422120E623C4F9D0EC /* Analysis.swift in Sources */,
 				2EA04BBE47D7959AC6B62911 /* Anki.swift in Sources */,
 				D4F42AF04045218C3033961C /* App.swift in Sources */,
+				1FF2973EEBC102AF8CBC337A /* Bookshelf.swift in Sources */,
 				9806B8DFEB37380828724B7B /* Cards.swift in Sources */,
 				6F38286B31F60D2A65531C44 /* DictionaryPage.swift in Sources */,
 				21BBF13BEB59DDAF77EE8629 /* EntryDetail.swift in Sources */,
 				C97FD162378F95DFECFD9AA7 /* Exams.swift in Sources */,
 				F29EFC8A2534E5113AAA0430 /* Frontispiece.swift in Sources */,
+				40BA62B123F1E97E37850CA8 /* Guest.swift in Sources */,
 				AE94A60C5E9164A594AEDD3D /* Highlights.swift in Sources */,
 				D56C15FD95E0E90D4AABA388 /* Kana.swift in Sources */,
+				FC2E7ABE2360A6FF7A62AC1D /* Koyomi.swift in Sources */,
 				5999662AB55B04FD048D2CA5 /* Lexicon.swift in Sources */,
 				07C91F363870759308D3E8B9 /* Library.swift in Sources */,
 				26E90429F4C82FC08E952815 /* Listening.swift in Sources */,
 				72A0FC9911B6D967ADD2A869 /* Login.swift in Sources */,
 				BBE3C15806B98EF528BA1335 /* MediaShelf.swift in Sources */,
 				C848636C34027F2DAD4366BB /* Models.swift in Sources */,
+				A870EA18871108D875988F94 /* Motion.swift in Sources */,
+				86007C498B88B559830794A5 /* PaperLayer.swift in Sources */,
+				0598613E092EA119BD03181D /* Passage.swift in Sources */,
+				617D03966A63817DE9CAB436 /* PocketDict.swift in Sources */,
 				BB56FE1415480A9509FFA281 /* Profile.swift in Sources */,
 				CBA81E6DD55F4F26A144C5F4 /* Reader.swift in Sources */,
 				24E370EB72AAEE5AB4CCB6A7 /* Reading.swift in Sources */,
@@ -417,8 +763,14 @@
 				C4C3D5E37A93BA51BDE1521D /* SceneBody.swift in Sources */,
 				C02E3F6E64DA54E92213C09E /* Shore.swift in Sources */,
 				94D3F1E71700EF9E99664AEB /* Shortcut.swift in Sources */,
+				42D8A50E8B0658E6C39BA24F /* StoryCover.swift in Sources */,
+				CF5BDEB9EF90CF09BCC44691 /* StoryDeck.swift in Sources */,
+				3B352DF7890D757C6972D0CA /* Sunrise.swift in Sources */,
 				F3D5664472DF026C189C6D35 /* Theme.swift in Sources */,
 				4F52EC462F9C52BCC6FDE55E /* VerticalEssay.swift in Sources */,
+				DEBE50DFFEA7D84FF7EB6B66 /* WordCard.swift in Sources */,
+				A5C65E35529A7A9E419B32B9 /* WordField.swift in Sources */,
+				2E6BD2B12818C51105A598B3 /* Wordmark.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -504,7 +856,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "言葉";
+				INFOPLIST_KEY_CFBundleDisplayName = "可特巴";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -524,7 +876,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Debug.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "言葉";
+				INFOPLIST_KEY_CFBundleDisplayName = "可特巴";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

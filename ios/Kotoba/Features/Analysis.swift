@@ -46,7 +46,7 @@ struct AnalysisSheet: View {
     _mode = State(initialValue: item.action)
   }
   func load() async {
-    if mode == "提问" || !translation.isEmpty { return }
+    if mode == "提问" || !translation.isEmpty || state.guest { return }
     do {
       if mode == "翻译" {
         let result: [String: String] = try await api.get(
@@ -101,6 +101,8 @@ struct AnalysisSheet: View {
           Text(item.text).font(.mincho())
           if mode == "提问" {
             Ask(text: item.text, context: item.context, prompt: "")
+          } else if state.guest {
+            SignInLine(text: "登录后可以拆解、翻译这句话")
           } else if !problem.isEmpty {
             Text(problem).foregroundStyle(Color.shu)
           } else if translation.isEmpty {

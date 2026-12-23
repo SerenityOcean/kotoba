@@ -5,15 +5,21 @@ final class DemoTests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launch()
+    // The app opens as a guest; sign-in lives behind 我的.
+    if app.tabBars.buttons["我的"].waitForExistence(timeout: 10) {
+      app.tabBars.buttons["我的"].tap()
+      if app.buttons["guest-sign-in"].waitForExistence(timeout: 3) { app.buttons["guest-sign-in"].tap() }
+    }
     if app.buttons["先随便看看"].waitForExistence(timeout: 3) { app.buttons["先随便看看"].tap() }
     XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 14))
     guard
-      app.staticTexts.containing(NSPredicate(format: "label CONTAINS '共用的体验账号'")).firstMatch.exists
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS '共用的体验账号'")).firstMatch
+        .waitForExistence(timeout: 30)
     else { throw XCTSkip("只在体验账号上跑") }
     app.tabBars.buttons["读"].tap()
     app.buttons["资料"].tap()
     let essay = app.buttons["essay-article"].firstMatch
-    XCTAssertTrue(essay.waitForExistence(timeout: 10))
+    XCTAssertTrue(essay.waitForExistence(timeout: 30))
     essay.tap()
     sleep(2)
     let initial = app.buttons["横排"].exists
@@ -36,6 +42,11 @@ final class DemoTests: XCTestCase {
       attachment.lifetime = .keepAlways
       add(attachment)
     }
+    // The app opens as a guest; sign-in lives behind 我的.
+    if app.tabBars.buttons["我的"].waitForExistence(timeout: 10) {
+      app.tabBars.buttons["我的"].tap()
+      if app.buttons["guest-sign-in"].waitForExistence(timeout: 3) { app.buttons["guest-sign-in"].tap() }
+    }
     let demo = app.buttons["先随便看看"]
     if demo.waitForExistence(timeout: 6) {
       shot("欢迎")
@@ -47,7 +58,8 @@ final class DemoTests: XCTestCase {
       return
     }
     guard
-      app.staticTexts.containing(NSPredicate(format: "label CONTAINS '共用的体验账号'")).firstMatch.exists
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS '共用的体验账号'")).firstMatch
+        .waitForExistence(timeout: 30)
     else { throw XCTSkip("只在体验账号上跑") }
     sleep(2)
     shot("辞書")
@@ -69,7 +81,9 @@ final class DemoTests: XCTestCase {
 
     }
     for title in ["读", "卡片", "应试", "我的"] {
-      let tab = app.tabBars.buttons[title]
+      // 卡片 lives under 读.
+      if title == "卡片" { app.tabBars.buttons["读"].tap() }
+      let tab = title == "卡片" ? app.buttons[title].firstMatch : app.tabBars.buttons[title]
       if !tab.exists {
         shot("缺少" + title)
         XCTFail(title)
@@ -90,8 +104,8 @@ final class DemoTests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
           }
         }
-        if app.buttons["多読"].exists {
-          app.buttons["多読"].tap()
+        if app.tabBars.buttons["多読"].exists {
+          app.tabBars.buttons["多読"].tap()
           sleep(1)
           shot("多読")
           if app.buttons["聴く"].exists {
@@ -157,5 +171,109 @@ final class DemoTests: XCTestCase {
         }
       }
     }
+  }
+  /// 多読: turn to a story, read what it is about, then decide to read it. And 彼岸's river.
+  @MainActor func testStories() throws {
+    let app = XCUIApplication()
+    app.launch()
+    func shot(_ name: String) {
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = name
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+    XCTAssertTrue(app.tabBars.buttons["多読"].waitForExistence(timeout: 15))
+    app.tabBars.buttons["我的"].tap()
+    if app.buttons["guest-sign-in"].waitForExistence(timeout: 3) {
+      app.tabBars.buttons["多読"].tap()
+      // Books that come with the app: open, read and set aside without an account.
+      let hook = app.buttons["story-hook"]
+      XCTAssertTrue(hook.waitForExistence(timeout: 5))
+      sleep(1)
+      shot("访客")
+      // Every book on one page: open one, come back to the same page, then to the deck.
+      app.buttons["all-books"].tap()
+      XCTAssertTrue(app.staticTexts["books-count"].waitForExistence(timeout: 5))
+      XCTAssertEqual(app.staticTexts["books-count"].label, "67 本")
+      sleep(1)
+      shot("全部的书")
+      app.buttons["all-book"].firstMatch.tap()
+      XCTAssertTrue(app.staticTexts["story-intro"].waitForExistence(timeout: 5))
+      app.navigationBars.buttons.firstMatch.tap()
+      XCTAssertTrue(app.staticTexts["books-count"].waitForExistence(timeout: 5))
+      app.navigationBars.buttons.firstMatch.tap()
+      XCTAssertTrue(hook.waitForExistence(timeout: 5))
+      sleep(1)
+      hook.tap()
+      XCTAssertTrue(app.staticTexts["story-intro"].waitForExistence(timeout: 5))
+      XCTAssertTrue(app.buttons["稍后读"].exists)
+      app.buttons["story-start"].tap()
+      XCTAssertTrue(app.progressIndicators["reader-progress"].waitForExistence(timeout: 5))
+      shot("访客正文")
+      // Touching a word brings up its meaning; touching blank paper puts it away.
+      let page = app.textViews.firstMatch
+      page.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 30, dy: 24)).tap()
+      XCTAssertTrue(app.staticTexts["word-title"].waitForExistence(timeout: 5))
+      sleep(1)
+      shot("点词")
+      app.buttons["收起释义"].tap()
+      XCTAssertTrue(app.staticTexts["word-title"].waitForNonExistence(timeout: 5))
+      // Reading to the last line is 100%, and the book remembers it was finished.
+      let bar = app.progressIndicators["reader-progress"]
+      for _ in 0..<8 where bar.value as? String != "100%" { app.swipeUp(velocity: .fast) }
+      XCTAssertEqual(bar.value as? String, "100%")
+      app.navigationBars.buttons.firstMatch.tap()
+      XCTAssertTrue(app.buttons["再读一遍"].waitForExistence(timeout: 5))
+      app.navigationBars.buttons.firstMatch.tap()
+      XCTAssertTrue(hook.waitForExistence(timeout: 5))
+      app.tabBars.buttons["我的"].tap()
+      app.buttons["guest-sign-in"].tap()
+      XCTAssertTrue(app.buttons["先随便看看"].waitForExistence(timeout: 5))
+      sleep(1)
+      shot("登录·写字")
+      sleep(3)
+      shot("登录")
+      app.buttons["先随便看看"].tap()
+      XCTAssertTrue(app.buttons["show-shore"].waitForExistence(timeout: 15) || app.tabBars.firstMatch.exists)
+    }
+    app.tabBars.buttons["我的"].tap()
+    XCTAssertTrue(app.buttons["show-shore"].waitForExistence(timeout: 30))
+    app.buttons["show-shore"].tap()
+    sleep(5)
+    shot("彼岸")
+    app.swipeUp()
+    shot("足迹")
+    // The tab bar folds away on scrolling down.
+    app.swipeDown()
+    app.navigationBars.buttons.firstMatch.tap()
+
+    app.tabBars.buttons["多読"].tap()
+    app.buttons["読む"].tap()
+    let spine = app.buttons["story-spine"].firstMatch
+    XCTAssertTrue(spine.waitForExistence(timeout: 30))
+    let spines = app.buttons.matching(identifier: "story-spine")
+    let hook = app.buttons["story-hook"]
+    let before = hook.label
+    // By title: only the spines in view exist, so a position means another book after scrolling.
+    let title = spines.element(boundBy: 3).label
+    spines.element(boundBy: 3).tap()
+    sleep(2)
+    XCTAssertNotEqual(hook.label, before)
+    XCTAssertTrue(spines.matching(NSPredicate(format: "label == %@", title)).firstMatch.isSelected)
+    shot("书架")
+    hook.tap()
+    XCTAssertTrue(app.staticTexts["story-intro"].waitForExistence(timeout: 5))
+    sleep(1)
+    shot("介绍")
+    app.buttons["story-start"].tap()
+    XCTAssertTrue(app.progressIndicators["reader-progress"].waitForExistence(timeout: 30))
+    shot("正文")
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(app.buttons["story-start"].waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(hook.waitForExistence(timeout: 5))
+    app.buttons["生の日本語"].tap()
+    XCTAssertTrue(app.buttons["realia-piece"].firstMatch.waitForExistence(timeout: 5))
+    shot("生の日本語")
   }
 }

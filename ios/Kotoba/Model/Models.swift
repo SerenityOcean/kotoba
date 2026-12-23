@@ -227,7 +227,16 @@ struct Line: Codable, Hashable {
   var audio: String?
   var seconds: Double?
 }
+extension Line {
+  /// The recording packed with the app. A piece added on the site later has none and is streamed.
+  var clip: URL? {
+    guard let audio else { return nil }
+    let url = Bundle.main.bundleURL.appending(path: "audio/" + audio)
+    return FileManager.default.fileExists(atPath: url.path) ? url : nil
+  }
+}
 struct ListenPiece: Codable, Hashable {
+  var recorded: Bool { lines.allSatisfy { $0.audio != nil } }
   var slug: String
   var title: String
   var kind: String

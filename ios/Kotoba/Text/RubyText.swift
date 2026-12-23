@@ -13,6 +13,9 @@ struct RubyText: UIViewRepresentable {
   var saveExam: (([HighlightRange]) -> Void)?
   var examText = false
   var onSelect: ((Selection) -> Void)?
+  /// The word to mark, and what a tap found: a character (nil on blank paper) and its height on screen.
+  var focus: NSRange?
+  var onTouch: ((Int?, CGFloat) -> Void)?
   @AppStorage("ruby") var ruby = 0
   @Environment(\.dynamicTypeSize) var typeSize
   @Environment(\.colorScheme) var scheme
@@ -33,6 +36,12 @@ struct RubyText: UIViewRepresentable {
     v.textContainer.lineFragmentPadding = 0
     v.textContainerInset = .zero
     v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    if onTouch != nil {
+      let tap = UITapGestureRecognizer(
+        target: context.coordinator, action: #selector(Coordinator.touched))
+      tap.delegate = context.coordinator
+      v.addGestureRecognizer(tap)
+    }
     return v
   }
   func updateUIView(_ view: UITextView, context: Context) {
@@ -46,16 +55,30 @@ struct RubyText: UIViewRepresentable {
       view.isSelectable = onSelect != nil
       c.render(view)
     }
+    (view as? ReadingTextView)?.focus = focus
   }
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
     guard let width = proposal.width, width > 0 else { return nil }
     return uiView.sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
   }
-  @MainActor final class Coordinator: NSObject, UITextViewDelegate {
+  @MainActor final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
     var config: RubyText
     var source = "", signature = ""
     var marks: [HighlightRange] = []
+    /// Some text was selected when the finger came down: that tap only lets go of it.
+    var selecting = false
     init(_ config: RubyText) { self.config = config }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+      selecting = (g.view as? UITextView)?.selectedRange.length ?? 0 > 0
+      return true
+    }
+    func gestureRecognizer(
+      _ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool { true }
+    @objc func touched(_ tap: UITapGestureRecognizer) {
+      guard !selecting, let view = tap.view as? ReadingTextView else { return }
+      config.onTouch?(view.character(at: tap.location(in: view)), tap.location(in: nil).y)
+    }
     func render(_ v: UITextView) {
       let raw = source as NSString
       let result = NSMutableAttributedString()

@@ -55,12 +55,20 @@ struct ExamsPage: View {
       $0.sorted { $0.period.2.contains("言語知識") && !$1.period.2.contains("言語知識") }
     }
   }
+  @State var loadedAt = Date.distantPast
+  /// Coming back to the tab keeps what is on screen; the server is asked again after a minute.
+  func appear() async {
+    if Date().timeIntervalSince(loadedAt) < 60 { return }
+    await load()
+  }
   func load() async {
     defer { loading = false }
     do {
-      items = try await api.get("exams")
-      let f: FolderListing = try await api.get("folders?kind=EXAM")
-      folders = f.folders
+      async let exams: [ExamSummary] = api.get("exams")
+      async let f: FolderListing = api.get("folders?kind=EXAM")
+      items = try await exams
+      folders = try await f.folders
+      loadedAt = .now
     } catch { if !Task.isCancelled { message = error.localizedDescription } }
   }
   func change(_ path: String, _ method: String, _ body: [String: Any]? = nil) {
@@ -81,7 +89,7 @@ struct ExamsPage: View {
             Text("最近做过").tag(2)
           }
         } label: {
-          Image(systemName: "arrow.up.arrow.down.circle").font(.title2)
+          Image(systemName: "arrow.up.arrow.down")
         }
       }
       let attempts = items.compactMap { $0.lastAttempt }
@@ -89,59 +97,75 @@ struct ExamsPage: View {
       let correct = attempts.reduce(0) { $0 + $1.correct }
       Text(
         "\(items.count) 份卷子　\(graded==0 ? "—":String(correct*100/graded)+"%") 正确率　\(items.reduce(0){$0+$1.wrong}) 道错题　\(items.filter{$0.stale}.count) 待复习"
-      ).font(.caption).foregroundStyle(Color.muted)
+      ).font(.caption).foregroundStyle(Color.muted).padding(.top, -6)
       if let next = items.filter({ $0.ongoing }).max(by: {
         ($0.progressUpdatedAt ?? "") < ($1.progressUpdatedAt ?? "")
       }) ?? items.first(where: { $0.matches(1) }) {
         NavigationLink {
           ExamPage(id: next.id)
         } label: {
-          VStack(alignment: .leading, spacing: 12) {
-            Text(next.ongoing ? "接着做" : "还没做").font(.caption).tracking(3)
-            Text(next.title).font(.mincho(22))
-            ProgressView(
-              value: Double(next.answeredCount), total: Double(max(next.questionCount, 1)))
-            HStack {
-              Text("\(next.answeredCount) / \(next.questionCount)")
+          VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 6) {
+              Image(systemName: "bookmark.fill").foregroundStyle(Color.shu)
+              Text(next.ongoing ? "接着练习" : "还没做").tracking(2)
+            }.font(.caption).opacity(0.8)
+            Text(next.title).font(.mincho(23)).multilineTextAlignment(.leading)
+            HStack(spacing: 10) {
+              Meter(
+                value: Double(next.answeredCount) / Double(max(next.questionCount, 1)), width: 70,
+                tint: .yoruInk)
+              Text("已答 \(next.answeredCount) / \(next.questionCount)").font(.caption)
+                .monospacedDigit().opacity(0.75)
               Spacer()
-              Text(next.ongoing ? "继续答题 →" : "开始做 →").foregroundStyle(Color.ai)
+              HStack(spacing: 6) {
+                Text(next.ongoing ? "继续答题" : "开始做")
+                Image(systemName: "arrow.right")
+              }.font(.subheadline.weight(.medium))
             }
-          }.panel()
-        }.buttonStyle(.plain)
+          }.hero()
+        }.buttonStyle(.press)
       }
-      Ribbon {
-        ForEach(names.indices, id: \.self) { i in
-          Button {
-            filter = i
-          } label: {
-            Text(names[i]).chip(i == filter)
-          }
-        }
+      VStack(spacing: 0) {
+        Tabs(
+          items: names, counts: names.indices.map { i in i == 0 ? items.count : items.filter { $0.matches(i) }.count },
+          selection: $filter, size: 15)
+        Hairline()
       }
-      TextField("搜卷子", text: $keyword).textFieldStyle(.roundedBorder)
+      SearchField(hint: "搜卷子", text: $keyword)
     }
   }
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 16) {
         overview
-        if loading { ProgressView() } else if groups.isEmpty { Text("没有符合的卷子。") }
+        if loading {
+          Skeleton(rows: 3).padding(.top, 12)
+        } else if groups.isEmpty {
+          VStack(spacing: 12) {
+            Fox(size: 64).opacity(0.85)
+            Text(items.isEmpty ? "书桌上还没有卷子" : "没有符合的卷子").font(.song(19)).tracking(1)
+            if items.isEmpty {
+              Text("在网页版导入试卷后，会出现在这里，按考期归好。").font(.footnote)
+                .foregroundStyle(Color.muted).multilineTextAlignment(.center)
+            }
+          }.frame(maxWidth: .infinity).padding(.top, 56)
+        }
         ForEach(groups, id: \.self) { group in
           if let first = group.first {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
               let season = first.period.1 % 12 / 3
-              HStack {
-                Text(["冬", "春", "夏", "秋"][season]).font(.mincho(24)).padding(10).background(
-                  [Color.ai, .pink, .green, .orange][season].opacity(0.15),
-                  in: .rect(cornerRadius: 9))
+              HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(first.period.0).font(.mincho(21))
-              }
+                Text(["冬", "春", "夏", "秋"][season]).font(.mincho(13))
+                  .foregroundStyle([Color.ai, .shu, Color.pair(0x5d7a52, 0x9cc08f), Color(red: 0.72, green: 0.48, blue: 0.2)][season])
+                Spacer()
+              }.padding(.bottom, 6)
               ForEach(group) { e in row(e) }
-            }.panel()
+            }.panel().arrive()
           }
         }
-      }.padding(20)
-    }.paper().task { await load() }.refreshable { await load() }.message($message)
+      }.padding(.horizontal, 24).padding(.vertical, 12)
+    }.paper().task { await appear() }.refreshable { await load() }.message($message)
       .alert(
         "改标题", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }),
         presenting: editing
@@ -164,19 +188,23 @@ struct ExamsPage: View {
       ExamPage(id: e.id)
     } label: {
       VStack(alignment: .leading, spacing: 8) {
-        Divider()
-        HStack {
-          Text(e.period.2).font(.mincho(17))
-          Spacer()
+        Hairline()
+        HStack(alignment: .center, spacing: 10) {
+          Mark(text: e.period.2)
           if e.reviewedAt != nil { Mark(text: "复习过", level: true) }
-          Image(systemName: "chevron.right").font(.caption)
-        }
-        HStack {
-          Text("\(e.answeredCount) / \(e.questionCount)")
+          Spacer()
+          if e.ongoing {
+            Text("接着做").font(.subheadline).foregroundStyle(Color.ai)
+          }
+          Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.muted)
+        }.padding(.top, 6)
+        HStack(spacing: 10) {
+          Meter(value: Double(e.answeredCount) / Double(max(e.questionCount, 1)), width: 48)
+          Text("已答 \(e.answeredCount) / \(e.questionCount)")
           if let a = e.lastAttempt { Text("上次 \(a.correct)/\(a.graded) · 错 \(e.wrong) 题") }
-        }.foregroundStyle(Color.muted).font(.caption)
-      }
-    }.buttonStyle(.plain).contextMenu {
+        }.foregroundStyle(Color.muted).font(.caption).monospacedDigit().padding(.bottom, 6)
+      }.contentShape(Rectangle())
+    }.buttonStyle(.press).contextMenu {
       Button("改标题") {
         title = e.title
         editing = e
@@ -501,7 +529,7 @@ struct ExamRow: View {
             correct ? Color.ai.opacity(0.14) : chosen ? Color.shu.opacity(0.14) : Color.kami,
             in: .rect(cornerRadius: 12))
         }.accessibilityIdentifier("answer-\(key)-\(i+1)").disabled(model.saving || model.conflict)
-          .buttonStyle(.plain)
+          .buttonStyle(.press)
       }
       if model.answers[key] != nil && question.answer == nil { Text("这题讲义里没给答案") }
       Ribbon {

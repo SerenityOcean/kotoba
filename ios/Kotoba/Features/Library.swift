@@ -5,7 +5,10 @@ struct LibraryPage: View {
   @State var message = ""
   var body: some View {
     Heading("送给学语言的你", "免费随笔").task {
-      do { shelf = try await api.get("library") } catch { message = error.localizedDescription }
+      guard shelf == nil else { return }
+      do { shelf = try await api.get("library") } catch {
+        if !Task.isCancelled { message = error.localizedDescription }
+      }
     }.message($message)
     if let shelf {
       ForEach(shelf.essays, id: \.slug) { e in
@@ -17,7 +20,7 @@ struct LibraryPage: View {
             Text(e.excerpt).lineSpacing(5).foregroundStyle(Color.muted)
             Text("\(e.minutes) 分钟").font(.caption)
           }.panel()
-        }.buttonStyle(.plain).accessibilityIdentifier("essay-article")
+        }.buttonStyle(.press).accessibilityIdentifier("essay-article")
       }
       Heading("资料包")
       ForEach(shelf.packs.filter { $0.owned || $0.priceCents == 0 }, id: \.slug) { p in
@@ -31,10 +34,10 @@ struct LibraryPage: View {
               Text(p.owned ? "已解锁 · 打开" : "免费 · 打开").font(.caption)
             }
           }.panel()
-        }.buttonStyle(.plain)
+        }.buttonStyle(.press)
       }
     } else {
-      ProgressView()
+      Skeleton(rows: 3)
     }
   }
 }
@@ -63,7 +66,7 @@ struct PackPage: View {
       Text(pack.summary)
       if let d = detail {
         Text(d.intro)
-        Button("前往卡片（\(pack.cardCount)）") { state.tab = 2 }
+        Button("前往卡片（\(pack.cardCount)）") { state.tab = 1; state.reading = 1 }
         ForEach(d.articles.indices, id: \.self) { i in
           if let id = d.articles[i].articleId {
             NavigationLink(d.articles[i].title) { Reader(source: .article(id)) }

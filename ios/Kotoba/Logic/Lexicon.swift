@@ -122,11 +122,23 @@ enum Lexicon {
       $0.score == $1.score ? $0.entry.title.count < $1.entry.title.count : $0.score > $1.score
     }
   }
-  static func merge(_ local: [Hit], _ remote: [Hit]) -> [Hit] {
-    let extra = remote.filter { h in
-      !local.contains { $0.entry.title == h.entry.title && $0.entry.reading == h.entry.reading }
+  /// The curated entries, with the dictionary's words among them. A word both have is shown once, as
+  /// the curated entry, in the better of its two places.
+  static func merge(_ curated: [Hit], _ words: [Hit]) -> [Hit] {
+    var all = curated
+    let own = all.count
+    for h in words {
+      if let i = all.prefix(own).firstIndex(where: {
+        $0.entry.title == h.entry.title && $0.entry.reading == h.entry.reading
+      }) {
+        if h.score > all[i].score { all[i] = Hit(entry: all[i].entry, score: h.score, via: h.via) }
+      } else if !all.contains(where: { $0.id == h.id }) {
+        all.append(h)
+      }
     }
-    return Array((local + extra).sorted { $0.score > $1.score }.prefix(60))
+    return Array(
+      all.enumerated().sorted { ($1.element.score, $0.offset) < ($0.element.score, $1.offset) }
+        .map(\.element).prefix(60))
   }
   static func conjugate(_ word: String, _ reading: String, _ kind: String) -> [(String, String)] {
     var base = String(word.dropLast())

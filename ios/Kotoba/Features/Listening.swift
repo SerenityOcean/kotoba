@@ -112,7 +112,7 @@ private actor AudioRoute {
           let line = piece.lines[index]
           MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: piece.title.plain,
-            MPMediaItemPropertyArtist: "言葉　\(index+1) / \(piece.lines.count)",
+            MPMediaItemPropertyArtist: "可特巴　\(index+1) / \(piece.lines.count)",
             MPNowPlayingInfoPropertyPlaybackRate: 1.0,
           ]
           let recorded = try await audio(line)
@@ -144,7 +144,7 @@ private actor AudioRoute {
   }
   func audio(_ line: Line) async throws -> Bool {
     guard let path = line.audio else { return false }
-    let item = AVPlayerItem(url: api.base.appending(path: "audio/" + path))
+    let item = AVPlayerItem(url: line.clip ?? api.base.appending(path: "audio/" + path))
     item.audioTimePitchAlgorithm = .timeDomain
     let p = AVPlayer(playerItem: item)
     player = p
@@ -174,18 +174,16 @@ struct Listening: View {
   var body: some View {
     @Bindable var s = session
     VStack(spacing: 12) {
-      Picker("怎么听", selection: $s.mode) {
-        Text("① 盲听").tag(0)
-        Text("② 看字").tag(1)
-        Text("③ 跟读").tag(2)
-      }.pickerStyle(.segmented)
-      HStack {
-        Text("语速").font(.caption)
-        Picker("语速", selection: $s.speed) {
-          Text("慢").tag(0)
-          Text("中").tag(1)
-          Text("快").tag(2)
-        }.pickerStyle(.segmented).frame(maxWidth: 160)
+      VStack(spacing: 0) {
+        Tabs(items: ["① 盲听", "② 看字", "③ 跟读"], selection: $s.mode, size: 16)
+        Hairline()
+      }
+      HStack(spacing: 8) {
+        Text("语速").font(.caption).foregroundStyle(Color.muted)
+        ForEach(0..<3, id: \.self) { i in
+          Button(["慢", "中", "快"][i]) { s.speed = i }.buttonStyle(.plain)
+            .chip(s.speed == i)
+        }
         Spacer()
         if s.mode > 0 { Button(chinese ? "收起中文" : "显示中文") { chinese.toggle() } }
       }

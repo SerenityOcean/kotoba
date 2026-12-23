@@ -7,63 +7,48 @@ struct Profile: View {
   @AppStorage("season") var season = false
   @AppStorage("sound") var sound = false
   @State var message = ""
+  @State var shore = false
   var body: some View {
     List {
-      VStack(alignment: .leading, spacing: 16) {
+      VStack(alignment: .leading, spacing: 18) {
         Header("我的")
-        HStack {
-          Fox(size: 72)
-          Text(state.user?.username ?? "").font(.mincho(24))
-        }
-      }.listRowBackground(Color.clear)
-      Section {
-        NavigationLink {
-          Shore()
-        } label: {
-          VStack(alignment: .leading, spacing: 10) {
-            Text("彼岸").font(.caption).tracking(4)
-            if let g = state.goal {
-              Text(g.title).font(.mincho(20))
-              Text(g.days >= 0 ? g.countdown : "这一程走完了。").font(.mincho(26)).foregroundStyle(
-                Color.ai)
-            } else {
-              Text("立一个彼岸").font(.mincho(23))
-            }
-          }.padding(.vertical, 8)
-        }.accessibilityIdentifier("show-shore")
-      }.listRowBackground(Color.kami)
-      Section("读书的纸") {
-        Ribbon {
-          ForEach(["和紙", "桜", "青海波", "紅葉", "雪夜"].indices, id: \.self) { i in
-            Button {
-              paper = i
-              season = false
-              if i == 4 { mode = 2 } else if mode == 2 { mode = 1 }
-            } label: {
-              VStack {
-                RoundedRectangle(cornerRadius: 9).fill(
-                  Color(
-                    uiColor: UIColor(hex: [0xf6f1e7, 0xe5eddc, 0xe8eef2, 0xf5eee2, 0x1c2433][i]))
-                ).frame(width: 48, height: 66).overlay(
-                  RoundedRectangle(cornerRadius: 9).stroke(
-                    paper == i ? Color.ai : Color.rule, lineWidth: paper == i ? 2 : 1))
-                Text(["和紙", "桜", "青海波", "紅葉", "雪夜"][i]).font(.caption)
-              }
+        HStack(spacing: 14) {
+          Fox(size: 56).padding(6).background(Color.kami, in: .circle)
+            .overlay(Circle().stroke(Color.hairline, lineWidth: 0.6))
+          VStack(alignment: .leading, spacing: 3) {
+            Text(state.user?.username ?? "").font(.mincho(22))
+            if state.user?.demo == true {
+              Text("体验账号").font(.caption).foregroundStyle(Color.muted)
             }
           }
         }
-        Toggle("随四季换纸", isOn: $season)
-        Picker("昼夜", selection: $mode) {
-          Text("跟随系统").tag(0)
-          Text("日").tag(1)
-          Text("夜").tag(2)
-        }.onChange(of: mode) { if mode != 2 && paper == 4 { paper = 0 } }
-      }.listRowBackground(Color.kami)
-      Section("复习") {
+        Button {
+          shore = true
+        } label: {
+          HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+              Text("彼岸").font(.caption).tracking(4).opacity(0.75)
+              if let g = state.goal {
+                Text(g.title).font(.song(19))
+                Text(g.days >= 0 ? g.countdown : "这一程走完了。").font(.song(28)).tracking(1)
+              } else {
+                Text("立一个彼岸").font(.song(24))
+              }
+            }
+            Spacer()
+            Image(systemName: "arrow.right").opacity(0.8)
+          }.hero().padding(.bottom, 22)
+        }.buttonStyle(.press).accessibilityIdentifier("show-shore")
+      }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+        .listRowInsets(.init(top: 8, leading: 0, bottom: 0, trailing: 0))
+      PaperSettings()
+      Section {
         DailyLimit()
         Toggle("打字音效", isOn: $sound)
+      } header: {
+        Text("复习").font(.song(15)).tracking(1.5).foregroundStyle(Color.muted)
       }.listRowBackground(Color.kami)
-      Section("账号") {
+      Section {
         if state.user?.demo == true {
           Text("体验账号没有账号设置").foregroundStyle(Color.muted)
         } else {
@@ -77,8 +62,11 @@ struct Profile: View {
             } catch { message = error.localizedDescription }
           }
         }
+      } header: {
+        Text("账号").font(.song(15)).tracking(1.5).foregroundStyle(Color.muted)
       }.listRowBackground(Color.kami)
-    }.paper().message($message)
+    }.contentMargins(.horizontal, 24, for: .scrollContent).paper().message($message)
+      .navigationDestination(isPresented: $shore) { Shore() }
   }
 }
 struct AccountPage: View {
@@ -195,5 +183,43 @@ struct AccountPage: View {
       }
     }.disabled(busy).navigationTitle("账号").paper().task { await reload() }.message($message)
       .onDisappear { clean() }
+  }
+}
+/// 读书的纸 and 昼夜: kept on this device, so guests can choose them too.
+struct PaperSettings: View {
+  @AppStorage("appearance") var mode = 0
+  @AppStorage("paper") var paper = 0
+  @AppStorage("season") var season = false
+  var body: some View {
+    Section {
+      Ribbon {
+        ForEach(["和紙", "桜", "青海波", "紅葉", "雪夜"].indices, id: \.self) { i in
+          Button {
+            paper = i
+            season = false
+            if i == 4 { mode = 2 } else if mode == 2 { mode = 1 }
+          } label: {
+            VStack {
+              ZStack {
+                Color(uiColor: UIColor(hex: [0xf6f1e7, 0xe5eddc, 0xe8eef2, 0xf5eee2, 0x1c2433][i]))
+                PaperPattern(kind: PaperKind(rawValue: i) ?? .washi)
+                  .environment(\.colorScheme, i == 4 ? .dark : .light)
+              }.clipShape(.rect(cornerRadius: 9)).frame(width: 52, height: 72).overlay(
+                RoundedRectangle(cornerRadius: 9).stroke(
+                  paper == i ? Color.ink : Color.rule, lineWidth: paper == i ? 1.5 : 0.7))
+              Text(["和紙", "桜", "青海波", "紅葉", "雪夜"][i]).font(.caption)
+            }
+          }
+        }
+      }
+      Toggle("随四季换纸", isOn: $season)
+      Picker("昼夜", selection: $mode) {
+        Text("跟随系统").tag(0)
+        Text("日").tag(1)
+        Text("夜").tag(2)
+      }.onChange(of: mode) { if mode != 2 && paper == 4 { paper = 0 } }
+    } header: {
+      Text("读书的纸").font(.song(15)).tracking(1.5).foregroundStyle(Color.muted)
+    }.listRowBackground(Color.kami)
   }
 }

@@ -1,43 +1,84 @@
 import SwiftUI
 
+/// 读: your articles, your cards and the library, under one set of tabs.
 struct ReadingPage: View {
+  @Environment(AppState.self) var state
   @State var reader: ReadingSource?
-  @State var segment = 0
   @State var creating = false
   @State var refresh = 0
+  var tabs: some View {
+    @Bindable var state = state
+    return VStack(spacing: 0) {
+      Tabs(items: ["阅读", "卡片", "资料"], selection: $state.reading, size: 17)
+      Hairline()
+    }
+  }
   var body: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 15, pinnedViews: [.sectionHeaders]) {
-        Header("读") {
-          if segment != 2 {
-            Button {
-              creating = true
-            } label: {
-              Image(systemName: "plus").font(.title2)
-            }.accessibilityLabel("存一篇")
-          }
-        }
-        Section {
-          switch segment {
-          case 0: Articles(reader: $reader).id(refresh)
-          case 1: MediaShelf(selected: $reader)
-          default: LibraryPage()
-          }
-        } header: {
-          Picker("读", selection: $segment) {
-            Text("阅读").tag(0)
-            Text("多読").tag(1)
-            Text("资料").tag(2)
-          }.pickerStyle(.segmented).padding(.vertical, 6).background(.regularMaterial, in: .capsule)
-        }
-      }.padding(20)
-    }.paper().navigationDestination(item: $reader) { Reader(source: $0) }.sheet(
+    Group {
+      if state.reading == 1 {
+        // Cards keep their own list and toolbar; the 读 tabs sit under its header.
+        CardsPage(tabs: AnyView(tabs))
+      } else {
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 15, pinnedViews: [.sectionHeaders]) {
+            Header("读") {
+              if state.reading == 0 {
+                Button {
+                  creating = true
+                } label: {
+                  Image(systemName: "plus")
+                }.accessibilityLabel("存一篇")
+              }
+            }
+            Section {
+              if state.reading == 0 {
+                Articles(reader: $reader).id(refresh)
+              } else {
+                LibraryPage()
+              }
+            } header: {
+              tabs.background { PaperFill().padding(.horizontal, -24) }
+            }
+          }.padding(.horizontal, 24).padding(.vertical, 12)
+        }.paper()
+      }
+    }.navigationDestination(item: $reader) { Reader(source: $0) }.sheet(
       isPresented: $creating,
       onDismiss: {
         refresh += 1
-        segment = 0
+        state.reading = 0
       }
     ) { ArticleEditor() }
+  }
+}
+/// 多読: graded reading, listening and real Japanese. Open without an account; the hardest books need one.
+struct ShelfPage: View {
+  @Environment(AppState.self) var state
+  @State var story: TadokuCard?
+  @State var stories = [TadokuCard]()
+  @State var server = [TadokuCard]()
+  /// The page takes a little of the colour of the cover in front.
+  @State var tone: StoryTint?
+  @Namespace var space
+  var body: some View {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 12) {
+        Header("多読")
+        MediaShelf(
+          list: $stories, tone: $tone, server: $server, space: space, selected: $story)
+      }.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 28)
+    }
+    .background {
+      LinearGradient(
+        colors: [(tone?.top ?? .clear).opacity(tone == .sumi || tone == .ai || tone == .fuji ? 0.24 : 0.42), .clear], startPoint: .top, endPoint: .bottom
+      ).ignoresSafeArea().animation(.smooth(duration: 0.7), value: tone)
+    }
+    .paper().navigationDestination(item: $story) { card in
+      StoryIntro(card: card) { saved in
+        if let i = stories.firstIndex(where: { $0.id == card.id }) { stories[i].saved = saved }
+        if let i = server.firstIndex(where: { $0.id == card.id }) { server[i].saved = saved }
+      }.navigationTransition(.zoom(sourceID: card.id, in: space))
+    }
   }
 }
 struct Articles: View {
@@ -55,6 +96,8 @@ struct Articles: View {
   @State var resume: Article?
   @State var readCount = 0
   @State var working = false
+  /// The filters the list on screen was loaded with.
+  @State var shown = ""
   @Binding var reader: ReadingSource?
   var key: String { state.scope + "lastArticle" }
   var params: String {
@@ -68,6 +111,7 @@ struct Articles: View {
     do {
       let result: ArticleList = try await api.get("articles?page=\(page)&size=20" + request)
       guard request == params else { return }
+      shown = request
       if page == 0 {
         list = result
       } else {
@@ -76,16 +120,28 @@ struct Articles: View {
       }
     } catch { if !Task.isCancelled { message = error.localizedDescription } }
   }
+  @State var loadedAt: Date?
+  /// Coming back to the tab shows what is already here; the server is asked again only after a minute.
+  func appear() async {
+    if let loadedAt, list != nil, Date().timeIntervalSince(loadedAt) < 60 { return }
+    await refresh()
+  }
   func refresh() async {
-    await load()
-    stats = try? await api.get("articles/stats")
-    let read: ArticleList? = try? await api.get("articles?page=0&size=1&read=true")
-    readCount = read?.total ?? 0
-    books = (try? await api.get("books")) ?? []
-    let grouping: FolderListing? = try? await api.get("folders?kind=ARTICLE")
-    folders = grouping?.folders ?? []
+    // All six at once instead of one after another.
     let id = UserDefaults.standard.integer(forKey: key)
-    if id > 0 { resume = try? await api.get("articles/\(id)") } else { resume = nil }
+    async let first: Void = load()
+    async let s: ArticleStats? = try? api.get("articles/stats")
+    async let read: ArticleList? = try? api.get("articles?page=0&size=1&read=true")
+    async let b: [BookMeta]? = try? api.get("books")
+    async let grouping: FolderListing? = try? api.get("folders?kind=ARTICLE")
+    async let last: Article? = id > 0 ? try? api.get("articles/\(id)") : nil
+    await first
+    stats = await s
+    readCount = await read?.total ?? 0
+    books = await b ?? []
+    folders = await grouping?.folders ?? []
+    resume = await last
+    if !Task.isCancelled { loadedAt = .now }
   }
   func mutate(_ path: String, _ body: [String: Any]? = nil) {
     Task {
@@ -101,27 +157,32 @@ struct Articles: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       if let stats {
-        Text("\(stats.count) 篇　 ·　\(stats.chars) 字　 ·　\(readCount) 读过").font(.caption)
-          .foregroundStyle(Color.muted)
+        Text("\(stats.count) 篇 · \(stats.chars) 字 · \(readCount) 读过").font(.caption)
+          .foregroundStyle(Color.muted).padding(.top, 4)
       }
       if let id = resume?.id ?? list?.articles.first(where: { !$0.read })?.id {
         let item = list?.articles.first { $0.id == id }
         Button {
           reader = .article(id)
         } label: {
-          VStack(alignment: .leading, spacing: 13) {
-            Text(resume == nil ? "还没读" : "続きから").font(.caption).tracking(3)
-            Text((resume?.title ?? item?.title ?? "").plain).font(.mincho(24))
-              .multilineTextAlignment(
-                .leading)
-            HStack {
-              Text("\(Int(position(id)*100))%").font(.caption)
+          VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 6) {
+              Image(systemName: "bookmark.fill").foregroundStyle(Color.shu)
+              Text(resume == nil ? "还没读" : "続きから").tracking(2)
+            }.font(.caption).opacity(0.8)
+            Text((resume?.title ?? item?.title ?? "").plain).font(.mincho(25))
+              .multilineTextAlignment(.leading).lineLimit(3)
+            HStack(spacing: 10) {
+              Meter(value: position(id), width: 70, tint: .yoruInk)
+              Text("\(Int(position(id)*100))%").font(.caption).monospacedDigit().opacity(0.75)
               Spacer()
-              Text(resume == nil ? "开始读 →" : "接着读 →").foregroundStyle(Color.ai)
+              HStack(spacing: 6) {
+                Text(resume == nil ? "开始读" : "继续阅读")
+                Image(systemName: "arrow.right")
+              }.font(.subheadline.weight(.medium))
             }
-            ProgressView(value: position(id))
-          }.panel()
-        }.buttonStyle(.plain)
+          }.hero()
+        }.buttonStyle(.press)
       }
       if !books.isEmpty {
         Heading("我的书")
@@ -130,33 +191,27 @@ struct Articles: View {
             Button {
               reader = .book(b, b.position.chapter)
             } label: {
-              VStack(alignment: .leading) {
-                Text(b.title.plain).font(.mincho(17)).lineLimit(3)
-                Spacer()
+              VStack(alignment: .leading, spacing: 8) {
+                Jacket(title: b.title.plain, seed: b.id.unicodeScalars.reduce(0) { $0 + Int($1.value) }).frame(width: 112, height: 138)
                 Text(b.finishedAt == nil ? "第 \(b.position.chapter+1) 章" : "読了").font(.caption)
+                  .foregroundStyle(Color.muted)
               }
-              .padding(12).frame(width: 116, height: 143).background(
-                Color.ai.opacity(0.1), in: .rect(cornerRadius: 8)
-              ).overlay(alignment: .leading) { Rectangle().fill(Color.ai).frame(width: 3) }
             }
           }
         }
       }
       HStack {
-        Picker("状态", selection: $filter) {
-          Text("全部").tag(0)
-          Text("未读").tag(1)
-          Text("已读").tag(2)
-        }.pickerStyle(.segmented)
+        Tabs(items: ["全部", "未读", "已读"], selection: $filter)
+        Spacer(minLength: 0)
         Picker("集", selection: $folder) {
           Text("全部的集").tag(Int?.none)
           Text("未归档").tag(Optional(0))
           ForEach(folders) { Text($0.name).tag(Optional($0.id)) }
         }
       }
-      TextField("搜标题", text: $search).textFieldStyle(.roundedBorder)
-    }.task { await refresh() }.task(id: params) {
-      if list != nil {
+      SearchField(hint: "搜标题", text: $search)
+    }.task { await appear() }.task(id: params) {
+      if list != nil && params != shown {
         try? await Task.sleep(for: .milliseconds(220))
         if !Task.isCancelled { await load() }
       }
@@ -175,23 +230,26 @@ struct Articles: View {
     if let list {
       if list.articles.isEmpty { Text("没有符合条件的文章。").foregroundStyle(Color.muted) }
       ForEach(Array(list.articles.enumerated()), id: \.element.id) { i, a in
-        if i == 0 || group(a) != group(list.articles[i - 1]) { Heading(group(a)) }
+        if i == 0 || group(a) != group(list.articles[i - 1]) { Heading(group(a)).padding(.bottom, -4) }
         Button {
           reader = .article(a.id)
         } label: {
-          VStack(alignment: .leading, spacing: 8) {
-            HStack {
-              if !a.read { Circle().fill(Color.shu).frame(width: 6, height: 6) }
-              Text(a.title.plain).font(.mincho(19))
+          VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline) {
+              Text(a.title.plain).font(.mincho(19)).foregroundStyle(a.read ? Color.muted : Color.ink)
               Spacer()
               if a.read { Mark(text: "読了", level: true) }
             }
-            Text(a.excerpt.plain).lineSpacing(4).font(.subheadline).foregroundStyle(Color.muted)
+            Text(a.excerpt.plain.components(separatedBy: .newlines).map(\.trim).joined()).lineSpacing(4).font(.subheadline).foregroundStyle(Color.muted)
               .lineLimit(2)
-            Text("\(a.length) 字").font(.caption)
-            if position(a.id) > 0 { ProgressView(value: position(a.id)) }
-          }.multilineTextAlignment(.leading).panel()
-        }.buttonStyle(.plain).contextMenu {
+            HStack(spacing: 10) {
+              if !a.read { Circle().fill(Color.shu).frame(width: 5, height: 5) }
+              Text("\(a.length) 字").font(.caption).foregroundStyle(Color.muted)
+              if position(a.id) > 0 { Meter(value: position(a.id), width: 48) }
+            }
+            Hairline().padding(.top, 8)
+          }.multilineTextAlignment(.leading).contentShape(Rectangle())
+        }.buttonStyle(.press).arrive(i).contextMenu {
           Button("打开") { reader = .article(a.id) }
           Button("编辑") {
             Task {
@@ -214,7 +272,13 @@ struct Articles: View {
         Button("加载更多") { Task { await load(list.page + 1) } }.disabled(working)
       }
     }
-    if working { ProgressView() }
+    if working {
+      if list == nil {
+        Skeleton(rows: 4)
+      } else {
+        ProgressView().frame(maxWidth: .infinity)
+      }
+    }
   }
   func group(_ a: ArticleSummary) -> String {
     let c = Calendar(identifier: .iso8601)
@@ -277,5 +341,32 @@ struct ArticleEditor: View {
         dismiss()
       } catch { message = error.localizedDescription }
     }
+  }
+}
+
+/// A book jacket in the prototype's manner: a quiet colour, a spine shadow, the title set vertically.
+struct Jacket: View {
+  let title: String
+  var seed = 0
+  static let palettes: [(Int, Int, Int)] = [
+    (0x24304a, 0xf4eee2, 0xf1e6c8), (0xfaf6ee, 0x2a2723, 0xae4029), (0xe4eadb, 0x2f3a2c, 0xd98f86),
+    (0xdde6ec, 0x26456e, 0xae4029), (0xeadcc4, 0x4a3a24, 0xb88a4a),
+  ]
+  var body: some View {
+    let (bg, ink, accent) = Self.palettes[abs(seed) % Self.palettes.count]
+    ZStack(alignment: .topTrailing) {
+      Color(uiColor: UIColor(hex: bg))
+      Circle().fill(Color(uiColor: UIColor(hex: accent))).frame(width: 22, height: 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(14)
+      Text(title.prefix(14).map(String.init).joined(separator: "\n")).font(.mincho(15))
+        .lineSpacing(0).multilineTextAlignment(.center)
+        .foregroundStyle(Color(uiColor: UIColor(hex: ink))).padding(.top, 12).padding(.trailing, 12)
+      Rectangle().fill(.black.opacity(0.07)).frame(width: 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3, bottomTrailingRadius: 8, topTrailingRadius: 8))
+    .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
+    .shadow(color: .black.opacity(0.14), radius: 10, y: 8)
+    .accessibilityHidden(true)
   }
 }

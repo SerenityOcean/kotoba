@@ -20,6 +20,11 @@ final class FixtureTests: XCTestCase {
     func containing(_ label: String) -> XCUIElement {
       app.buttons.containing(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
     }
+    // The app opens as a guest; sign-in lives behind 我的.
+    if app.tabBars.buttons["我的"].waitForExistence(timeout: 10) {
+      app.tabBars.buttons["我的"].tap()
+      if app.buttons["guest-sign-in"].waitForExistence(timeout: 3) { app.buttons["guest-sign-in"].tap() }
+    }
     if app.textFields["用户名"].waitForExistence(timeout: 5) {
       XCTAssertTrue(app.buttons["忘记密码"].waitForExistence(timeout: 5))
       XCTAssertFalse(app.buttons["先随便看看"].exists)
@@ -73,7 +78,8 @@ final class FixtureTests: XCTestCase {
     tap(containing("存成卡片"))
     XCTAssertTrue(containing("已存成卡片").waitForExistence(timeout: 5))
     shot("存卡")
-    tap(app.tabBars.buttons["卡片"])
+    tap(app.tabBars.buttons["读"])
+    tap(app.buttons["卡片"])
     tap(app.buttons["开始复习"])
     let input = app.textFields.firstMatch
     if !input.waitForExistence(timeout: 2) { tap(app.buttons["打字"]) }

@@ -4,14 +4,24 @@ struct SaveCard: View {
   @Environment(AppState.self) var state
   let front, back: String
   var label = "＋ 存成卡片"
+  /// A dictionary word needs one card only; answers from AI may share a front.
+  var once = false
+  /// The lower button of the card that comes up while reading.
+  var small = false
   var didSave: () -> Void = {}
   @State var saved = false
+  /// It was there before this page opened: the same words on the button, without the celebration.
+  @State var found = false
   @State var saving = false
   @State var message = ""
   var body: some View {
     Button {
-      if saved {
-        state.tab = 2
+      if state.guest {
+        state.signing = true
+        return
+      }
+      if saved || found {
+        state.tab = 1; state.reading = 1
         return
       }
       guard !saving else { return }
@@ -21,13 +31,28 @@ struct SaveCard: View {
         do {
           try await api.send("cards", "POST", ["front": front, "back": back])
           saved = true
+          state.fronts?.insert(front.plain)
           didSave()
           state.changed()
         } catch { message = error.localizedDescription }
       }
     } label: {
-      Text(saved ? "✓ 已存成卡片 · 去卡片" : saving ? "存卡片中…" : label).actionLabel()
-    }.disabled(saving).message($message)
+      let words =
+        state.guest ? "登录后存成卡片" : saved || found ? "✓ 已存成卡片 · 去卡片" : saving ? "存卡片中…" : label
+      if small {
+        Text(words).font(.system(size: 15, weight: .semibold)).tracking(0.5)
+          .frame(maxWidth: .infinity, minHeight: 42).background(Color.ink, in: .capsule)
+          .foregroundStyle(Color.paper)
+      } else {
+        Text(words).actionLabel()
+      }
+    }.buttonStyle(.press).disabled(saving).message($message)
+      .task {
+        guard once else { return }
+        await state.know()
+        if state.fronts?.contains(front.plain) == true { found = true }
+      }
+      .sensoryFeedback(.success, trigger: saved) { _, new in new }
   }
 }
 struct EntryDetail: View {
@@ -36,7 +61,7 @@ struct EntryDetail: View {
   @State var text = ""
   @State var saved = false
   @State var toast = false
-  @FocusState var focus: Bool
+  @State var focus = false
   @Environment(AppState.self) var state
   var body: some View {
     ScrollView {
@@ -53,7 +78,7 @@ struct EntryDetail: View {
           Text("也写作 " + more.joined(separator: "、")).font(.footnote)
         }
         Rectangle().frame(height: 2)
-        SaveCard(front: entry.title, back: entry.back) {
+        SaveCard(front: entry.title, back: entry.back, once: true) {
           saved = true
           toast = true
         }
@@ -107,19 +132,20 @@ struct EntryDetail: View {
     }.safeAreaInset(edge: .bottom) {
       VStack {
         if toast {
-          Button("✓ 已存成卡片 · 去卡片") { state.tab = 2 }.buttonStyle(.glass).task {
+          Button("✓ 已存成卡片 · 去卡片") { state.tab = 1; state.reading = 1 }.buttonStyle(.glass).task {
             try? await Task.sleep(for: .seconds(2))
             toast = false
           }
         }
         Dock(text: $text, focus: $focus, hint: "もう一つ引く") {
           if !text.trim.isEmpty { search(text.trim) } else { focus = true }
-        }
+        }.padding(.horizontal, 16).padding(.bottom, 8)
       }
-    }.paper().navigationTitle("辞書").toolbar { if saved { Button("✓ 已存") { state.tab = 2 } } }
+    }.paper().navigationTitle("辞書").toolbar { if saved { Button("✓ 已存") { state.tab = 1; state.reading = 1 } } }
   }
 }
 struct Ask: View {
+  @Environment(AppState.self) var state
   let text, context: String
   @State var prompt: String
   @State var history = [[String: String]]()
@@ -128,6 +154,13 @@ struct Ask: View {
   @State var errorText = ""
   @State var busy = false
   var body: some View {
+    if state.guest {
+      SignInLine(text: "登录后可以问 AI")
+    } else {
+      asking
+    }
+  }
+  var asking: some View {
     VStack(alignment: .leading, spacing: 12) {
       ForEach(history.indices, id: \.self) { i in
         Text(history[i]["question"] ?? "").foregroundStyle(Color.ai)

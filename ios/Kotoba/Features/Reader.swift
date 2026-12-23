@@ -30,9 +30,20 @@ struct Reader: View {
   @State private var article: Article?
   @State private var editing = false
   @State private var loading = true
+  @State private var passage = Passage("")
+  @State private var found: Found?
+  /// Which end of the screen the word's card comes from: never over the word itself.
+  @State private var above = false
+  @State private var entry: Entry?
+  @State private var asked = 0
+  @AppStorage("touchedWord") private var touched = false
+  @State private var hint = false
   var key: String { state.scope + source.path }
+  var story: Bool { if case .tadoku = source { true } else { false } }
   func load() async {
     loading = true
+    found = nil
+    hint = !touched
     restored = false
     previous = nil
     next = nil
@@ -55,6 +66,13 @@ struct Reader: View {
         if !a.read && state.user?.demo == false {
           _ = try? await api.send("articles/read", "POST", ["ids": [id], "read": true])
         }
+      case .tadoku(let id) where id < 0:
+        guard let book = Bookshelf.book(id), let body = Bookshelf.text(book.slug) else {
+          throw Problem("这本书打不开了")
+        }
+        title = book.title
+        text = body
+        url = book.sourceUrl
       case .tadoku:
         let a: TadokuArticle = try await api.get(source.path)
         title = a.title
@@ -72,12 +90,16 @@ struct Reader: View {
         if i > 0 { previous = .book(b, i - 1) }
         if i + 1 < b.chapters.count { next = .book(b, i + 1) }
       }
+      passage = Passage(text)
       loading = false
     } catch { if !Task.isCancelled { message = error.localizedDescription } }
   }
   func save() {
     guard !loading else { return }
     UserDefaults.standard.set(progress, forKey: key)
+    if case .tadoku(let id) = source, id < 0, progress > 0.95 {
+      Bookshelf.set(.read, true, id, state.scope)
+    }
     if case .book(let b, let i) = source, state.user?.demo == false {
       let ratio = progress
       Task {
@@ -88,6 +110,31 @@ struct Reader: View {
             "openedAt": Int(Date().timeIntervalSince1970 * 1000),
           ])
       }
+    }
+  }
+  /// A tap on the text: the word there, or on blank paper (and on the same word again) nothing.
+  func touch(_ index: Int?, _ y: CGFloat) {
+    asked += 1
+    guard let index, found.map({ NSLocationInRange(index, $0.range) }) != true else {
+      found = nil
+      return
+    }
+    let turn = asked
+    let page = passage
+    Task {
+      var word = await PocketDict.shared.word(at: index, in: page)
+      guard turn == asked else { return }
+      if word != nil {
+        Haptic.tap()
+        touched = true
+        above = y > UIScreen.main.bounds.height * 0.56
+      }
+      found = word
+      // The rare words are on the server.
+      guard let missing = word, missing.hits.isEmpty, !state.guest else { return }
+      let more: [Hit] = (try? await api.get(Lexicon.query(missing.surface).1)) ?? []
+      word?.hits = more.filter { $0.score >= 92 }.prefix(4).map { $0 }
+      if turn == asked, word?.hits.isEmpty == false { found = word }
     }
   }
   func go(_ to: ReadingSource?) {
@@ -104,15 +151,33 @@ struct Reader: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 26) {
             Text(title.plain).font(.mincho(26))
+            if hint {
+              // Fades once it has been tried, but keeps its place so the text does not jump.
+              Text("点一下不认识的词，就能看到意思").font(.footnote).foregroundStyle(Color.muted)
+                .padding(.top, -14).opacity(touched ? 0 : 1).accessibilityHidden(touched)
+            }
             RubyText(
-              text: text, size: size, storageKey: key + ".marks", onSelect: { selection = $0 })
+              text: text, size: size, storageKey: key + ".marks", onSelect: { selection = $0 },
+              focus: found?.range, onTouch: touch)
+            if story {
+              VStack(spacing: 16) {
+                Seal("了", size: 40).rotationEffect(.degrees(-6))
+                Text("読了").font(.song(17)).tracking(4).padding(.leading, 4)
+              }.frame(maxWidth: .infinity).padding(.top, 34).padding(.bottom, 20)
+            }
           }.padding(24)
         }.scrollPosition($position)
+          .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+              asked += 1
+              found = nil
+            }
+          }
           .onScrollGeometryChange(for: [CGFloat].self) { g in
             [
               g.contentOffset.y + g.contentInsets.top,
-              g.contentSize.height - g.containerSize.height + g.contentInsets.top
-                + g.contentInsets.bottom,
+              // The container's height already leaves out the bars at both ends.
+              g.contentSize.height - g.containerSize.height,
             ]
           } action: { _, v in
             guard v[1] > 0 else {
@@ -130,13 +195,26 @@ struct Reader: View {
       }
     }.safeAreaInset(edge: .bottom) {
       HStack {
-        Button("上一篇") { go(previous) }.disabled(previous == nil)
-        ProgressView(value: progress)
-        Text(progress, format: .percent.precision(.fractionLength(0))).font(.caption)
-        Button("下一篇") { go(next) }.disabled(next == nil)
+        // A story stands alone; articles and chapters have neighbours.
+        if !story { Button("上一篇") { go(previous) }.disabled(previous == nil) }
+        ProgressView(value: progress).accessibilityIdentifier("reader-progress")
+        Text(progress, format: .percent.precision(.fractionLength(0))).font(.caption).monospacedDigit()
+        if !story { Button("下一篇") { go(next) }.disabled(next == nil) }
       }
       .font(.subheadline).padding(16).glassEffect().padding(.horizontal)
-    }.paper().toolbar(.hidden, for: .tabBar).toolbar(.visible, for: .navigationBar).toolbar {
+    }
+    // Over the page, not part of it: the text keeps its place and the progress its count.
+    .overlay(alignment: above ? .top : .bottom) {
+      if let found {
+        WordCard(
+          found: found, sentence: passage.annotated(passage.sentence(found.range.location)),
+          title: title, more: { entry = $0 }, close: { self.found = nil }
+        ).id(found.range).padding(.horizontal, 12).padding(.vertical, 6)
+          .transition(.move(edge: above ? .top : .bottom).combined(with: .opacity))
+      }
+    }
+    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: found?.range)
+    .paper().toolbar(.hidden, for: .tabBar).toolbar(.visible, for: .navigationBar).toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         Menu("あ") {
           Picker("振り仮名", selection: $ruby) {
@@ -173,6 +251,7 @@ struct Reader: View {
       ArticleEditor(article: article)
     }
     .sheet(item: $selection) { AnalysisSheet(item: $0) }
+    .sheet(item: $entry) { WordSheet(entry: $0) }
     .message($message).task(id: source) { await load() }.onDisappear { save() }
   }
 }

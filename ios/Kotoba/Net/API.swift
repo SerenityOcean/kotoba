@@ -72,16 +72,33 @@ struct SSE {
   @discardableResult func send(
     _ path: String, _ method: String = "GET", _ body: [String: Any]? = nil
   ) async throws -> Data {
+    // The server refuses a change without its token, and a fresh install has none yet: signing in
+    // before any other answer arrived would fail. Ask for one first.
+    if method != "GET",
+      session.configuration.httpCookieStorage?.cookies(for: base)?.contains(where: {
+        $0.name == "XSRF-TOKEN"
+      }) != true
+    {
+      _ = try? await session.data(for: request("auth/features"))
+    }
     let (data, response) = try await session.data(for: request(path, method, body))
     try Task.checkCancellation()
     try check(response, data)
     return data
   }
-  func get<T: Decodable>(_ path: String, _ method: String = "GET", _ body: [String: Any]? = nil)
+  func get<T: Decodable & Sendable>(
+    _ path: String, _ method: String = "GET", _ body: [String: Any]? = nil
+  )
     async throws -> T
   {
     let data = try await send(path, method, body)
-    return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("null".utf8) : data)
+    return try await Self.decode(T.self, data)
+  }
+  /// Decoding a long list (all of a user's cards) takes a while: keep it off the main thread.
+  @concurrent nonisolated static func decode<T: Decodable & Sendable>(_ type: T.Type, _ data: Data)
+    async throws -> T
+  {
+    try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("null".utf8) : data)
   }
   func stream(_ path: String, _ body: [String: Any], delta: (String) -> Void) async throws -> Data {
     let (bytes, response) = try await session.bytes(for: request(path, "POST", body))

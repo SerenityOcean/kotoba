@@ -36,6 +36,24 @@ extension Card {
     return ""
   }
 }
+/// A card with what the list shows worked out once, when the cards arrive,
+/// instead of parsing every card's date again on each redraw.
+struct CardRow {
+  let card: Card
+  let due: Bool
+  let gist: String
+  let status: String
+  let text: String
+  let kinds: [Bool]
+  init(_ card: Card) {
+    self.card = card
+    due = card.due
+    gist = card.gist
+    status = card.status
+    text = [card.front, card.back ?? "", card.reading ?? ""].joined()
+    kinds = (0..<5).map { card.matches($0) }
+  }
+}
 struct DailyLimit: View {
   @Environment(AppState.self) var state
   @State var show = false
@@ -53,7 +71,7 @@ struct DailyLimit: View {
     Button("每天学 \(state.stats?.dailyNewLimit.map(String.init) ?? "不限") 个新词 ›") {
       value = state.stats?.dailyNewLimit.map(String.init) ?? ""
       show = true
-    }.font(.subheadline).foregroundStyle(Color.ai)
+    }.font(.footnote)
       .alert("每天学几个新词？", isPresented: $show) {
         TextField("0 表示只复习旧卡", text: $value).keyboardType(.numberPad)
         Button("保存") { if let n = Int(value) { set(n) } }.disabled((Int(value) ?? -1) < 0)
@@ -66,7 +84,11 @@ struct CardsPage: View {
   @Environment(AppState.self) var state
   @State var deck: Deck?
   @State var decks = [Deck]()
-  @State var cards = [Card]()
+  @State var rows = [CardRow]()
+  @State var counts = [Int](repeating: 0, count: 5)
+  /// What the rows on screen were loaded for, and when: coming back to the tab doesn't reload.
+  @State var loaded = ""
+  @State var loadedAt = Date.distantPast
   @State var status = 0
   @State var search = ""
   @State var detail: Card?
@@ -77,25 +99,36 @@ struct CardsPage: View {
   @State var reviewing = false
   @State var message = ""
   @State var loading = true
+  /// When cards sit inside 读: the page's tabs, shown under the header.
+  var tabs: AnyView? = nil
   let filters = ["全部", "旧卡到期", "新卡", "学习中", "难记"]
-  var visible: [Card] {
-    cards.filter { card in
-      card.matches(status)
-        && (search.isEmpty
-          || [card.front, card.back ?? "", card.reading ?? ""].joined()
-            .localizedCaseInsensitiveContains(search))
+  var visible: [CardRow] {
+    rows.filter { row in
+      row.kinds[status] && (search.isEmpty || row.text.localizedCaseInsensitiveContains(search))
     }
   }
+  var key: String { "\(deck?.id ?? 0)-\(state.revision)" }
+  func appear() async {
+    if loaded == key && Date().timeIntervalSince(loadedAt) < 60 { return }
+    await load()
+  }
   func load() async {
-    loading = true
+    let requested = key
+    // Keep the old list on screen while the new one loads; only an empty page shows a spinner.
+    loading = rows.isEmpty
     do {
-      let list: [Deck] = try await api.get("decks?" + zone)
-      let active = list.first { $0.id == deck?.id }
-      let results: [Card] = try await api.get("cards" + (active.map { "?deckId=\($0.id)" } ?? ""))
+      async let decksList: [Deck] = api.get("decks?" + zone)
+      async let results: [Card] = api.get("cards" + (deck.map { "?deckId=\($0.id)" } ?? ""))
+      let list = try await decksList
+      let made = try await results.map(CardRow.init)
       try Task.checkCancellation()
       decks = list
-      deck = active
-      cards = results
+      deck = list.first { $0.id == deck?.id }
+      rows = made
+      counts = (0..<5).map { i in made.count { $0.kinds[i] } }
+      loaded = requested
+      loadedAt = .now
+      state.fronts = deck == nil ? Set(made.map(\.card.front.plain)) : nil
     } catch {
       if Task.isCancelled { return }
       message = error.localizedDescription
@@ -121,19 +154,20 @@ struct CardsPage: View {
     List {
       Section {
         VStack(alignment: .leading, spacing: 13) {
-          Header("卡片") {
+          Header(tabs == nil ? "卡片" : "读") {
             Menu {
               Button("管理包 / 文本和 Anki 导入") { managing = true }
               Button("补读音") { fill() }
             } label: {
-              Image(systemName: "ellipsis.circle").font(.title2)
+              Image(systemName: "ellipsis")
             }
             Button {
               creating = true
             } label: {
-              Image(systemName: "plus").font(.title2)
+              Image(systemName: "plus")
             }.accessibilityLabel("新卡片")
           }
+          if let tabs { tabs }
           if let stats = state.stats { today(stats) }
           Ribbon {
             Button {
@@ -149,46 +183,43 @@ struct CardsPage: View {
               }
             }
           }
-          Ribbon {
-            ForEach(filters.indices, id: \.self) { i in
-              Button {
-                status = i
-              } label: {
-                Text(filters[i] + " \(cards.filter{$0.matches(i)}.count)").font(.footnote).padding(
-                  .vertical, 8
-                ).foregroundStyle(i == status ? Color.ai : Color.muted).overlay(alignment: .bottom)
-                { if i == status { Rectangle().fill(Color.ai).frame(height: 2) } }
-              }
-            }
+          VStack(spacing: 0) {
+            Tabs(
+              items: filters, counts: counts,
+              selection: $status, size: 15)
+            Hairline()
           }
-          HStack {
-            Image(systemName: "magnifyingglass")
-            TextField("搜索正面、背面或读音", text: $search)
-            if !search.isEmpty { Button("清空") { search = "" } }
-          }.font(.subheadline).padding(10).background(Color.kami, in: .rect(cornerRadius: 12))
-        }.listRowSeparator(.hidden)
+          SearchField(hint: "搜索正面、背面或读音", text: $search)
+        }.listRowSeparator(.hidden).listRowInsets(.init(top: 8, leading: 24, bottom: 8, trailing: 24))
+        let shown = visible
         if loading {
-          ProgressView()
-        } else if visible.isEmpty {
-          Text(cards.isEmpty ? "还没有卡片。查词或拆解文章时可以存成卡片。" : "没有符合条件的卡片。").foregroundStyle(Color.muted)
+          Skeleton(rows: 5, lines: 1).padding(.vertical, 8)
+        } else if shown.isEmpty {
+          Text(rows.isEmpty ? "还没有卡片。查词或拆解文章时可以存成卡片。" : "没有符合条件的卡片。").foregroundStyle(Color.muted)
         }
-        ForEach(visible) { card in
+        ForEach(shown, id: \.card.id) { row in
+          let card = row.card
           Button {
             editing = false
             detail = card
           } label: {
-            HStack {
-              VStack(alignment: .leading, spacing: 6) {
-                Text(card.front.plain).font(.mincho(21))
-                if let reading = card.reading {
-                  Text(reading).font(.caption).foregroundStyle(Color.muted)
+            HStack(alignment: .center, spacing: 12) {
+              VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                  Text(card.front.plain).font(.mincho(21))
+                  if let reading = card.reading {
+                    Text(reading).font(.mincho(13)).foregroundStyle(Color.muted)
+                  }
                 }
-                Text(card.gist).font(.subheadline).foregroundStyle(Color.muted).lineLimit(2)
+                Text(row.gist).font(.subheadline).foregroundStyle(Color.muted).lineLimit(1)
               }
               Spacer()
-              Text(card.status).font(.caption).foregroundStyle(card.due ? Color.ai : Color.muted)
-            }
-          }.buttonStyle(.plain).swipeActions(allowsFullSwipe: false) {
+              Text(row.status).font(.caption2).tracking(0.5)
+                .foregroundStyle(row.due ? Color.shu : Color.muted)
+            }.padding(.vertical, 6).contentShape(Rectangle())
+              .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+          }.buttonStyle(.press).listRowInsets(.init(top: 6, leading: 24, bottom: 6, trailing: 24))
+            .listRowSeparatorTint(Color.hairline).swipeActions(allowsFullSwipe: false) {
             Button("删除", role: .destructive) { deleting = card }
             Button("编辑") {
               editing = true
@@ -201,7 +232,7 @@ struct CardsPage: View {
       await state.refresh()
       await load()
     }
-    .task(id: "\(deck?.id ?? 0)-\(state.revision)") { await load() }
+    .task(id: key) { await appear() }
     .sheet(item: $detail) { c in
       CardSheet(card: c, decks: decks, selected: deck?.id, editing: editing).presentationDetents([
         .medium, .large,
@@ -232,29 +263,36 @@ struct CardsPage: View {
   }
   func today(_ s: Stats) -> some View {
     let n = deck?.dueCount ?? s.dueToday
-    return VStack(alignment: .leading, spacing: 9) {
+    return VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text(deck == nil ? "今日" : "这个包").font(.mincho())
+        Text(deck == nil ? "今日" : deck?.name ?? "").font(.song(16)).tracking(2).opacity(0.8)
         Spacer()
-        Text("今天已复习 \(s.reviewedToday)").font(.caption)
+        Text("今天已复习 \(s.reviewedToday)").font(.caption).opacity(0.7)
       }
-      HStack(alignment: .firstTextBaseline) {
-        Text("\(n)").font(.mincho(46)).foregroundStyle(Color.ai)
-        Text("待复习")
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text("\(n)").font(.system(size: 54, weight: .light, design: .serif)).monospacedDigit()
+        Text("待复习").font(.song(16))
         Spacer()
-        if deck == nil { Text("旧卡 \(s.dueReviews) · 新词 \(s.newToday)").font(.caption) }
+        if deck == nil {
+          Text("旧卡 \(s.dueReviews) · 新词 \(s.newToday)").font(.caption).opacity(0.7)
+        }
       }
-      if deck == nil { DailyLimit() }
       if n > 0 {
         Button {
           reviewing = true
         } label: {
-          Text(deck == nil ? "开始复习" : "复习这个包").actionLabel()
-        }.buttonStyle(.plain)
+          HStack(spacing: 8) {
+            Text(deck == nil ? "开始复习" : "复习这个包")
+            Image(systemName: "arrow.right")
+          }.font(.system(size: 16, weight: .semibold)).tracking(1.5)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Color.yoruInk, in: .capsule).foregroundStyle(Color.yoru)
+        }.buttonStyle(.press)
       } else if s.totalCards > 0 {
-        Text(deck == nil ? "今日已清空，明天再来。" : "这个包今天清空了。").font(.footnote)
+        Text(deck == nil ? "今日已清空，明天再来。" : "这个包今天清空了。").font(.footnote).opacity(0.8)
       }
-    }.panel()
+      if deck == nil { DailyLimit().foregroundStyle(Color.yoruInk.opacity(0.75)) }
+    }.hero()
   }
 }
 struct CardSheet: View {
