@@ -3,3 +3,10 @@
 {"word": "勉強", "pos": "noun", "lang": "日语", "lang_code": "ja", "forms": [{"form": "勉強", "tags": ["canonical"], "ruby": [["勉", "めん"], ["強", "ごう"]]}], "senses": [{"glosses": ["读音对不上，不该挂上"]}]}
 {"word": "はじめる", "pos": "verb", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["开始（做某事）"], "examples": [{"text": "来月から日本語の勉強を始めます。", "translation": "下个月开始学日语。", "ruby": [["来月", "らいげつ"], ["日本語", "にほんご"], ["勉強", "べんきょう"], ["始", "はじ"]]}]}]}
 {"word": "kawaii", "pos": "romanization", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["かわいい 的罗马字转写"]}]}
+{"word": "とき", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["斋。"]}, {"glosses": ["朱鹭。"]}]}
+{"word": "むら", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["颜色深浅不一，斑点。"], "examples": [{"text": "色にむらがある。", "translation": "颜色深浅不一。"}]}]}
+{"word": "め", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["目，眼： 眼睛"], "examples": [{"text": "目がかゆいです。", "translation": "眼睛痒。"}]}, {"glosses": ["目： 某事物的突出特征"]}, {"glosses": ["目： 某事物的突出特征", "目： 小洞，眼"]}, {"glosses": ["芽： 芽"]}, {"glosses": ["奴： 你这"]}, {"glosses": ["没标写法的义项"]}, {"glosses": ["（以下詞條尚未創建：奴。）"]}]}
+{"word": "ちり", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["塵： 塵世"]}, {"glosses": ["【塵】"]}, {"glosses": ["【塵】", "塵埃，垃圾"]}, {"glosses": ["【地理】地理"]}, {"glosses": ["【散り】喷溅"]}]}
+{"word": "カメラ", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["照相机"]}, {"glosses": ["（以下詞條尚未創建：カメラ。）"]}]}
+{"word": "かお", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["顔： 臉"]}, {"glosses": ["面子"]}, {"glosses": ["薫： 女性人名"]}]}
+{"word": "ばかり", "pos": "noun", "lang": "日语", "lang_code": "ja", "senses": [{"glosses": ["表示程度：左右、上下"]}]}

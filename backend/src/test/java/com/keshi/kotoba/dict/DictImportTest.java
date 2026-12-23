@@ -105,6 +105,46 @@ class DictImportTest {
     }
 
     @Test
+    @DisplayName("只写假名的页面对上好几个同音词：没标写法的义项和例句只给本来就写假名的那个")
+    void kanaPageUnmarked() {
+        assertEquals("とき", word(9000000006L).headword);
+        assertEquals(List.of(), word(9000000005L).senses);
+        assertEquals(List.of("斋", "朱鹭"), word(9000000006L).senses);
+
+        assertEquals(List.of(), word(9000000007L).senses);
+        assertEquals(List.of(), word(9000000007L).examples);
+        assertEquals(List.of("颜色深浅不一，斑点"), word(9000000008L).senses);
+        assertEquals(List.of(new DictImport.Example("色にむらがある。", "颜色深浅不一。")), word(9000000008L).examples);
+    }
+
+    @Test
+    @DisplayName("只写假名的页面：标了写法的义项和例句只给那个写法，去掉前缀；没有词条对得上的不给")
+    void kanaPageMarked() {
+        assertEquals(List.of("眼睛", "某事物的突出特征", "小洞，眼"), word(9000000009L).senses);
+        assertEquals(List.of(new DictImport.Example("目がかゆいです。", "眼睛痒。")), word(9000000009L).examples);
+        assertEquals(List.of("芽"), word(9000000010L).senses);
+        assertEquals(List.of(), word(9000000010L).examples);
+        // 写法要在繁转简之前认；也有标成【塵】的，或者标在上位义里的
+        assertEquals(List.of("尘世", "尘埃，垃圾"), word(9000000011L).senses);
+        assertEquals(List.of("地理"), word(9000000012L).senses);
+    }
+
+    @Test
+    @DisplayName("只对上一个词条的假名页面照旧有释义；明写着是别的词的义项不要，「表示程度：」不当成写法")
+    void kanaPageSingleWord() {
+        assertEquals(List.of("照相机"), word(9000000013L).senses);
+        assertEquals(List.of("脸", "面子"), word(9000000014L).senses);
+        assertEquals(List.of("表示程度：左右、上下"), word(9000000015L).senses);
+    }
+
+    @Test
+    @DisplayName("「尚未创建」的占位不算释义，繁体写的也认得出")
+    void placeholders() {
+        assertTrue(data.words().values().stream().flatMap(w -> w.senses.stream())
+                .noneMatch(s -> s.contains("尚未")));
+    }
+
+    @Test
     @DisplayName("例句的注音写成站里的 漢字[かな]，翻译转简体")
     void examples() {
         assertEquals(List.of(new DictImport.Example("この猫[ねこ]は可愛[かわい]いです。", "这只猫很可爱。")),

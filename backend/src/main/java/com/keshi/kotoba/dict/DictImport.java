@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>JMdict（jmdict-simplified 的 JSON 版）：词条的骨架 —— 写法、读音、词性、英文义项。</li>
  *   <li>中文维基词典的日语词条（kaikki.org 抽出来的 JSONL）：中文义项和带翻译的例句，
- *       按「写法 + 读音」挂到 JMdict 的词条上，挂不上的丢掉。</li>
+ *       按「写法 + 读音」挂到 JMdict 的词条上，挂不上、分不清是哪个同音词的丢掉。</li>
  *   <li>JLPT 词表（按 JMdict 序号列的 CSV）：N5～N1。</li>
  *   <li>OpenCC 的繁转简字表：维基词典的释义简繁混写，统一成简体。</li>
  *   <li>OpenCC 的日本新字体表：和繁转简一起，把日文写法换成简体（経済 → 经济），打简体也查得到。</li>
@@ -385,14 +385,18 @@ final class DictImport {
             return;
         }
         wiktionaryMatched++;
+        String page = record.path("word").asString();
+        boolean kanaPage = DictText.hasKana(page) && !DictText.hasCjk(page);
         for (JsonNode sense : list(record.path("senses"))) {
             JsonNode tags = sense.path("tags");
             if (REFERENCE_TAGS.stream().anyMatch(t -> hasTag(tags, t))) continue;
-            List<JsonNode> glosses = list(sense.path("glosses"));
-            if (glosses.isEmpty()) continue;
             // 多层的义项是 [上位义, 本义]，最后一个是这一条自己的
-            String gloss = cleanGloss(simplify(glosses.getLast().asString()));
-            for (Word word : targets) {
+            List<String> glosses = list(sense.path("glosses")).stream().map(JsonNode::asString).toList();
+            if (glosses.isEmpty()) continue;
+            Owned owned = kanaPage ? ownersOnKanaPage(page, glosses, targets) : new Owned(targets, glosses.getLast());
+            String gloss = cleanGloss(simplify(owned.gloss()));
+            if (gloss.contains(PLACEHOLDER)) continue;
+            for (Word word : owned.words()) {
                 if (!gloss.isEmpty() && word.senses.size() < MAX_SENSES && !word.senses.contains(gloss)) {
                     word.senses.add(gloss);
                 }
@@ -400,16 +404,107 @@ final class DictImport {
             for (JsonNode example : list(sense.path("examples"))) {
                 Example ex = example(example);
                 if (ex == null) continue;
-                for (Word word : targets) {
+                for (Word word : owned.words()) {
                     if (word.examples.size() < MAX_EXAMPLES && !word.examples.contains(ex)) word.examples.add(ex);
                 }
             }
         }
     }
 
+    /** 「（以下词条尚未创建：赤撞木鮫。）」：维基词典的占位，不是释义。繁转简之后再比 */
+    private static final String PLACEHOLDER = "尚未创建";
+
+    // ---- 只写假名的页面 -----------------------------------------------------
+
+    /** 一个义项归哪些词条，以及去掉写法标记之后的释义 */
+    private record Owned(List<Word> words, String gloss) {
+    }
+
+    /** 义项上标的写法；rest 是去掉标记剩下的释义 */
+    private record Mark(List<String> forms, String rest) {
+    }
+
+    /**
+     * 只写假名的页面（「とき」）对得上所有同音词，不能把释义给每一个，不然「時」就成了「斋；朱鹭」。
+     * 义项标了写法的（「目，眼： 眼睛」）只给有那个写法的词条；没标的，只有一个词条就给它，
+     * 有好几个就只给词形本来就是这个假名的。都不符合就不给：宁可没有中文，不要错的中文。
+     */
+    private Owned ownersOnKanaPage(String page, List<String> glosses, List<Word> targets) {
+        String own = glosses.getLast();
+        // 写法多半标在义项自己身上，也有标在上位义里的：[「【塵】」, 「塵埃，垃圾」]
+        for (int i = glosses.size() - 1; i >= 0; i--) {
+            Mark mark = mark(glosses.get(i));
+            if (mark == null) continue;
+            List<Word> spelt = speltAs(mark.forms(), targets);
+            if (!spelt.isEmpty()) return new Owned(spelt, i == glosses.size() - 1 ? mark.rest() : own);
+            if (looksLikeSpelling(mark.forms(), page)) {
+                // 说的是 JMdict 里没对上的词（「啓之，慶司： 男性人名」不是「広し」）；
+                // 唯一的词条本来就写假名时，多半只是 JMdict 没收这个写法，照旧给它
+                boolean kanaWord = targets.size() == 1
+                        && DictText.normalize(targets.getFirst().headword).equals(DictText.normalize(page));
+                return new Owned(kanaWord ? targets : List.of(), own);
+            }
+        }
+        if (targets.size() == 1) return new Owned(targets, own);
+        return new Owned(targets.stream().filter(w -> w.headword.equals(page)).toList(), own);
+    }
+
+    private static final String FORM_CHARS = "\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}ー";
+    private static final String FORM_SEPARATORS = "、，,・·•／/ ";
+    /** 「目，眼： 眼睛」 */
+    private static final Pattern COLON_MARK = Pattern.compile(
+            "^([" + FORM_CHARS + FORM_SEPARATORS + "]+)[：:]\\s*(.*)$", Pattern.DOTALL);
+    /** 「【塵】」「（他五）【濯ぐ】漂洗，涮」 */
+    private static final Pattern BRACKET_MARK = Pattern.compile(
+            "^((?:[（(][^）)]*[）)]\\s*)*)【([" + FORM_CHARS + FORM_SEPARATORS + "]+)】\\s*[：:]?\\s*(.*)$", Pattern.DOTALL);
+    private static final Pattern FORM_SPLIT = Pattern.compile("[" + FORM_SEPARATORS + "]+");
+
+    /** 要在繁转简之前认：「時： 时间」转过之后是「时」，就和日文写法对不上了 */
+    private static Mark mark(String gloss) {
+        var colon = COLON_MARK.matcher(gloss);
+        if (colon.matches()) return new Mark(forms(colon.group(1)), colon.group(2));
+        var bracket = BRACKET_MARK.matcher(gloss);
+        if (bracket.matches()) return new Mark(forms(bracket.group(2)), bracket.group(1) + bracket.group(3));
+        return null;
+    }
+
+    private static List<String> forms(String marked) {
+        return FORM_SPLIT.splitAsStream(marked).filter(f -> !f.isEmpty()).toList();
+    }
+
+    /** 有其中某个写法的词条；字形完全一样的优先，没有再按简体比（「【荚】豆荚」是「莢」） */
+    private List<Word> speltAs(List<String> forms, List<Word> targets) {
+        List<Word> exact = targets.stream().filter(w -> forms.stream().anyMatch(f -> hasHan(f)
+                ? w.keys.contains(DictText.normalize(f))
+                // 假名的写法人人都有，只认词形就是它的：「ホテル： 饭店」不是「火照る」
+                : w.headword.equals(f))).toList();
+        if (!exact.isEmpty()) return exact;
+        return targets.stream().filter(w -> forms.stream().filter(DictImport::hasHan)
+                .map(f -> hanziOf(DictText.normalize(f)))
+                .anyMatch(h -> w.hanzi.contains(h) || w.keys.contains(h))).toList();
+    }
+
+    /**
+     * 没有词条对得上的标记，是别的写法，还是「表示程度：」「【音樂】」这样的说明。
+     * 写法不会比读音长；片假名的页面是外来语，冒号、括号里的汉字都是说明。
+     */
+    private static boolean looksLikeSpelling(List<String> forms, String page) {
+        if (page.equals(DictText.toHiragana(page))) {
+            return forms.stream().anyMatch(DictImport::hasHan)
+                    && forms.stream().allMatch(f -> f.codePointCount(0, f.length()) <= page.length());
+        }
+        return false;
+    }
+
+    /** 比 {@link DictText#hasCjk} 宽：扩展区的字（𩺊）也算 */
+    private static boolean hasHan(String text) {
+        return text.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN);
+    }
+
     /**
      * 维基词典的一条挂到哪些 JMdict 词条上：写法要对上，读音（从注音拼出来）也要对上；
-     * 没有注音的（多半是假名词）只要写法唯一就挂。
+     * 没有注音的（多半是假名词）只要写法唯一就挂。只写假名的页面会对上所有同音词，
+     * 哪个义项归哪个词由 {@link #ownersOnKanaPage} 再分。
      */
     List<Word> match(JsonNode record) {
         String word = record.path("word").asString();
