@@ -36,6 +36,14 @@ extension ButtonStyle where Self == PressStyle {
   private static let soft = UIImpactFeedbackGenerator(style: .soft)
   private static let notice = UINotificationFeedbackGenerator()
   private static let pick = UISelectionFeedbackGenerator()
+  private static let click = UIImpactFeedbackGenerator(style: .rigid)
+  /// One tooth of the wheel going by; `strong` where a new level begins.
+  static func tooth(strong: Bool) {
+    click.impactOccurred(intensity: strong ? 0.95 : 0.5)
+    click.prepare()
+  }
+  /// The wheel dropping into place.
+  static func settle() { soft.impactOccurred(intensity: 0.9) }
   static func tap() { light.impactOccurred(intensity: 0.7) }
   static func press() { soft.impactOccurred() }
   static func select() { pick.selectionChanged() }

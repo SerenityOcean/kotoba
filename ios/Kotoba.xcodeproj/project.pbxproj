@@ -43,6 +43,7 @@
 		482F69D64DD0E06D28C058E7 /* kintaro.txt in Resources */ = {isa = PBXBuildFile; fileRef = B4AF2A629E0E7557615ADA5B /* kintaro.txt */; };
 		4A79F71FC69AF62A6F1C88CB /* listening.json in Resources */ = {isa = PBXBuildFile; fileRef = DA45FF17125F39115037E47E /* listening.json */; };
 		4A9980A0178A6595E4F77563 /* kin-no-wa.txt in Resources */ = {isa = PBXBuildFile; fileRef = 571BF78F61AF69D13AF8E72D /* kin-no-wa.txt */; };
+		4DEA8C57F95F0519C690D87E /* BookWheel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD1533E505FF32BE28418E7 /* BookWheel.swift */; };
 		4E4815BC1707BE68EE0DDDAA /* RubyText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECFD4F1C9BC7E1886A6E0D3 /* RubyText.swift */; };
 		4F52EC462F9C52BCC6FDE55E /* VerticalEssay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 775A269DCEE31710B70984BA /* VerticalEssay.swift */; };
 		51C61B3CF926E7084E64E5DC /* momotaro.txt in Resources */ = {isa = PBXBuildFile; fileRef = 30FA031CFC1B772A84095E3D /* momotaro.txt */; };
@@ -282,6 +283,7 @@
 		FD7EC21FA6AD90021C9917B2 /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
 		FE4940B8180D061AD77ED500 /* kitsune.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = kitsune.txt; sourceTree = "<group>"; };
 		FF1EF587E36E13B9DF92906F /* nihiki-no-kaeru.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "nihiki-no-kaeru.txt"; sourceTree = "<group>"; };
+		FFD1533E505FF32BE28418E7 /* BookWheel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookWheel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -503,6 +505,7 @@
 			children = (
 				C62D8F4840D687A2A00003F7 /* AllBooks.swift */,
 				D80CB447D07D7B345D59B883 /* Analysis.swift */,
+				FFD1533E505FF32BE28418E7 /* BookWheel.swift */,
 				8DF504C0366DB5DA4657EE20 /* Cards.swift */,
 				4AA44683438614BE60DCEFC3 /* DictionaryPage.swift */,
 				BD095EBAC6F42344DEE66BE1 /* EntryDetail.swift */,
@@ -733,6 +736,7 @@
 				CAF2C0422120E623C4F9D0EC /* Analysis.swift in Sources */,
 				2EA04BBE47D7959AC6B62911 /* Anki.swift in Sources */,
 				D4F42AF04045218C3033961C /* App.swift in Sources */,
+				4DEA8C57F95F0519C690D87E /* BookWheel.swift in Sources */,
 				1FF2973EEBC102AF8CBC337A /* Bookshelf.swift in Sources */,
 				9806B8DFEB37380828724B7B /* Cards.swift in Sources */,
 				6F38286B31F60D2A65531C44 /* DictionaryPage.swift in Sources */,

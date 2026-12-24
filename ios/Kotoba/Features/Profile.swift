@@ -37,7 +37,7 @@ struct Profile: View {
             }
             Spacer()
             Image(systemName: "arrow.right").opacity(0.8)
-          }.hero().padding(.bottom, 22)
+          }.hero(listed: true).padding(.bottom, 22)
         }.buttonStyle(.press).accessibilityIdentifier("show-shore")
       }.listRowBackground(Color.clear).listRowSeparator(.hidden)
         .listRowInsets(.init(top: 8, leading: 0, bottom: 0, trailing: 0))

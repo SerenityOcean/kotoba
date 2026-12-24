@@ -1,26 +1,29 @@
 import SwiftUI
 
-/// 多読's stories as books: one cover in front to turn past, and the whole shelf below it as spines.
-/// A spine is as thick as its story is long.
+/// 多読's stories as books: one cover in front to turn past, and the whole shelf below it on a wheel.
 struct StoryDeck: View {
   let list: [TadokuCard]
   @Binding var current: Int?
   let space: Namespace.ID
   let open: (TadokuCard) -> Void
   @State private var width: CGFloat = 390
+  /// While the wheel is turning it alone decides which book is in front.
+  @State private var turning = false
   @Environment(\.accessibilityReduceMotion) var still
   var card: TadokuCard? { list.first { $0.id == current } ?? list.first }
   var cover: CGSize {
-    let w = min(228, width * 0.505)
+    let w = min(228, width * 0.485)
     return CGSize(width: w, height: w * 1.38)
   }
   var body: some View {
     VStack(spacing: 0) {
       covers
       if let card { caption(card) }
-      spines.padding(.top, 8)
+      BookWheel(list: list, current: $current, turning: $turning, width: width, open: open)
+        // Another shelf, another wheel.
+        .id([Int(width)] + list.map(\.id)).padding(.top, 8)
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-      .sensoryFeedback(.selection, trigger: current)
+      .sensoryFeedback(trigger: current) { _, _ in turning ? nil : .selection }
   }
   var covers: some View {
     ScrollView(.horizontal) {
@@ -43,9 +46,10 @@ struct StoryDeck: View {
             .accessibilityHint("看介绍").accessibilityIdentifier("story-cover")
         }
       }.scrollTargetLayout()
-    }.frame(height: cover.height + 44)
+    }.frame(height: cover.height + 36)
       .contentMargins(.horizontal, max(0, (width - cover.width) / 2), for: .scrollContent)
-      .scrollTargetBehavior(.viewAligned).scrollPosition(id: $current, anchor: .center)
+      .scrollTargetBehavior(.viewAligned).scrollPosition(
+        id: Binding(get: { current }, set: { if !turning { current = $0 } }), anchor: .center)
       .scrollIndicators(.hidden).scrollClipDisabled()
   }
   /// A ribbon for what you set aside, a small seal for what you finished.
@@ -72,42 +76,8 @@ struct StoryDeck: View {
           .foregroundStyle(Color.muted).monospacedDigit()
       }.frame(maxWidth: .infinity).padding(.horizontal, 24).contentShape(Rectangle())
         .id(c.id).transition(.opacity)
-    }.buttonStyle(.press).animation(.smooth(duration: 0.3), value: c.id)
+    }.buttonStyle(.press).animation(turning ? nil : .smooth(duration: 0.3), value: c.id)
       .accessibilityIdentifier("story-hook")
-  }
-  var spines: some View {
-    ScrollViewReader { proxy in
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .bottom, spacing: 2.5) {
-          ForEach(list) { c in spine(c, on: c.id == card?.id).id(c.id) }
-        }.padding(.horizontal, 28).padding(.top, 14)
-          .frame(minWidth: width).frame(height: 126, alignment: .bottom)
-      }.scrollIndicators(.hidden)
-        .onChange(of: current) { _, id in
-          withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(id, anchor: .center) }
-        }
-    }.overlay(alignment: .bottom) {
-      Rectangle().fill(Color.ink.opacity(0.28)).frame(height: 1).padding(.horizontal, 24)
-    }
-  }
-  func spine(_ c: TadokuCard, on: Bool) -> some View {
-    let title = c.title.plain
-    let tall = 92 + CGFloat(c.id * 37 % 5) * 5
-    let size = min(11.5, (tall - 18) / CGFloat(max(1, title.count)) / 1.08)
-    return Button {
-      withAnimation(still ? nil : .smooth(duration: 0.45)) { current = c.id }
-    } label: {
-      VerticalTitle(text: title, size: size).foregroundStyle(c.tone.ink).padding(.top, 9)
-        .frame(width: 19 + min(17, CGFloat(c.length) / 700), height: tall, alignment: .top)
-        .background(
-          LinearGradient(
-            colors: [c.tone.top, c.tone.bottom, c.tone.top], startPoint: .leading, endPoint: .trailing)
-        )
-        .clipShape(.rect(topLeadingRadius: 2, topTrailingRadius: 2)).contentShape(Rectangle())
-        .opacity(on ? 1 : 0.78).offset(y: on ? -9 : 0)
-        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: on)
-    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
-      .accessibilityIdentifier("story-spine")
   }
 }
 

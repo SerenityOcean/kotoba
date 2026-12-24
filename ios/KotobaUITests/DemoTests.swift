@@ -172,6 +172,42 @@ final class DemoTests: XCTestCase {
       }
     }
   }
+  /// Changing the paper again and again, and leaving the app and coming back, must not bring it down:
+  /// the root view is redrawn off the main thread while things are moving.
+  @MainActor func testPaper() throws {
+    let app = XCUIApplication()
+    app.launch()
+    XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 15))
+    app.tabBars.buttons["我的"].tap()
+    let washi = app.buttons["和紙"].firstMatch
+    XCTAssertTrue(washi.waitForExistence(timeout: 10))
+    for _ in 0..<3 where !washi.isHittable { app.swipeUp(velocity: .slow) }
+    func shot(_ name: String) {
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      attachment.name = name
+      attachment.lifetime = .keepAlways
+      add(attachment)
+    }
+    app.buttons["雪夜"].firstMatch.tap()
+    shot("我的·雪夜")
+    app.tabBars.buttons["多読"].tap()
+    sleep(1)
+    shot("多読·雪夜")
+    app.tabBars.buttons["我的"].tap()
+    for _ in 0..<3 {
+      for name in ["桜", "青海波", "紅葉", "雪夜", "和紙"] {
+        let paper = app.buttons[name].firstMatch
+        XCTAssertTrue(paper.exists, name)
+        paper.tap()
+        XCTAssertEqual(app.state, .runningForeground, name)
+      }
+      app.tabBars.buttons["多読"].tap()
+      app.tabBars.buttons["我的"].tap()
+    }
+    XCUIDevice.shared.press(.home)
+    app.activate()
+    XCTAssertTrue(washi.waitForExistence(timeout: 10))
+  }
   /// 多読: turn to a story, read what it is about, then decide to read it. And 彼岸's river.
   @MainActor func testStories() throws {
     let app = XCUIApplication()
@@ -254,12 +290,31 @@ final class DemoTests: XCTestCase {
     let spines = app.buttons.matching(identifier: "story-spine")
     let hook = app.buttons["story-hook"]
     let before = hook.label
-    // By title: only the spines in view exist, so a position means another book after scrolling.
-    let title = spines.element(boundBy: 3).label
-    spines.element(boundBy: 3).tap()
+    // The wheel: touch a book beside the one on top and it comes up, and the cover with it.
+    func top() -> XCUIElement { spines.matching(NSPredicate(format: "isSelected == true")).firstMatch }
+    let first = top().label
+    top().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).withOffset(CGVector(dx: 62, dy: 0)).tap()
     sleep(2)
+    let second = top().label
+    XCTAssertNotEqual(second, first)
     XCTAssertNotEqual(hook.label, before)
-    XCTAssertTrue(spines.matching(NSPredicate(format: "label == %@", title)).firstMatch.isSelected)
+    XCTAssertTrue(app.buttons.matching(identifier: "story-cover")
+      .matching(NSPredicate(format: "label BEGINSWITH %@", second)).firstMatch.isHittable)
+    // A push sends it round; it stops on a book and the cover is that book's.
+    let grip = top().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+    grip.press(
+      forDuration: 0.02, thenDragTo: grip.withOffset(CGVector(dx: -120, dy: 0)), withVelocity: .fast,
+      thenHoldForDuration: 0)
+    sleep(3)
+    let third = top().label
+    XCTAssertNotEqual(third, second)
+    XCTAssertTrue(app.buttons.matching(identifier: "story-cover")
+      .matching(NSPredicate(format: "label BEGINSWITH %@", third)).firstMatch.isHittable)
+    // And turning the covers turns the wheel.
+    app.buttons.matching(identifier: "story-cover").matching(NSPredicate(format: "label BEGINSWITH %@", third))
+      .firstMatch.swipeLeft()
+    sleep(2)
+    XCTAssertNotEqual(top().label, third)
     shot("书架")
     hook.tap()
     XCTAssertTrue(app.staticTexts["story-intro"].waitForExistence(timeout: 5))

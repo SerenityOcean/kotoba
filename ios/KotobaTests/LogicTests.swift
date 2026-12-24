@@ -3,6 +3,14 @@ import XCTest
 @testable import Kotoba
 
 final class LogicTests: XCTestCase {
+  /// The same words as the site's 「3 周 · 20 天」: the week in progress counts, the days are all of them.
+  func testCountdown() {
+    XCTAssertEqual(Goal.countdown(20), "3 周 · 20 天")
+    XCTAssertEqual(Goal.countdown(21), "3 周 · 21 天")
+    XCTAssertEqual(Goal.countdown(22), "4 周 · 22 天")
+    XCTAssertEqual(Goal.countdown(1), "1 周 · 1 天")
+    XCTAssertEqual(Goal.countdown(0), "就是今天")
+  }
   func testHighlights() {
     let offsets = ExamOffsets("私（注1）は【5】📚です")
     XCTAssertEqual(offsets.plain, "私は📚です")

@@ -158,7 +158,8 @@ extension View {
       .shadow(color: Color(red: 0.3, green: 0.22, blue: 0.06).opacity(0.10), radius: 14, y: 10)
   }
   /// The deep indigo card used for the one thing to continue on a page.
-  func hero() -> some View {
+  /// In a list the row cuts a wide shadow off along its edge, so there it stays close.
+  func hero(listed: Bool = false) -> some View {
     padding(20).frame(maxWidth: .infinity, alignment: .leading)
       .background {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -183,7 +184,7 @@ extension View {
       }
       .foregroundStyle(Color.yoruInk)
       .shadow(color: Color(red: 0.08, green: 0.1, blue: 0.2).opacity(0.10), radius: 2, y: 1)
-      .shadow(color: Color(red: 0.08, green: 0.1, blue: 0.2).opacity(0.22), radius: 22, y: 14)
+      .shadow(color: Color(red: 0.08, green: 0.1, blue: 0.2).opacity(listed ? 0.2 : 0.22), radius: listed ? 7 : 22, y: listed ? 5 : 14)
   }
   /// Primary action: an ink capsule.
   func actionLabel() -> some View {

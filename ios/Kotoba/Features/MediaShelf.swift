@@ -106,7 +106,9 @@ struct MediaShelf: View {
         Text(later ? "还没有放进稍后读的故事" : "这一档还没有故事").font(.song(17))
           .foregroundStyle(Color.muted).frame(maxWidth: .infinity).padding(.vertical, 90)
       }
-      if state.guest && !later && level < 3 {
+      // The wheel runs off the bottom of the page, so this only stands in for an empty shelf; with
+      // books on it, the line is at the end of 全部的书.
+      if state.guest && !later && list.isEmpty {
         SignInLine(text: "登录后还能读 N2、N1 的名作").padding(.top, 12)
       }
     } else {

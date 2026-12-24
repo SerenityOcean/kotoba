@@ -82,4 +82,11 @@ final class ShelfTests: XCTestCase {
       ])
     XCTAssertEqual(found.map(\.rank), [0, 1, 0, 0, 3, 0, 0, 1])
   }
+  /// The wheel goes to a book the short way round, and a short shelf has two ends.
+  @MainActor func testWheel() {
+    XCTAssertEqual(BookWheel.nearest(0, to: 1340 + 66, count: 67), 1340 + 67)
+    XCTAssertEqual(BookWheel.nearest(66, to: 1340, count: 67), 1339)
+    XCTAssertEqual(BookWheel.nearest(5, to: 1340 + 3, count: 67), 1345)
+    XCTAssertEqual(BookWheel.nearest(2, to: 0, count: 3), 2)
+  }
 }

@@ -101,7 +101,11 @@ enum Day {
 }
 extension Goal {
   var days: Int { Day.between(.now, Day.date(targetDate)) }
-  var countdown: String { days == 0 ? "就是今天" : "\(days/7) 周 \(days%7) 天" }
+  /// As the site counts: the weeks still to go, a begun one included, and beside them all the days.
+  var countdown: String { Self.countdown(days) }
+  static func countdown(_ days: Int) -> String {
+    days == 0 ? "就是今天" : "\((days + 6) / 7) 周 · \(days) 天"
+  }
 }
 struct Header<Actions: View>: View {
   @Environment(AppState.self) var state
@@ -129,7 +133,7 @@ struct Header<Actions: View>: View {
           } label: {
             HStack(spacing: 5) {
               Circle().fill(Color.shu).frame(width: 5, height: 5)
-              Text("\(g.title) · 还有 \(g.countdown)")
+              Text("\(g.title)　\(g.countdown)").monospacedDigit()
             }.font(.caption).foregroundStyle(Color.muted)
           }.accessibilityIdentifier("header-goal")
         } else if !note.isEmpty {
@@ -154,32 +158,39 @@ struct Header<Actions: View>: View {
 @main struct KotobaApp: App {
   @UIApplicationDelegateAdaptor(ShortcutDelegate.self) var delegate
   @State var state = AppState()
+  /// Nothing that changes may be read here. While something is moving, SwiftUI redraws the window's
+  /// content off the main thread, and this closure belongs to the main one: reading the paper here
+  /// brought the app down when it was changed.
+  var body: some Scene {
+    WindowGroup { Root(state: state) }
+  }
+}
+struct Root: View {
+  let state: AppState
   @AppStorage("appearance") var mode = 0
   @AppStorage("paper") var paper = 0
   @AppStorage("season") var season = false
   @Environment(\.scenePhase) var phase
-  var body: some Scene {
-    WindowGroup {
-      Group {
-        if state.checking {
-          Splash()
-        } else {
-          Home().id(state.user?.id ?? -1).task(id: state.user?.id) { await state.refresh() }
-            .fullScreenCover(
-              isPresented: Binding(
-                get: { state.signing && state.user == nil }, set: { state.signing = $0 })
-            ) { Login() }
-        }
-      }.environment(state).tint(.ai).environment(\.locale, Locale(identifier: "zh-Hans"))
-        .preferredColorScheme(
-          mode == 2 || PaperChoice.current(paper, season) == .yukiyo ? .dark : mode == 1 ? .light : nil)
-        .task {
-          Serif.shared.load()
-          await state.start()
-          if state.guest { await Sunrise.Renderer.warm() }
-        }
-        .onChange(of: phase) { _, p in if p == .active { Task { await state.refresh() } } }
-    }
+  var body: some View {
+    Group {
+      if state.checking {
+        Splash()
+      } else {
+        Home().id(state.user?.id ?? -1).task(id: state.user?.id) { await state.refresh() }
+          .fullScreenCover(
+            isPresented: Binding(
+              get: { state.signing && state.user == nil }, set: { state.signing = $0 })
+          ) { Login() }
+      }
+    }.environment(state).tint(.ai).environment(\.locale, Locale(identifier: "zh-Hans"))
+      .preferredColorScheme(
+        mode == 2 || PaperChoice.current(paper, season) == .yukiyo ? .dark : mode == 1 ? .light : nil)
+      .task {
+        Serif.shared.load()
+        await state.start()
+        if state.guest { await Sunrise.Renderer.warm() }
+      }
+      .onChange(of: phase) { _, p in if p == .active { Task { await state.refresh() } } }
   }
 }
 struct Home: View {
